@@ -4,6 +4,10 @@
 > game as the reference clips (`01-REFERENCE-ANALYSIS.md`), with our own original story, hero and world.
 > It has to stay **lightweight** on Android and iOS.
 
+> **Status:** the story in §2–§6 (Grandma Ada / Tick) is **on hold**. Three new story concepts are in
+> `04-STORY-OPTIONS.md`. Once one is chosen, this plan will be rewritten around it. §1 and §7–§11 (benchmark,
+> lightweight tech plan, checklist, roadmap) still apply.
+
 Contents
 1. [Reference #2: Payback 3 (Android)](#1-reference-2-payback-3-android)
 2. [The game in one page](#2-the-game-in-one-page)
