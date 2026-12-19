@@ -1,0 +1,332 @@
+"""Synthesises Chapter 1's sound set from physical ingredients (no samples):
+rain = thousands of tiny drop impacts + bubble resonances, metal roof =
+damped plate modes, run-off = Minnaert bubble chirps, pipe = comb-filtered
+noise, paper = clustered micro-crackles, piano = inharmonic partials.
+
+    python3 -I godot/tools/gen_audio.py      (needs numpy + ffmpeg)
+
+Writes godot/assets/audio/*.ogg"""
+import os, subprocess, tempfile, wave
+import numpy as np
+
+SR = 44100
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'audio')
+os.makedirs(OUT, exist_ok=True)
+rng = np.random.default_rng(2024)
+
+
+# ------------------------------------------------------------------ helpers
+def band(x, lo, hi, order_soft=True):
+    """FFT band-pass with soft edges."""
+    n = len(x)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    X = np.fft.rfft(x)
+    m = np.ones_like(f)
+    if lo:
+        m *= 1 / (1 + (lo / np.maximum(f, 1)) ** 4)
+    if hi:
+        m *= 1 / (1 + (f / hi) ** 4)
+    return np.fft.irfft(X * m, n)
+
+
+def pink(n):
+    X = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    X /= np.sqrt(np.maximum(f, 20))
+    y = np.fft.irfft(X, n)
+    return y / np.abs(y).max()
+
+
+def brown(n):
+    X = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    X /= np.maximum(f, 10)
+    y = np.fft.irfft(X, n)
+    return y / np.abs(y).max()
+
+
+def env_exp(n, tau_s):
+    return np.exp(-np.arange(n) / (tau_s * SR))
+
+
+def add(buf, at, sig, gain=1.0):
+    i = int(at)
+    if i >= len(buf):
+        return
+    j = min(len(buf), i + len(sig))
+    buf[i:j] += sig[: j - i] * gain
+
+
+def bubble(f0, tau, rise=1.25, amp=1.0):
+    """Minnaert bubble: a sine that rises in pitch as it decays."""
+    n = int(tau * 6 * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 + (rise - 1) * (1 - np.exp(-t / (tau * 1.5))))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    a = np.exp(-t / tau) * np.minimum(t / 0.0008, 1)
+    return np.sin(ph) * a * amp
+
+
+def tick(lo, hi, ms):
+    n = int(ms / 1000 * SR) + 64
+    s = rng.standard_normal(n) * env_exp(n, ms / 3000)
+    return band(s, lo, hi)
+
+
+def reverb(x, seconds=1.8, wet=0.3, bright=6000):
+    n = int(seconds * SR)
+    ir = rng.standard_normal(n) * env_exp(n, seconds / 6.5)
+    ir = band(ir, 120, bright)
+    ir[0] = 0
+    ir /= np.sqrt(np.sum(ir ** 2))
+    L = len(x) + n
+    y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)[: len(x) + n]
+    out = np.concatenate([x, np.zeros(n)]) * (1 - wet) + y * wet
+    return out
+
+
+def loopify(x, xfade_s=0.6):
+    """Make a seamless loop: crossfade the tail into the head."""
+    n = int(xfade_s * SR)
+    body = x[:-n].copy()
+    tail = x[-n:]
+    ramp = np.linspace(0, 1, n)
+    body[:n] = body[:n] * ramp + tail * (1 - ramp)
+    return body
+
+
+def norm(x, peak=0.9):
+    m = np.abs(x).max()
+    return x / m * peak if m > 0 else x
+
+
+def write(name, x, quality=3):
+    x = np.asarray(x)
+    if x.ndim == 1:
+        x = x[:, None]
+    pcm = (np.clip(x, -1, 1) * 32767).astype(np.int16)
+    with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tf:
+        path = tf.name
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(pcm.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+    dst = os.path.join(OUT, name + '.ogg')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', path, '-c:a', 'libvorbis', '-q:a', str(quality), dst], check=True)
+    os.unlink(path)
+    print(f'{name}: {os.path.getsize(dst) // 1024} KB')
+
+
+def stereo(make, seconds):
+    return np.stack([make(seconds, 0), make(seconds, 1)], 1)
+
+
+# ------------------------------------------------------------------ ambience
+def rain_open(sec, ch):
+    n = int((sec + 0.6) * SR)
+    x = band(pink(n), 300, 9000) * 0.22
+    x += band(rng.standard_normal(n), 2500, 9000) * 0.03
+    kernels = [tick(rng.uniform(1200, 3500), rng.uniform(4000, 9000), rng.uniform(2, 8)) for _ in range(40)]
+    for _ in range(int(sec * 520)):
+        add(x, rng.uniform(0, n), kernels[rng.integers(40)], rng.lognormal(-3.2, 0.7))
+    for _ in range(int(sec * 10)):
+        add(x, rng.uniform(0, n), bubble(rng.uniform(380, 900), rng.uniform(0.006, 0.014)), rng.uniform(0.02, 0.07))
+    gust = 0.85 + 0.15 * np.interp(np.arange(n), np.linspace(0, n, 9), rng.uniform(0, 1, 9))
+    return loopify(x * gust)
+
+
+def rain_roof(sec, ch):
+    n = int((sec + 0.6) * SR)
+    x = band(pink(n), 80, 5000) * 0.1
+    for _ in range(int(sec * 240)):
+        f0 = rng.uniform(1700, 4300)
+        tau = rng.uniform(0.02, 0.06)
+        m = int(tau * 5 * SR)
+        t = np.arange(m) / SR
+        s = sum(np.sin(2 * np.pi * f0 * r * t + rng.uniform(0, 6)) * a for r, a in ((1, 1), (1.59, 0.6), (2.31, 0.35)))
+        add(x, rng.uniform(0, n), s * np.exp(-t / tau), rng.lognormal(-3.6, 0.6))
+    thump = band(rng.standard_normal(int(0.08 * SR)), 60, 260) * env_exp(int(0.08 * SR), 0.02)
+    for _ in range(int(sec * 22)):
+        add(x, rng.uniform(0, n), thump, rng.uniform(0.02, 0.08))
+    return loopify(x)
+
+
+def flow(sec, ch, rate=35, noise=0.06, lo=250, hi=2500):
+    n = int((sec + 0.6) * SR)
+    mod = np.interp(np.arange(n), np.linspace(0, n, 40), rng.uniform(0.4, 1.0, 40))
+    x = band(rng.standard_normal(n), lo, hi) * noise * mod
+    for _ in range(int(sec * rate)):
+        add(x, rng.uniform(0, n), bubble(rng.uniform(300, 1700), rng.uniform(0.008, 0.03)), rng.lognormal(-2.6, 0.6))
+    return loopify(x)
+
+
+def waterfall(sec, ch):
+    n = int((sec + 0.6) * SR)
+    x = band(rng.standard_normal(n), 60, 1500) * 0.45
+    x += band(rng.standard_normal(n), 300, 900) * 0.25 * np.interp(np.arange(n), np.linspace(0, n, 60), rng.uniform(0.5, 1, 60))
+    for _ in range(int(sec * 160)):
+        add(x, rng.uniform(0, n), bubble(rng.uniform(200, 1100), rng.uniform(0.006, 0.02)), rng.uniform(0.03, 0.12))
+    return loopify(x)
+
+
+def pipe(sec, ch):
+    n = int((sec + 0.6) * SR)
+    x = band(pink(n), 60, 900) * 0.25
+    d = int(SR / 215)  # pipe resonance
+    for _ in range(3):
+        y = x.copy()
+        y[d:] += 0.72 * x[:-d]
+        x = y
+    x = band(x, 50, 1200)
+    for _ in range(int(sec * 1.4)):
+        add(x, rng.uniform(0, n), bubble(rng.uniform(700, 1400), 0.03, 1.4), rng.uniform(0.15, 0.35))
+    x = reverb(x, 1.4, 0.45, 3000)[: n]
+    return loopify(x)
+
+
+# ------------------------------------------------------------------ one-shots
+def crinkle(dur, clicks, lo=2000, hi=9000, swish=0.25):
+    n = int((dur + 0.1) * SR)
+    x = np.zeros(n)
+    centres = np.sort(rng.uniform(0, dur, max(3, clicks // 8)))
+    for _ in range(clicks):
+        c = rng.choice(centres) + rng.normal(0, 0.02)
+        add(x, max(c, 0) * SR, tick(lo, hi, rng.uniform(0.8, 3.5)), rng.lognormal(-1.4, 0.7))
+    sw = band(rng.standard_normal(n), 800, 4500) * np.sin(np.linspace(0, np.pi, n)) ** 2
+    return x + sw * swish
+
+
+def thunder(crack):
+    sec = 6.5
+    n = int(sec * SR)
+    x = band(brown(n), 25, 220)
+    e = np.zeros(n)
+    for _ in range(4):
+        c = rng.uniform(0.1, 2.5)
+        w = rng.uniform(0.6, 2.2)
+        t = np.arange(n) / SR
+        e += np.exp(-np.maximum(t - c, 0) / w) * (t > c - 0.25) * np.clip((t - c + 0.25) / 0.25, 0, 1) * rng.uniform(0.4, 1)
+    x *= e
+    if crack:
+        m = int(0.6 * SR)
+        k = band(rng.standard_normal(m), 600, 9000) * env_exp(m, 0.12)
+        k *= (rng.random(m) < 0.25)
+        add(x, 0.05 * SR, k, 0.8)
+    return reverb(x, 2.5, 0.35, 2500)
+
+
+def splash(big):
+    sec = 1.4 if big else 0.35
+    n = int(sec * SR)
+    x = band(rng.standard_normal(n), 250 if big else 500, 4500) * env_exp(n, 0.25 if big else 0.06)
+    if big:
+        add(x, 0, np.sin(2 * np.pi * 70 * np.arange(int(0.2 * SR)) / SR) * env_exp(int(0.2 * SR), 0.05), 0.8)
+    for _ in range(40 if big else 8):
+        add(x, rng.uniform(0.01, sec * 0.7) * SR, bubble(rng.uniform(300, 1500), rng.uniform(0.006, 0.02)), rng.uniform(0.1, 0.35))
+    return x
+
+
+def drip(f):
+    x = bubble(f, 0.05, 1.45)
+    add(x, 0, tick(3000, 9000, 1.0), 0.3)
+    return reverb(x, 0.8, 0.25)
+
+
+def boot():
+    sec = 0.35
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * 75 * t) * np.exp(-t / 0.025) * 0.9
+    x += band(rng.standard_normal(n), 80, 300) * np.exp(-t / 0.03) * 0.6
+    x += band(rng.standard_normal(n), 400, 3200) * np.exp(-np.maximum(t - 0.01, 0) / 0.07) * 0.35
+    for _ in range(4):
+        add(x, rng.uniform(0.01, 0.12) * SR, bubble(rng.uniform(500, 1300), 0.012), 0.15)
+    return x
+
+
+def tear():
+    sec = 1.3
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    rough = (rng.random(n) < 0.05) * rng.standard_normal(n)
+    x = band(rough, 900, 6000) * np.clip(np.sin(np.pi * t / sec) * 1.4, 0, 1)
+    x += band(rng.standard_normal(n), 60, 500) * np.exp(-t / 0.4) * 0.25
+    return x
+
+
+# ------------------------------------------------------------------ piano
+def piano_note(midi, dur, vel=0.7):
+    f = 440 * 2 ** ((midi - 69) / 12)
+    n = int((dur + 2.6) * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    B = 0.0004
+    for k in range(1, 9):
+        fk = k * f * np.sqrt(1 + B * k * k)
+        if fk > 12000:
+            break
+        decay = 1.1 / (0.5 + 0.35 * k) * (440 / f) ** 0.25
+        x += np.sin(2 * np.pi * fk * t + rng.uniform(0, 1)) * (1 / k ** 1.4) * np.exp(-t / decay)
+    x *= np.minimum(t / 0.003, 1)
+    rel = np.clip(1 - (t - dur) / 2.4, 0, 1) ** 2
+    x *= np.where(t > dur, rel, 1)
+    hammer = band(rng.standard_normal(int(0.012 * SR)), 1000, 6000) * env_exp(int(0.012 * SR), 0.003)
+    add(x, 0, hammer, 0.05)
+    return x * vel
+
+
+def lullaby():
+    beat = 60 / 72
+    D, E, Fs, G, A, B, Cs = 62, 64, 66, 67, 69, 71, 73
+    mel = [  # (midi, beats) — 3/4
+        (D + 12, 2), (Fs + 12, 1), (A + 12, 3), (G + 12, 1), (Fs + 12, 1), (E + 12, 1), (Fs + 12, 3),
+        (D + 12, 2), (E + 12, 1), (Fs + 12, 2), (A, 1), (B, 1), (Cs + 12 - 12, 1), (D + 12, 1), (E + 12, 3),
+        (Fs + 12, 2), (A + 12, 1), (B + 12, 2), (A + 12, 1), (G + 12, 1), (Fs + 12, 1), (E + 12, 1), (D + 12, 2), (B, 1),
+        (A, 2), (D + 12, 1), (Fs + 12, 2), (E + 12, 1), (D + 12, 3), (D + 12, 3)]
+    chords = [D - 12, D - 12, G - 12, D - 12, G - 12, D - 12, G - 12, A - 12, D - 12, G - 12, E - 12, D - 12, A - 12, A - 12, D - 12, D - 12]
+    bars = len(chords)
+    total = bars * 3 * beat + 5
+    x = np.zeros(int(total * SR))
+    t = 0.0
+    for m, b in mel:
+        add(x, t * SR, piano_note(m, b * beat * 0.95, 0.55 + rng.uniform(-0.05, 0.05)))
+        t += b * beat
+    for i, root in enumerate(chords):
+        third = 4 if root % 12 in (2, 7, 9) else 3
+        for j, iv in enumerate((0, 7, 12 + third)):
+            add(x, (i * 3 + j) * beat * SR, piano_note(root + iv, beat * 2.5, 0.28))
+    x = reverb(x, 2.6, 0.32, 5000)
+    return norm(x, 0.8)
+
+
+def main():
+    write('amb_rain_open', norm(stereo(rain_open, 12), 0.7))
+    write('amb_rain_roof', norm(stereo(rain_roof, 10), 0.7))
+    write('amb_gutter', norm(stereo(lambda s, c: flow(s, c, 35, 0.05), 10), 0.6))
+    write('amb_channel', norm(stereo(lambda s, c: flow(s, c, 80, 0.09, 200, 3200), 10), 0.7))
+    write('amb_waterfall', norm(stereo(waterfall, 10), 0.8))
+    write('amb_pipe', norm(stereo(pipe, 12), 0.6))
+    write('sfx_thunder_1', norm(thunder(True), 0.95))
+    write('sfx_thunder_2', norm(thunder(False), 0.9))
+    for i in range(3):
+        write(f'sfx_fold_{i + 1}', norm(crinkle(rng.uniform(0.35, 0.6), int(rng.uniform(40, 80))), 0.8))
+    b = crinkle(0.12, 14, swish=0.05)
+    m = int(0.1 * SR)
+    add(b, 0, band(rng.standard_normal(m), 40, 220) * env_exp(m, 0.025), 2.5)
+    write('sfx_bump', norm(b, 0.8))
+    write('sfx_tear', norm(tear(), 0.8))
+    write('sfx_splash_small', norm(splash(False), 0.7))
+    write('sfx_splash_big', norm(splash(True), 0.9))
+    for i, f in enumerate((950, 1250, 1600)):
+        write(f'sfx_drip_{i + 1}', norm(drip(f), 0.6))
+    for i in range(3):
+        write(f'sfx_boot_{i + 1}', norm(boot(), 0.8))
+    pk = piano_note(81, 0.6, 0.4)
+    add(pk, 0, piano_note(74, 0.4, 0.6))
+    write('sfx_pickup', norm(reverb(pk, 1.5, 0.3), 0.6))
+    write('music_mira', np.stack([lullaby()] * 2, 1), 4)
+
+
+if __name__ == '__main__':
+    main()

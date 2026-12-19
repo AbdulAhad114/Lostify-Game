@@ -5,6 +5,9 @@ extends RefCounted
 
 var st := SurfaceTool.new()
 var count := 0
+## Applied to every point handed to face()/box()/extrude(); lets builders
+## work in a local frame (a facade, a reach of channel) and land in the world.
+var xf := Transform3D.IDENTITY
 
 
 func _init() -> void:
@@ -29,8 +32,17 @@ func _v(p: Vector3, n: Vector3, col: Color, uv: Vector2) -> void:
 
 
 ## Convex polygon, any winding; it is oriented to face `outward`.
-func face(pts: Array, outward: Vector3, col := Color.WHITE, uvs: Array = []) -> void:
+func face(pts_in: Array, outward_in: Vector3, col := Color.WHITE, uvs: Array = []) -> void:
+	var pts: Array = pts_in
+	var outward := outward_in
+	if xf != Transform3D.IDENTITY:
+		pts = []
+		for q: Vector3 in pts_in:
+			pts.append(xf * q)
+		outward = xf.basis * outward_in
 	var n: Vector3 = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+	if n.length_squared() < 1e-14:
+		return
 	var p := pts
 	var u := uvs
 	if n.dot(outward) < 0.0:
@@ -137,3 +149,61 @@ func build(material: Material = null) -> ArrayMesh:
 	if material:
 		m.surface_set_material(0, material)
 	return m
+
+
+## Closed cylinder between two points (posts, pipes, bars).
+func cylinder(a: Vector3, b: Vector3, r: float, sides := 8, col := Color.WHITE, caps := true) -> void:
+	var ax := (b - a).normalized()
+	var u := ax.cross(Vector3.UP if absf(ax.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v := ax.cross(u)
+	for i in sides:
+		var a0 := TAU * i / sides
+		var a1 := TAU * (i + 1) / sides
+		var o0 := u * cos(a0) + v * sin(a0)
+		var o1 := u * cos(a1) + v * sin(a1)
+		face([a + o0 * r, a + o1 * r, b + o1 * r, b + o0 * r], (o0 + o1).normalized(), col)
+	if caps:
+		var c0: Array = []
+		var c1: Array = []
+		for i in sides:
+			var an := TAU * i / sides
+			var o := u * cos(an) + v * sin(an)
+			c0.append(a + o * r)
+			c1.append(b + o * r)
+		face(c0, -ax, col)
+		face(c1, ax, col)
+
+
+## Wall face in the local x = 0 plane (facing -x) with rectangular holes
+## (Rect2 in (z, y)); each hole gets reveals `depth` deep.
+func wall_with_holes(z0: float, z1: float, y0: float, y1: float, holes: Array, depth: float, col := Color.WHITE) -> void:
+	var zs := [z0, z1]
+	var ys := [y0, y1]
+	for h: Rect2 in holes:
+		zs.append_array([h.position.x, h.end.x])
+		ys.append_array([h.position.y, h.end.y])
+	zs.sort()
+	ys.sort()
+	for i in zs.size() - 1:
+		for j in ys.size() - 1:
+			var za: float = zs[i]
+			var zb: float = zs[i + 1]
+			var ya: float = ys[j]
+			var yb: float = ys[j + 1]
+			if zb - za < 1e-4 or yb - ya < 1e-4:
+				continue
+			var c := Vector2((za + zb) * 0.5, (ya + yb) * 0.5)
+			var inside := false
+			for h: Rect2 in holes:
+				if h.has_point(c):
+					inside = true
+					break
+			if not inside:
+				face([Vector3(0, ya, za), Vector3(0, ya, zb), Vector3(0, yb, zb), Vector3(0, yb, za)], Vector3.LEFT, col)
+	for h: Rect2 in holes:
+		var a := h.position
+		var b := h.end
+		face([Vector3(0, a.y, a.x), Vector3(depth, a.y, a.x), Vector3(depth, b.y, a.x), Vector3(0, b.y, a.x)], Vector3.BACK, col)
+		face([Vector3(0, a.y, b.x), Vector3(depth, a.y, b.x), Vector3(depth, b.y, b.x), Vector3(0, b.y, b.x)], Vector3.FORWARD, col)
+		face([Vector3(0, b.y, a.x), Vector3(depth, b.y, a.x), Vector3(depth, b.y, b.x), Vector3(0, b.y, b.x)], Vector3.DOWN, col)
+		face([Vector3(0, a.y, a.x), Vector3(depth, a.y, a.x), Vector3(depth, a.y, b.x), Vector3(0, a.y, b.x)], Vector3.UP, col)

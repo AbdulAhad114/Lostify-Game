@@ -1,0 +1,384 @@
+class_name GameHUD
+extends CanvasLayer
+## Everything on screen that isn't the world: paper condition, subtitles,
+## title cards, toasts, pause menu, performance overlay, end-of-chapter card.
+## Plain, quiet typography — the world should do the talking.
+
+signal resume_pressed
+signal restart_pressed
+signal quit_pressed
+signal quality_changed(level: int)
+signal sound_toggled(on: bool)
+signal benchmark_pressed
+signal play_pressed
+signal replay_pressed
+signal skip_pressed
+
+var controls: TouchControls
+var fade: ColorRect
+var vignette: TextureRect
+var paper_bar: Control
+var _paper_fill: ColorRect
+var _paper_label: Label
+var subtitle: Label
+var title_big: Label
+var title_small: Label
+var toast: Label
+var perf: Label
+var pause_btn: Button
+var pause_panel: PanelContainer
+var end_panel: PanelContainer
+var end_body: Label
+var menu_panel: VBoxContainer
+var skip_btn: Button
+var crayon_label: Label
+var _quality_btn: Button
+var _sound_btn: Button
+var _perf_btn: Button
+
+var quality := 1
+var sound_on := true
+var show_perf := false
+var _sub_t := 0.0
+var _toast_t := 0.0
+var _title_t := 0.0
+var _title_hold := 0.0
+
+const QUALITY_NAMES := ["Low", "Medium", "High"]
+
+
+func _ready() -> void:
+	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	vignette = TextureRect.new()
+	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.05, 0.5)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.05, 0.07, 0.09, 0.0))
+	gr.add_point(0.55, Color(0.05, 0.07, 0.09, 0.0))
+	gr.set_color(gr.get_point_count() - 1, Color(0.05, 0.07, 0.09, 0.85))
+	g.gradient = gr
+	vignette.texture = g
+	vignette.modulate.a = 0.0
+	root.add_child(vignette)
+
+	controls = TouchControls.new()
+	root.add_child(controls)
+
+	paper_bar = Control.new()
+	paper_bar.position = Vector2(22, 20)
+	paper_bar.size = Vector2(150, 34)
+	paper_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(paper_bar)
+	_paper_label = _label("PAPER", 11, Color(1, 1, 1, 0.7))
+	paper_bar.add_child(_paper_label)
+	var track := ColorRect.new()
+	track.color = Color(1, 1, 1, 0.16)
+	track.position = Vector2(0, 18)
+	track.size = Vector2(150, 5)
+	paper_bar.add_child(track)
+	_paper_fill = ColorRect.new()
+	_paper_fill.color = Color(0.95, 0.94, 0.88, 0.9)
+	_paper_fill.position = Vector2(0, 18)
+	_paper_fill.size = Vector2(150, 5)
+	paper_bar.add_child(_paper_fill)
+
+	crayon_label = _label("", 13, Color(1, 1, 1, 0.75))
+	crayon_label.position = Vector2(22, 46)
+	root.add_child(crayon_label)
+
+	subtitle = _label("", 22, Color(1, 1, 1, 0.95))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	subtitle.anchor_left = 0.12
+	subtitle.anchor_right = 0.88
+	subtitle.offset_left = 0
+	subtitle.offset_right = 0
+	subtitle.offset_top = -120
+	subtitle.offset_bottom = -40
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	root.add_child(subtitle)
+
+	title_big = _label("", 46, Color(1, 1, 1, 0.95))
+	title_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_big.set_anchors_preset(Control.PRESET_CENTER)
+	title_big.anchor_left = 0.0
+	title_big.anchor_right = 1.0
+	title_big.offset_left = 0
+	title_big.offset_right = 0
+	title_big.offset_top = -60
+	title_big.offset_bottom = 0
+	root.add_child(title_big)
+	title_small = _label("", 20, Color(1, 1, 1, 0.8))
+	title_small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_small.set_anchors_preset(Control.PRESET_CENTER)
+	title_small.anchor_left = 0.0
+	title_small.anchor_right = 1.0
+	title_small.offset_left = 0
+	title_small.offset_right = 0
+	title_small.offset_top = 4
+	title_small.offset_bottom = 40
+	root.add_child(title_small)
+
+	toast = _label("", 16, Color(1, 1, 1, 0.85))
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast.anchor_left = 0.2
+	toast.anchor_right = 0.8
+	toast.offset_left = 0
+	toast.offset_right = 0
+	toast.offset_top = 22
+	toast.offset_bottom = 50
+	root.add_child(toast)
+
+	perf = _label("", 12, Color(0.8, 1, 0.8, 0.85))
+	perf.position = Vector2(22, 70)
+	perf.visible = false
+	root.add_child(perf)
+
+	fade = ColorRect.new()
+	fade.color = Color(0, 0, 0, 1)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(fade)
+
+	pause_btn = _button("II", 18)
+	pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pause_btn.offset_left = -76
+	pause_btn.offset_right = -20
+	pause_btn.offset_top = 16
+	pause_btn.offset_bottom = 64
+	pause_btn.pressed.connect(func(): show_pause(true))
+	root.add_child(pause_btn)
+
+	skip_btn = _button("Skip  ›", 15)
+	skip_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	skip_btn.offset_left = -130
+	skip_btn.offset_right = -20
+	skip_btn.offset_top = -64
+	skip_btn.offset_bottom = -20
+	skip_btn.pressed.connect(func(): skip_pressed.emit())
+	skip_btn.visible = false
+	root.add_child(skip_btn)
+
+	pause_panel = _panel(root)
+	var pv := pause_panel.get_child(0) as VBoxContainer
+	pv.add_child(_heading("Paused"))
+	pv.add_child(_menu_button("Resume", func(): show_pause(false); resume_pressed.emit()))
+	pv.add_child(_menu_button("Restart from last shelter", func(): show_pause(false); restart_pressed.emit()))
+	_quality_btn = _menu_button("", func(): set_quality((quality + 1) % 3, true))
+	pv.add_child(_quality_btn)
+	_sound_btn = _menu_button("", func(): set_sound(not sound_on, true))
+	pv.add_child(_sound_btn)
+	_perf_btn = _menu_button("", func(): set_perf(not show_perf))
+	pv.add_child(_perf_btn)
+	pv.add_child(_menu_button("Run performance test", func(): show_pause(false); benchmark_pressed.emit()))
+	pv.add_child(_menu_button("Quit to title", func(): show_pause(false); quit_pressed.emit()))
+	pause_panel.visible = false
+
+	end_panel = _panel(root)
+	var ev := end_panel.get_child(0) as VBoxContainer
+	ev.add_child(_heading("Chapter 1 — The Gutters"))
+	end_body = _label("", 17, Color(1, 1, 1, 0.9))
+	end_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ev.add_child(end_body)
+	ev.add_child(_menu_button("Play again", func(): end_panel.visible = false; replay_pressed.emit()))
+	ev.add_child(_menu_button("Title screen", func(): end_panel.visible = false; quit_pressed.emit()))
+	end_panel.visible = false
+
+	menu_panel = VBoxContainer.new()
+	menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	menu_panel.anchor_left = 0.5
+	menu_panel.anchor_right = 0.5
+	menu_panel.offset_left = -140
+	menu_panel.offset_right = 140
+	menu_panel.offset_top = 70
+	menu_panel.offset_bottom = 260
+	menu_panel.add_theme_constant_override("separation", 12)
+	menu_panel.add_child(_menu_button("Play  —  Chapter 1", func(): play_pressed.emit()))
+	var mq := _menu_button("", func(): set_quality((quality + 1) % 3, true))
+	menu_panel.add_child(mq)
+	quality_changed.connect(func(_l): mq.text = "Quality: %s" % QUALITY_NAMES[quality])
+	menu_panel.visible = false
+	root.add_child(menu_panel)
+	set_quality(quality, false)
+	mq.text = "Quality: %s" % QUALITY_NAMES[quality]
+	set_sound(sound_on, false)
+	set_perf(false)
+	set_play_ui(false)
+
+
+func _label(text: String, size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _style(alpha: float) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.07, 0.08, alpha)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(12)
+	sb.border_color = Color(1, 1, 1, 0.12)
+	sb.set_border_width_all(1)
+	return sb
+
+
+func _button(text: String, size: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_stylebox_override("normal", _style(0.45))
+	b.add_theme_stylebox_override("hover", _style(0.6))
+	b.add_theme_stylebox_override("pressed", _style(0.75))
+	b.add_theme_stylebox_override("focus", _style(0.45))
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+func _menu_button(text: String, cb: Callable) -> Button:
+	var b := _button(text, 17)
+	b.custom_minimum_size = Vector2(280, 46)
+	b.pressed.connect(cb)
+	return b
+
+
+func _heading(text: String) -> Label:
+	var l := _label(text, 24, Color(1, 1, 1, 0.95))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _panel(root: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _style(0.82))
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.anchor_left = 0.5
+	p.anchor_right = 0.5
+	p.anchor_top = 0.5
+	p.anchor_bottom = 0.5
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	root.add_child(p)
+	return p
+
+
+# ------------------------------------------------------------------ state
+
+func set_play_ui(on: bool) -> void:
+	paper_bar.visible = on
+	crayon_label.visible = on
+	pause_btn.visible = on
+	controls.enabled = on
+	controls.reset()
+
+
+func set_quality(level: int, emit := false) -> void:
+	quality = level
+	_quality_btn.text = "Quality: %s" % QUALITY_NAMES[level]
+	if emit:
+		quality_changed.emit(level)
+
+
+func set_sound(on: bool, emit := false) -> void:
+	sound_on = on
+	_sound_btn.text = "Sound: %s" % ("On" if on else "Off")
+	if emit:
+		sound_toggled.emit(on)
+
+
+func set_perf(on: bool) -> void:
+	show_perf = on
+	perf.visible = on
+	_perf_btn.text = "Performance overlay: %s" % ("On" if on else "Off")
+
+
+func show_pause(on: bool) -> void:
+	pause_panel.visible = on
+	get_tree().paused = on
+	controls.reset()
+
+
+func set_paper(wet: float) -> void:
+	var cond := clampf(1.0 - wet, 0.0, 1.0)
+	_paper_fill.size.x = 150.0 * cond
+	var c := Color(0.95, 0.94, 0.88).lerp(Color(0.75, 0.55, 0.45), clampf((wet - 0.5) * 2.0, 0.0, 1.0))
+	_paper_fill.color = Color(c, 0.9)
+	vignette.modulate.a = clampf((wet - 0.55) * 2.2, 0.0, 0.9)
+
+
+func say(text: String, seconds := 4.0) -> void:
+	subtitle.text = text
+	_sub_t = seconds
+	subtitle.modulate.a = 1.0
+
+
+func title(big: String, small := "", hold := 3.0) -> void:
+	title_big.text = big
+	title_small.text = small
+	_title_t = 0.0
+	_title_hold = hold
+
+
+func flash(text: String, seconds := 2.5) -> void:
+	toast.text = text
+	_toast_t = seconds
+
+
+func show_end(body: String) -> void:
+	end_body.text = body
+	end_panel.visible = true
+	set_play_ui(false)
+
+
+func _process(dt: float) -> void:
+	if _sub_t > 0.0:
+		_sub_t -= dt
+		subtitle.modulate.a = clampf(_sub_t * 2.0, 0.0, 1.0)
+	if _toast_t > 0.0:
+		_toast_t -= dt
+		toast.modulate.a = clampf(_toast_t * 2.0, 0.0, 1.0)
+	else:
+		toast.modulate.a = 0.0
+	if _title_hold > 0.0:
+		_title_t += dt
+		var a := clampf(_title_t * 1.2, 0.0, 1.0) * clampf((_title_hold - _title_t) * 1.2, 0.0, 1.0)
+		title_big.modulate.a = a
+		title_small.modulate.a = a
+		if _title_t > _title_hold:
+			_title_hold = 0.0
+	else:
+		title_big.modulate.a = 0.0
+		title_small.modulate.a = 0.0
+	if show_perf:
+		perf.text = "%d fps  %.1f ms\n%d draw calls  %dk tris" % [
+			Engine.get_frames_per_second(),
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)]
+
+
+func fade_to(alpha: float, seconds: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", alpha, seconds)
