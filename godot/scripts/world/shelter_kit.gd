@@ -118,32 +118,9 @@ static func build(b: WorldBuilder, parent: Node3D, r: WaterCourse.Reach, rng: Ra
 	buoy.transform = world * Transform3D(Basis(Vector3.FORWARD, PI * 0.5) * Basis(Vector3.UP, 0.4), Vector3(xr - 0.07, 1.15, z0 + 2.75))
 	buoy.name = "KestrelBuoy"
 	parent.add_child(buoy)
-	# Papa's oilskin on its hook, by the door
-	var coat := MeshInstance3D.new()
-	var cm2 := CylinderMesh.new()
-	cm2.top_radius = 0.11
-	cm2.bottom_radius = 0.21
-	cm2.height = 0.92
-	cm2.radial_segments = 20
-	coat.mesh = cm2
-	var om := StandardMaterial3D.new()
-	om.albedo_color = Color(0.8, 0.58, 0.1)
-	om.roughness = 0.38
-	om.normal_enabled = true
-	om.normal_texture = Mats.noise_tex(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.025, 256, true, 41, 4.0)
-	om.uv1_scale = Vector3(2, 3, 1)
-	coat.material_override = om
-	coat.transform = world * Transform3D(Basis.IDENTITY.scaled(Vector3(0.42, 1.0, 1.0)) * Basis(Vector3.FORWARD, 0.04), Vector3(xr - 0.1, 1.28, z0 + 1.95))
-	coat.name = "Oilskin"
-	parent.add_child(coat)
-	var hood := MeshInstance3D.new()
-	var hs := SphereMesh.new()
-	hs.radius = 0.1
-	hs.height = 0.16
-	hood.mesh = hs
-	hood.material_override = om
-	hood.transform = world * Transform3D(Basis.IDENTITY.scaled(Vector3(0.6, 1.0, 1.0)), Vector3(xr - 0.08, 1.78, z0 + 1.95))
-	parent.add_child(hood)
+	# Papa's oilskin on its hook, by the door, his sou'wester beside it
+	var coat_xf := world * Transform3D(Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0)), Vector3(xr - 0.004, 1.9, z0 + 1.95))
+	oilskin(parent, coat_xf)
 	# harbour master's notice, pinned to the first post at boat height
 	var notice := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -250,3 +227,240 @@ static func _end_wall(b: WorldBuilder, z1: float, xl: float, xr: float, hw: floa
 		var tone := rng.randf_range(0.72, 1.0)
 		k.box(Vector3(x + 0.003, y0, z1), Vector3(x1 - 0.003, top, z1 + 0.025), Color(tone, tone * 0.98, tone * 0.95))
 		x = x1
+
+
+## A yellow fisherman's oilskin hanging by its hood loop from a hook, with a
+## sou'wester on the next hook. Local frame: +z out of the wall, y up, x
+## across; the origin is the hook.
+static func oilskin(parent: Node3D, xf: Transform3D) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Oilskin"
+	root.transform = xf
+	parent.add_child(root)
+	var om := StandardMaterial3D.new()
+	# waxed cotton: a deep, saturated yellow with a soft sheen, not a mirror
+	om.albedo_color = Color(0.78, 0.5, 0.02)
+	om.roughness = 0.58
+	om.metallic_specular = 0.3
+	om.normal_enabled = true
+	om.normal_texture = Mats.noise_tex(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.03, 256, true, 41, 3.0)
+	om.normal_scale = 0.5
+	om.uv1_scale = Vector3(3, 4, 1)
+	om.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lining := Mats.std(Color(0.22, 0.2, 0.17), 0.8)
+	var dark := Mats.std(Color(0.08, 0.07, 0.06), 0.45)
+	var brass := Mats.std(Color(0.72, 0.56, 0.26), 0.3, 0.9)
+
+	# body: a loft of horizontal rings from collar to hem, flat against the
+	# wall at the back, falling into soft vertical folds towards the hem
+	var segs := 36
+	var rings := 26
+	var body_rows: Array = []
+	for j in rings + 1:
+		var t := float(j) / rings                  # 0 collar .. 1 hem
+		var y := -0.13 - t * 0.98
+		var shoulder := smoothstep(0.0, 0.1, t)
+		var hw := lerpf(0.085, 0.235, shoulder) - 0.012 * sin(clampf((t - 0.3) / 0.3, 0.0, 1.0) * PI) + 0.06 * pow(clampf((t - 0.5) / 0.5, 0.0, 1.0), 1.5)
+		var dp := lerpf(0.05, 0.12, smoothstep(0.0, 0.2, t)) - 0.015 * clampf((t - 0.25) / 0.3, 0.0, 1.0)
+		var row: Array = []
+		for i in segs + 1:
+			var a := TAU * float(i) / segs
+			var x := cos(a) * hw
+			var z := sin(a) * dp
+			if z < 0.0:
+				z *= 0.18                              # flattened where it lies on the wall
+			# folds: deeper and wider spaced towards the hem, mostly at the front
+			var fold := sin(a * 9.0 + t * 1.3) * 0.5 + sin(a * 5.0 - t * 2.0) * 0.5
+			var amp := 0.014 * pow(t, 1.4) * clampf(sin(a) * 1.5 + 0.3, 0.0, 1.0)
+			var nrm := Vector3(cos(a), 0, sin(a) * 1.4).normalized()
+			var p := Vector3(x, y, z + dp + 0.012) + nrm * fold * amp
+			# shoulders drop away from the hook: the coat hangs from its loop
+			p.y -= 0.05 * pow(absf(cos(a)), 2.0) * shoulder * (1.0 - t)
+			row.append(p)
+		body_rows.append(row)
+	_loft(root, body_rows, om, true)
+	# lining showing at the hem
+	var hem: Array = body_rows[rings]
+	var hem_in: Array = []
+	for p: Vector3 in hem:
+		hem_in.append(p.lerp(Vector3(0, p.y + 0.02, 0.06), 0.06))
+	_loft(root, [hem, hem_in], lining, false)
+
+	# sleeves hang down the sides, a little forward, cuffs turned
+	for sx: float in [-1.0, 1.0]:
+		var rows: Array = []
+		var n := 14
+		for j in n + 1:
+			var t := float(j) / n
+			var c := Vector3(sx * lerpf(0.2, 0.235, t), -0.2 - t * 0.56, lerpf(0.075, 0.115, t) + 0.02 * sin(t * PI))
+			var rad := lerpf(0.055, 0.068, t) + 0.006 * sin(t * 9.0) * t
+			var row: Array = []
+			for i in 17:
+				var a := TAU * i / 16.0
+				row.append(c + Vector3(cos(a) * rad * 0.85, 0, sin(a) * rad))
+			rows.append(row)
+		_loft(root, rows, om, true)
+		# turned cuff
+		var cuff: Array = []
+		var cuff2: Array = []
+		var last: Array = rows[n]
+		for p: Vector3 in last:
+			cuff.append(p + Vector3(0, 0.05, 0) + (p - Vector3(sx * 0.235, p.y, 0.115)).normalized() * 0.006)
+			cuff2.append(p + (p - Vector3(sx * 0.235, p.y, 0.115)).normalized() * 0.006)
+		_loft(root, [cuff, cuff2], om, true)
+		var hole: Array = []
+		for p: Vector3 in last:
+			hole.append(p.lerp(Vector3(sx * 0.235, p.y, 0.115), 0.85))
+		_loft(root, [last, hole], lining, false)
+		# flap pocket on the hip
+		var px := sx * 0.12
+		var py := -0.66
+		var pz := _front_z(body_rows, px, py) + 0.004
+		var pocket := MeshKit.new()
+		pocket.face([Vector3(px - 0.075, py, pz + 0.002), Vector3(px + 0.075, py, pz + 0.002), Vector3(px + 0.078, py + 0.05, pz - 0.006), Vector3(px - 0.078, py + 0.05, pz - 0.006)], Vector3(0, 0.15, 1))
+		pocket.face([Vector3(px - 0.075, py - 0.004, pz), Vector3(px + 0.075, py - 0.004, pz), Vector3(px + 0.075, py, pz + 0.004), Vector3(px - 0.075, py, pz + 0.004)], Vector3(0, -1, 0.3))
+		var pmi := MeshInstance3D.new()
+		pmi.mesh = pocket.build()
+		pmi.material_override = om
+		root.add_child(pmi)
+
+	# placket down the front with wooden toggles on loops
+	var pk := MeshKit.new()
+	var tg := MeshKit.new()
+	for j in 9:
+		var y0 := -0.16 - j * 0.1
+		var y1 := y0 - 0.1
+		var z0b := _front_z(body_rows, 0.0, y0) + 0.003
+		var z1b := _front_z(body_rows, 0.0, y1) + 0.003
+		pk.face([Vector3(-0.022, y1, z1b), Vector3(0.022, y1, z1b), Vector3(0.022, y0, z0b), Vector3(-0.022, y0, z0b)], Vector3(0, 0, 1))
+		pk.face([Vector3(0.022, y1, z1b), Vector3(0.022, y1, z1b - 0.006), Vector3(0.022, y0, z0b - 0.006), Vector3(0.022, y0, z0b)], Vector3(1, 0, 0))
+		if j % 2 == 0 and j < 8:
+			var ty := y0 - 0.05
+			var tz := _front_z(body_rows, 0.0, ty) + 0.012
+			tg.cylinder(Vector3(-0.018, ty, tz), Vector3(0.018, ty + 0.004, tz), 0.006, 6)
+	var pmi2 := MeshInstance3D.new()
+	pmi2.mesh = pk.build()
+	pmi2.material_override = om
+	root.add_child(pmi2)
+	var tmi := MeshInstance3D.new()
+	tmi.mesh = tg.build()
+	tmi.material_override = Mats.std(Color(0.35, 0.22, 0.12), 0.6)
+	root.add_child(tmi)
+
+	# stand-up collar
+	var col_rows: Array = []
+	for j in 3:
+		var y := -0.07 - j * 0.035
+		var row: Array = []
+		for i in 25:
+			var a := TAU * i / 24.0
+			var z := sin(a) * 0.06
+			if z < 0.0:
+				z *= 0.3
+			row.append(Vector3(cos(a) * (0.095 - j * 0.004), y, z + 0.065))
+		col_rows.append(row)
+	_loft(root, col_rows, om, true)
+	# the hood, bunched up over the hook loop: a soft crumpled bag
+	var hood_rows: Array = []
+	for j in 8:
+		var t := float(j) / 7.0
+		var row: Array = []
+		var r := sin(t * PI) * 0.1 + 0.02
+		for i in 21:
+			var a := TAU * i / 20.0
+			var crumple := 1.0 + 0.12 * sin(a * 4.0 + t * 7.0) * sin(t * PI)
+			var z := sin(a) * r * 0.9 * crumple
+			if z < 0.0:
+				z *= 0.25
+			row.append(Vector3(cos(a) * r * crumple, 0.02 - t * 0.1, z + 0.07))
+		hood_rows.append(row)
+	_loft(root, hood_rows, om, true)
+	# hood drawcord ends
+	var cord := MeshKit.new()
+	cord.cylinder(Vector3(-0.03, -0.06, 0.155), Vector3(-0.035, -0.2, 0.16), 0.003, 4)
+	cord.cylinder(Vector3(0.025, -0.06, 0.155), Vector3(0.03, -0.17, 0.158), 0.003, 4)
+	var cmi := MeshInstance3D.new()
+	cmi.mesh = cord.build()
+	cmi.material_override = dark
+	root.add_child(cmi)
+
+	# the hooks: brass, screwed to the wall
+	for hx: float in [0.0, 0.45]:
+		var hk := MeshKit.new()
+		hk.box(Vector3(hx - 0.02, 0.0, 0.0), Vector3(hx + 0.02, 0.07, 0.006))
+		hk.cylinder(Vector3(hx, 0.035, 0.006), Vector3(hx, 0.03, 0.05), 0.005, 6)
+		hk.cylinder(Vector3(hx, 0.03, 0.05), Vector3(hx, 0.06, 0.065), 0.005, 6)
+		var hmi := MeshInstance3D.new()
+		hmi.mesh = hk.build()
+		hmi.material_override = brass
+		root.add_child(hmi)
+
+	# sou'wester: a dome crown and a wide brim, longer at the back
+	var hat := Node3D.new()
+	hat.position = Vector3(0.45, -0.07, 0.09)
+	hat.rotation = Vector3(-1.2, 0.0, 0.15)
+	root.add_child(hat)
+	var crown_rows: Array = []
+	for j in 7:
+		var t := float(j) / 6.0
+		var row: Array = []
+		var r := cos(t * PI * 0.5) * 0.095 + 0.002
+		for i in 25:
+			var a := TAU * i / 24.0
+			row.append(Vector3(cos(a) * r, sin(t * PI * 0.5) * 0.09, sin(a) * r * 1.12))
+		crown_rows.append(row)
+	_loft(hat, crown_rows, om, true)
+	var brim_in: Array = crown_rows[0]
+	var brim_out: Array = []
+	for i in 25:
+		var a := TAU * i / 24.0
+		var back := 0.5 + 0.5 * sin(a)                 # the back brim is longer
+		var w := 0.15 + 0.06 * back
+		brim_out.append(Vector3(cos(a) * w, -0.02 - 0.03 * back, sin(a) * w * 1.08))
+	_loft(hat, [brim_in, brim_out], om, true)
+	return root
+
+
+## Joins rows of points (each a closed or open ring, same length) into a
+## smooth-shaded surface.
+static func _loft(parent: Node3D, rows: Array, mat: Material, smooth: bool) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if smooth:
+		st.set_smooth_group(0)
+	for j in rows.size() - 1:
+		var r0: Array = rows[j]
+		var r1: Array = rows[j + 1]
+		for i in r0.size() - 1:
+			var a: Vector3 = r0[i]
+			var b: Vector3 = r0[i + 1]
+			var c: Vector3 = r1[i + 1]
+			var d: Vector3 = r1[i]
+			var u0 := float(i) / (r0.size() - 1)
+			var u1 := float(i + 1) / (r0.size() - 1)
+			var v0 := float(j) / (rows.size() - 1)
+			var v1 := float(j + 1) / (rows.size() - 1)
+			for q: Array in [[a, Vector2(u0, v0)], [b, Vector2(u1, v0)], [c, Vector2(u1, v1)], [a, Vector2(u0, v0)], [c, Vector2(u1, v1)], [d, Vector2(u0, v1)]]:
+				st.set_uv(q[1])
+				st.add_vertex(q[0])
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+## How far out of the wall the coat's front is at (x, y), from its rings.
+static func _front_z(rows: Array, x: float, y: float) -> float:
+	var best := 0.0
+	var best_d := INF
+	for row: Array in rows:
+		for p: Vector3 in row:
+			if p.z > 0.03:
+				var d := Vector2(p.x - x, p.y - y).length()
+				if d < best_d:
+					best_d = d
+					best = p.z
+	return best

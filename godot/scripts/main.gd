@@ -3,6 +3,8 @@ extends Node
 ## menu. Command-line modes (after `--`):
 ##   --autotest      autopilot runs the whole chapter headless; exit code 0 = reached the harbour
 ##   --shots=DIR     renders a fixed set of review screenshots into DIR
+##   --controltest   drives the boat through the real input path (keys and a
+##                   touch drag) and checks it answers; also wind, walls, capsize
 
 var chapter: Chapter1
 
@@ -23,6 +25,9 @@ func _ready() -> void:
 		elif a.begins_with("--spot="):
 			_spot(a.substr(7))
 			return
+		elif a == "--controltest":
+			_controltest()
+			return
 		elif a == "--camprobe":
 			_camprobe()
 			return
@@ -39,26 +44,185 @@ func _autotest() -> void:
 	chapter.benchmark = true
 	chapter.start_play(0, true)
 	chapter.ctl.invulnerable = false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--weather="):
+			chapter.weather.set_kind(a.substr(10))
+		elif a.begins_with("--difficulty="):
+			chapter.ctl.set_difficulty(a.substr(13))
+	print("  weather %s, difficulty %s" % [chapter.weather.kind, chapter.ctl.difficulty])
 	Engine.time_scale = 4.0
 	var t0 := Time.get_ticks_msec()
 	var sim := 0.0
 	var last_print := -10.0
 	var bumps := [0]
 	chapter.ctl.bumped.connect(func(_s, tag): bumps[0] += 1; print("  bump: %s at %.1f m" % [tag, chapter.ctl.where.progress]))
-	chapter.ctl.sank.connect(func(reason): print("  SANK: %s at %.1f m (wet %.2f)" % [reason, chapter.ctl.where.progress, chapter.ctl.wet]))
+	chapter.ctl.sank.connect(func(reason): print("  SANK: %s at %.1f m (wet %.2f, hull %.2f)" % [reason, chapter.ctl.where.progress, chapter.ctl.wet, chapter.ctl.damage]))
 	while sim < 900.0:
 		await get_tree().physics_frame
 		sim += get_physics_process_delta_time()
 		var w := chapter.ctl.where
 		if w and sim - last_print > 10.0:
 			last_print = sim
-			print("  t=%5.1fs  %-7s s=%5.2f d=%+.3f  progress %5.1f / %.1f m  wet %.2f" % [sim, w.reach.name, w.s, w.d, w.progress, chapter.course.total_length, chapter.ctl.wet])
+			print("  t=%5.1fs  %-7s s=%5.2f d=%+.3f  progress %5.1f / %.1f m  wet %.2f  hull %.2f  wind %.1f  %s" % [sim, w.reach.name, w.s, w.d, w.progress, chapter.course.total_length, chapter.ctl.wet, chapter.ctl.damage, chapter.ctl.wind_here.length(), chapter.weather.current])
 		if chapter.state == "outro" or chapter.state == "end":
-			print("AUTOTEST PASS: reached the harbour in %.1f s of game time (%d bumps, paper %.0f%%, %d ms wall)" % [sim, bumps[0], (1.0 - chapter.ctl.wet) * 100.0, Time.get_ticks_msec() - t0])
+			print("AUTOTEST PASS: reached the harbour in %.1f s of game time (%d bumps, paper %.0f%%, hull %.0f%%, %d ms wall)" % [sim, bumps[0], (1.0 - chapter.ctl.wet) * 100.0, (1.0 - chapter.ctl.damage) * 100.0, Time.get_ticks_msec() - t0])
 			get_tree().quit(0)
 			return
 	print("AUTOTEST FAIL: did not reach the harbour (stuck at %s)" % chapter.ctl.where.reach.name)
 	get_tree().quit(1)
+
+
+# ------------------------------------------------------------ control test
+
+var _ct_fail := 0
+
+
+func _key(code: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _touch(pos: Vector2, down: bool, idx := 0) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = idx
+	e.position = get_viewport().get_final_transform() * pos   # window coordinates
+	e.pressed = down
+	get_viewport().push_input(e)
+
+
+func _drag(pos: Vector2, rel: Vector2, idx := 0) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = idx
+	e.position = get_viewport().get_final_transform() * pos
+	e.relative = get_viewport().get_final_transform().basis_xform(rel)
+	get_viewport().push_input(e)
+
+
+func _check(name_: String, ok: bool, detail: String) -> void:
+	print("  %s  %-44s %s" % ["PASS" if ok else "FAIL", name_, detail])
+	if not ok:
+		_ct_fail += 1
+
+
+## Runs the boat from a spot for `secs` with the given key held (or none) and
+## returns where it ended up.
+func _ct_run(idx: int, s: float, d: float, secs: float, key: Key = KEY_NONE, weather := "clearing") -> WaterCourse.Where:
+	var c := chapter
+	var r: WaterCourse.Reach = c.course.reaches[idx]
+	c.weather.set_kind(weather)
+	c.state = "play"
+	c.autopilot = false
+	c.hud.set_play_ui(true)
+	c.ctl.place(r.point(s, d), atan2(r.dir.x, r.dir.y), 0.1, 0.0)
+	c.ctl.time = 0.0
+	c.ctl.invulnerable = false
+	c.cam.release(0.0)
+	c.cam.set_mode("chase")
+	c.cam.snap_behind(c.ctl.pos, c.ctl.heading)
+	c.cam.yaw_off = 0.0
+	await get_tree().physics_frame
+	if key != KEY_NONE:
+		_key(key, true)
+	var t := 0.0
+	while t < secs:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	if key != KEY_NONE:
+		_key(key, false)
+	return c.ctl.where
+
+
+func _controltest() -> void:
+	print("CONTROLTEST: does the boat do what the player asks?")
+	chapter.audio.set_enabled(false)
+	chapter.ctl.set_difficulty("normal")
+	await _wait(0.3)
+	var c := chapter
+	# 1. steering across the current, keyboard: the canal is wide enough to show it
+	var base := await _ct_run(9, 8.0, 0.0, 2.5)
+	var base_d := base.d
+	var base_s := base.s
+	var right := await _ct_run(9, 8.0, 0.0, 2.5, KEY_D)
+	var right_d := right.d
+	var left := await _ct_run(9, 8.0, 0.0, 2.5, KEY_A)
+	var left_d := left.d
+	_check("steer right (D) moves the boat right", right_d - base_d > 0.12, "d %.2f vs %.2f drifting" % [right_d, base_d])
+	_check("steer left (A) moves the boat left", base_d - left_d > 0.12, "d %.2f vs %.2f drifting" % [left_d, base_d])
+	# 2. ahead and back against the current
+	var ahead := await _ct_run(9, 8.0, 0.0, 3.0, KEY_W)
+	var ahead_s := ahead.s
+	var back := await _ct_run(9, 8.0, 0.0, 3.0, KEY_S)
+	var back_s := back.s
+	base = await _ct_run(9, 8.0, 0.0, 3.0)
+	_check("forward (W) is faster than the current alone", ahead_s - base.s > 0.25, "+%.2f m in 3 s" % (ahead_s - base.s))
+	_check("back (S) holds against the current", base.s - back_s > 0.4, "-%.2f m in 3 s" % (base.s - back_s))
+	# 3. the hull turns to the steering: heading follows within a second or so
+	await _ct_run(9, 8.0, 0.0, 1.2, KEY_D)
+	var r9: WaterCourse.Reach = c.course.reaches[9]
+	var turn := absf(wrapf(c.ctl.heading - atan2(r9.dir.x, r9.dir.y), -PI, PI))
+	_check("the bow turns towards the steering", turn > 0.35, "%.0f° off the stream" % rad_to_deg(turn))
+	# 4. touch: a drag on the left half of the screen is the stick
+	var vp := get_viewport().get_visible_rect().size
+	var r0: WaterCourse.Reach = c.course.reaches[9]
+	c.ctl.place(r0.point(8.0, 0.0), atan2(r0.dir.x, r0.dir.y), 0.1, 0.0)
+	c.cam.snap_behind(c.ctl.pos, c.ctl.heading)
+	var o := Vector2(vp.x * 0.2, vp.y * 0.7)
+	_touch(o, true)
+	_drag(o + Vector2(60, 0), Vector2(60, 0))
+	var t := 0.0
+	var d0 := c.ctl.where.d
+	while t < 2.5:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	print("    stick during the drag: ", c.hud.controls.stick)
+	_touch(o + Vector2(60, 0), false)
+	_check("touch stick drag to the right steers right", c.ctl.where.d - d0 > 0.12, "d %+.2f" % (c.ctl.where.d - d0))
+	# 5. weather: a storm wind pushes the boat about; a calm one hardly does
+	var calm := await _ct_run(9, 8.0, 0.0, 4.0, KEY_NONE, "clearing")
+	var calm_pos := c.ctl.pos
+	var calm_off := Vector2(calm.s, calm.d)
+	var stormy := await _ct_run(9, 8.0, 0.0, 4.0, KEY_NONE, "storm")
+	var drift := Vector2(stormy.s, stormy.d).distance_to(calm_off)
+	_check("storm wind blows the boat off its line", drift > 0.15, "%.2f m away from the calm run" % drift)
+	print("    wind felt in the storm: %.1f m/s" % c.ctl.wind_here.length())
+	var _u := calm_pos
+	# 6. shelter: no wind under cover
+	await _ct_run(8, 2.0, 0.0, 1.0, KEY_NONE, "storm")
+	_check("no wind inside the culvert", c.ctl.wind_here.length() < 0.01, "%.2f m/s" % c.ctl.wind_here.length())
+	# 7. hitting a wall hard creases the hull
+	c.weather.set_kind("clearing")
+	# bow first, as a gust would drive it
+	var toward := Vector3(r9.right.x, 0, r9.right.y)
+	c.ctl.place(r9.point(8.0, 1.3), atan2(toward.x, toward.z), 0.1, 0.0)
+	c.ctl.vel = toward * 0.8
+	t = 0.0
+	while t < 1.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	_check("a hard knock on the quay wall damages the hull", c.ctl.damage > 0.1, "hull damage %.2f (d %.2f, state %s)" % [c.ctl.damage, c.ctl.where.d, c.ctl.state])
+	# 8. a big shove sideways in a gale rolls it over
+	c.ctl.place(r9.point(8.0, 0.0), atan2(r9.dir.x, r9.dir.y), 0.6, 0.0)
+	var sank := [""]
+	c.ctl.sank.connect(func(why): sank[0] = why, CONNECT_ONE_SHOT)
+	c.ctl.heel_v = 9.0
+	t = 0.0
+	while t < 1.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	_check("rolled hard enough, it capsizes and sinks", sank[0] == "capsized", "reason '%s'" % sank[0])
+	# 9. a gentle rock rights itself
+	c.ctl.place(r9.point(8.0, 0.0), atan2(r9.dir.x, r9.dir.y), 0.1, 0.0)
+	c.ctl.heel_v = 2.0
+	t = 0.0
+	while t < 2.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	_check("a small rock rights itself", absf(c.ctl.heel) < 0.15 and c.ctl.state == "float", "heel %.2f" % c.ctl.heel)
+	print("CONTROLTEST %s (%d failed)" % ["PASS" if _ct_fail == 0 else "FAIL", _ct_fail])
+	get_tree().quit(0 if _ct_fail == 0 else 1)
 
 
 func _snap(dir: String, name_: String) -> void:
@@ -92,6 +256,7 @@ func _at(idx: int, s: float, d: float, yaw_off := 0.0, settle := 1.2) -> void:
 func _shots(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	chapter.audio.set_enabled(false)
+	chapter.weather.set_kind("rain")
 	await _wait(2.5)
 	await _snap(dir, "00_title")
 	chapter.start_intro()
@@ -135,21 +300,82 @@ func _shots(dir: String) -> void:
 	await _snap(dir, "18_shed")
 	await _at(5, 3.2, 0.0, -1.2)
 	await _snap(dir, "19_shed_buoy")
+	var coat := chapter.find_child("Oilskin", true, false) as Node3D
+	if coat:
+		var cp := coat.global_transform * Vector3(0.05, -0.45, 1.25)
+		chapter.cam.shot(cp, coat.global_transform * Vector3(0.12, -0.45, 0.0), 0.0, 50.0)
+		await _wait(1.0)
+		await _snap(dir, "19b_oilskin")
+		chapter.cam.release(0.0)
 	await _at(7, 0.6, 0.0)
 	await _snap(dir, "20_screen")
-	await _at(8, 2.5, 0.0)
+	await _at(8, 1.0, 0.0)
 	await _snap(dir, "21_pipe")
+	await _at(8, 3.6, 0.0, 0.0, 1.5)
+	await _snap(dir, "21b_pipe_lamps")
+	var pr: WaterCourse.Reach = chapter.course.reaches[8]
+	chapter.cam.shot(pr.point(3.75, 0.06, 0.1), pr.point(4.3, -0.02, 0.24), 0.0, 60.0)
+	await _wait(1.0)
+	await _snap(dir, "21c_pipe_moths")
+	chapter.cam.shot(pr.point(5.6, 0.1, 0.06), pr.point(6.4, -0.14, 0.05), 0.0, 58.0)
+	await _wait(1.0)
+	await _snap(dir, "21d_pipe_wildlife")
+	chapter.cam.release(0.0)
 	await _at(8, 7.8, 0.0, 0.0, 0.3)
 	chapter.state = "play"
 	chapter.ctl.invulnerable = true
-	await _wait(2.0)
+	await _wait(1.2)
 	await _snap(dir, "22_waterfall")
-	await _wait(5.0)
-	await _snap(dir, "23_harbour")
+	await _wait(4.0)
+	await _snap(dir, "23_town_arrival")
+	await _at(9, 9.5, 0.4, 0.3)
+	await _snap(dir, "23b_town_dinghy")
+	await _at(9, 13.5, 0.0, -0.4)
+	await _snap(dir, "23c_town_bridge")
+	await _at(9, 18.5, -0.3, 0.5)
+	await _snap(dir, "23d_town_ducks")
+	chapter.cam.shot(Vector3(21.5, 2.6, -57.0), Vector3(12.0, -0.6, -57.8), 0.0, 55.0)
+	await _wait(1.0)
+	await _snap(dir, "23e_town_from_bridge")
+	chapter.cam.release(0.0)
+	# the camera views the player can pick
+	for m: String in ["close", "high", "side", "bow", "wide"]:
+		chapter.cam.set_mode(m)
+		await _at(9, 15.0, 0.0, chapter.cam.yaw_off, 1.5)
+		await _snap(dir, "24_cam_%s" % m)
+	chapter.cam.set_mode("chase")
+	# weather: a storm in the canal
+	chapter.weather.set_kind("storm")
+	await _at(9, 24.0, 0.0, 0.3, 3.0)
+	await _snap(dir, "25_storm_canal")
+	chapter.weather.set_kind("rain")
+	# night
+	chapter.set_night(true)
+	await _at(0, 5.0, 0.0, 0.5, 2.0)
+	await _snap(dir, "26_night_street")
+	chapter.cam.shot(Vector3(1.5, 1.6, 4.5), Vector3(-7.0, 2.6, -10.0), 0.0, 62.0)
+	await _wait(1.0)
+	await _snap(dir, "26b_night_viaduct")
+	chapter.cam.release(0.0)
+	await _at(8, 3.6, 0.0, 0.0, 1.5)
+	await _snap(dir, "26c_night_pipe")
+	await _at(9, 13.5, 0.0, -0.4, 1.5)
+	await _snap(dir, "26d_night_town")
+	chapter.cam.shot(Vector3(21.5, 2.6, -57.0), Vector3(12.0, -0.6, -57.8), 0.0, 55.0)
+	await _wait(1.0)
+	await _snap(dir, "26e_night_town_bridge")
+	chapter.cam.release(0.0)
+	chapter.set_night(false)
+	# the end of the canal and the harbour
+	await _at(9, chapter.course.reaches[9].length - 1.4, 0.0, 0.0, 0.3)
+	chapter.state = "play"
+	chapter.ctl.invulnerable = true
+	await _wait(5.5)
+	await _snap(dir, "27_harbour")
 	await _wait(6.0)
-	await _snap(dir, "24_lighthouse")
+	await _snap(dir, "28_lighthouse")
 	await _wait(7.0)
-	await _snap(dir, "25_end")
+	await _snap(dir, "29_end")
 	get_tree().quit()
 
 
@@ -191,8 +417,25 @@ func _spot(spec: String) -> void:
 	var i := 0
 	for v in spec.split(":")[1].split(";"):
 		var f := v.split_floats(",")
-		await _at(int(f[0]), f[1], f[2], f[3] if f.size() > 3 else 0.0, 1.0)
+		if f[0] < -2.5:
+			# -3: Papa's oilskin
+			await _at(5, 2.0, 0.0, 0.0, 1.0)
+			var coat := chapter.find_child("Oilskin", true, false) as Node3D
+			chapter.cam.shot(coat.global_transform * Vector3(0.05, -0.45, 1.25), coat.global_transform * Vector3(0.12, -0.45, 0.0), 0.0, 50.0)
+			await _wait(1.0)
+		elif f[0] < -1.5:
+			# -2: switch to night for the views after it
+			chapter.set_night(true)
+			continue
+		elif f[0] < 0.0:
+			# -1,fx,fy,fz,tx,ty,tz: a fixed camera
+			await _at(9, 5.0, 0.0, 0.0, 1.0)
+			chapter.cam.shot(Vector3(f[1], f[2], f[3]), Vector3(f[4], f[5], f[6]), 0.0, 60.0)
+			await _wait(1.0)
+		else:
+			await _at(int(f[0]), f[1], f[2], f[3] if f.size() > 3 else 0.0, 1.0)
 		await _snap(dir, "spot_%d" % i)
+		print("sun ", chapter.sun.light_energy, " under ", chapter._underground(), " amb ", chapter.env.ambient_light_energy, " src ", chapter.env.ambient_light_source, " sky ", chapter.env.background_energy_multiplier)
 		print("boat ", chapter.boat.global_position, " vis ", chapter.boat.is_visible_in_tree(), " cam ", chapter.cam.global_position, " fwd ", -chapter.cam.global_basis.z)
 		for wn in chapter.find_children("Water_*", "", true, false):
 			wn.visible = false

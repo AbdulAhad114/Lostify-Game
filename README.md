@@ -20,35 +20,48 @@ A complete, playable first chapter in the realistic miniature style. Everything 
 | ![Harbour Steps lane](docs/screenshots/ch1-lane.jpg) | ![Papa's shed](docs/screenshots/ch1-shed.jpg) |
 | ![The culvert](docs/screenshots/ch1-culvert.jpg) | ![Over the quay wall](docs/screenshots/ch1-waterfall.jpg) |
 | ![Bats roosting by a culvert lamp](docs/screenshots/ch1-culvert-bats.jpg) | ![A mouse on a brick in the culvert](docs/screenshots/ch1-culvert-mouse.jpg) |
+| ![Lamp pools in the brick culvert](docs/screenshots/ch1-culvert-lamps.jpg) | ![Moths round a culvert lamp](docs/screenshots/ch1-culvert-moths.jpg) |
+| ![Papa's oilskin and sou'wester](docs/screenshots/ch1-oilskin.jpg) | ![The town canal](docs/screenshots/ch1-town-canal.jpg) |
+| ![The town canal from a footbridge](docs/screenshots/ch1-town-bridge.jpg) | ![Storm on the canal](docs/screenshots/ch1-storm-canal.jpg) |
+| ![Night: the viaduct](docs/screenshots/ch1-night-viaduct.jpg) | ![Night: the town canal](docs/screenshots/ch1-night-town.jpg) |
+| ![Camera: Alongside](docs/screenshots/ch1-cam-alongside.jpg) | ![Camera: Grown-up's eye](docs/screenshots/ch1-cam-wide.jpg) |
 
-**The run (about 4 to 5 minutes):** Mira folds the boat at her bedroom window and sets it in the gutter outside her
+**The run (about 5 to 7 minutes):** Mira folds the boat at her bedroom window and sets it in the gutter outside her
 door. From there the boat runs down an English street with a brick railway viaduct on the far side (cafe, chip shop,
 launderette and lock-ups in its arches), corner shops, telegraph wires and double yellow lines. It goes down the gutter, past a downpipe outlet, a crushed can, a brick and a hungry
-gully grate, and through a jam of twigs. It goes under the end pavement into the *Harbour Steps* lane drain, through
-Papa's net shed (shelter: the paper dries out), past a broken trash screen, and down the culvert under the harbour
-road, a ribbed concrete culvert lit by a few caged lamps, where a mouse bolts for a side inlet and bats stream out ahead of the boat. Finally it pours over the quay wall into the canal. The ending shows the harbour and the dark lighthouse.
+gully grate, and threads a chicane of twigs. It goes under the end pavement into the *Harbour Steps* lane drain, through
+Papa's net shed (shelter: the paper dries out, and his oilskin and sou'wester hang by the door), past a broken trash screen, and into the culvert under the harbour
+road: an old brick barrel vault lit by caged lamps on the crown, each throwing its light down and ahead in a pool, with dark brick between. Moths circle the lamps, midges hang in the light, spiders sit in the crown, cockroaches work the walls, a rat swims across ahead of the boat, a mouse bolts for a side inlet and bats stream out of the mouth.
+The culvert pours over the quay wall into **the town canal**: terraces and shops on both quays, two stone footbridges, painted dinghies on their moorings, quay steps, lamps and bunting. Ducks, gulls and rising fish all push the boat about. At the end of the canal the harbour opens and the ending shows its dark lighthouse.
 
-- **Light:** a low evening sun breaks under the rain cloud, so the wet road glares and the posts, poles and viaduct throw long shadows. Underground, separate warm lamps on the culvert crown light it in pools with darkness between, and one of them flickers.
-- **Growth and wildlife:** grass, weeds and ferns are real blade geometry at true scale; wet river pebbles gather at the wall feet; slime and algae line every waterline; mice and bats react to the boat.
-- **The boat is folded from yellow paper** and glows faintly at its edges, so it stays visible in dark lanes and the culvert.
-- **Paper is your health.** Rain and knocks soak it, and shelter dries it. If it soaks through or a drain takes it, you restart at the last checkpoint.
+- **Real boat physics:** the boat is moved by forces, not scripted speeds. The current drags the hull, the keel resists sliding sideways (so you turn to change lanes), the wind pushes on the paper sail, and the hull heels in gusts and rights itself. A hard knock on a wall creases the hull and a creased hull leaks. A gust that drives you into a wall, or a roll past the limit, sinks the boat.
+- **Difficulty:** *Gentle*, *Normal* or *Hard* scales the wind, the cross-currents, how fast rain soaks and how much knocks hurt. The boat doesn't steer itself: eddies wander across every channel and the wind pushes you off line, so you have to keep correcting.
+- **Weather:** *Changing* (rain, a storm, the rain stopping, drizzle, in turn), or any one of *Drizzle*, *Steady rain*, *Storm* or *Rain stopping*. Weather sets the rain, the wind and its gusts, thunder and lightning, the fog and the light. The HUD has a wind arrow.
+- **Night:** a moonlit night where the street lamps, shop windows, quay lamps and culvert lamps do the lighting.
+- **Animals that affect the boat:** a duck's wake shoves it and bumping a duck is a jolt; a gull swooping low heels it with the downdraught of its wings; fish rising make ripples that nudge it; the culvert rat's bow wave rocks it.
+- **Checkpoints that are kept:** Mira's door, the lane, Papa's shed, the culvert and the town canal. Reaching one saves to the device; *Continue* on the title screen picks up there with the crayons you found and the paper as it was. A bar at the top shows how far along the middle of the water you are, from the door to the harbour, and where the last checkpoint is.
+- **Light:** a low evening sun breaks under the rain cloud, so the wet road glares and the posts, poles and viaduct throw long shadows. Underground, light comes only from the lamps.
+- **Growth and wildlife:** grass, weeds and ferns are real blade geometry at true scale; wet river pebbles gather at the wall feet; slime and algae line every waterline.
+- **The boat is folded from yellow paper** and glows faintly at its edges, so it stays visible in dark lanes, the culvert and at night.
+- **Paper and hull are your health.** Rain, knocks and leaks soak the paper; shelter dries it. If it soaks through, breaks up, capsizes or a drain takes it, you restart at the last checkpoint.
 - **Collect** Mira's three crayons along the way.
 - **Story through the world:** Mira's chalk drawing, the evening paper, the street plate, the *Kestrel*'s lifebuoy and Papa's oilskin in the shed, and the harbour master's notice.
-- **Sound:** rain on open streets and on the tin roof, gutter and channel water, the culvert's echo, the waterfall, thunder with lightning, footsteps, paper folds, and a piano theme. All of it is generated by `tools/gen_audio.py`.
-- **Controls:** the left half of the screen steers (floating stick), and dragging on the right half looks around. On desktop use WASD. The pause menu has quality (Low, Medium, High), sound, a performance overlay and an automatic **performance test** (average and 1% low fps).
+- **Sound:** rain on open streets and on the tin roof, gutter and channel water, the culvert's echo, the waterfall, thunder with lightning, footsteps, paper folds, squeaks, wingbeats, ducks, gulls and a piano theme. All of it is generated by `tools/gen_audio.py`.
+- **Controls:** the left half of the screen steers (floating stick), and dragging on the right half looks around. On desktop use WASD. The **◎** button cycles the camera: *Chase*, *Waterline*, *Overhead*, *Alongside*, *On board* and *Grown-up's eye*. The camera looks down the water rather than along the bow, so left on the stick always means left across the stream. The title and pause menus set difficulty, weather and time of day; the pause menu also has quality (Low, Medium, High), sound, a performance overlay and a performance test.
 
 ### How it's built (reusable for later chapters)
 | Folder | What it holds |
 |---|---|
-| `scripts/core/` | `WaterCourse` (a chain of channel reaches: flow, width, cover, drops), `BoatController` (floating, steering, soaking, falls, sinking), `ChaseCamera` (follows within each reach's walls and ceilings, cinematic shots), `TouchControls`, `RainFX`, `DebrisField`, `GameHUD`, `AudioDirector`, `Quality` |
-| `scripts/world/` | `Critters` (mice and bats that react to the boat), `StreetKit` (street plus dressing: poles and wires, road markings, cones, bikes, guard rail, tower blocks), `ViaductKit` (railway arches with shops), `Buildings` (terraced houses and shopfronts), `ChannelKit` (drainage channels including trapezoid ones, lids, ribbed culverts, waterline algae, water), `ShelterKit`, `HarbourKit`, `Props`, `Mats`, and `WorldBuilder` (merges geometry per material and zone to keep draw calls low) |
+| `scripts/core/` | `WaterCourse` (a chain of channel reaches: flow, width, cover, drops), `BoatController` (force-based hull physics: water and air drag, keel, heel, wall strikes, leaks, capsize, soaking, falls), `Weather` (rain, wind and gusts, thunder, changing over time), `SaveGame` (settings and checkpoints on the device), `ChaseCamera` (follows within each reach's walls and ceilings, cinematic shots), `TouchControls`, `RainFX`, `DebrisField`, `GameHUD`, `AudioDirector`, `Quality` |
+| `scripts/world/` | `Critters` (mice and bats that react to the boat), `Wildlife` (moths, midges, spiders, cockroaches, a swimming rat, ducks, gulls and fish; the ones on the water push the boat through its physics), `TownKit` (stone footbridges, dinghies, quay steps, bollards, bunting), `StreetKit` (street plus dressing: poles and wires, road markings, cones, bikes, guard rail, tower blocks), `ViaductKit` (railway arches with shops), `Buildings` (terraced houses and shopfronts), `ChannelKit` (drainage channels including trapezoid ones, lids, ribbed culverts, waterline algae, water), `ShelterKit`, `HarbourKit`, `Props`, `Mats`, and `WorldBuilder` (merges geometry per material and zone to keep draw calls low) |
 | `scripts/chapters/` | `chapter_1.gd` describes the course, obstacles, story beats and sound zones; `ch1_intro.gd` holds the opening |
 
 To make a new chapter, write a new `chapter_N.gd` that describes its course and calls the same kits.
 
 ### Run and test
 - Open `godot/project.godot` in Godot 4.8, or install the APK from the **Paper Sea (Godot)** workflow run on GitHub Actions (the `paper-sea-android-debug-apk` artifact).
-- `godot --headless --path godot -- --autotest` plays the whole chapter on autopilot and fails if the boat doesn't reach the harbour. CI runs this on every push.
+- `godot --headless --path godot -- --autotest` plays the whole chapter on autopilot through the real physics and fails if the boat doesn't reach the harbour (add `--weather=storm` or `--difficulty=hard` to try other conditions). CI runs this on every push.
+- `godot --headless --path godot -- --controltest` checks that the boat answers the player through the real input path: keys and a touch drag steer it left, right, ahead and back against the current, the bow turns, a storm blows it off line, there's no wind in the culvert, a hard knock creases the hull, a big roll capsizes it and a small one rights itself.
 - `godot --path godot -- --shots=DIR` renders the review screenshots (the `paper-sea-screenshots` artifact).
 - `python3 -I godot/tools/fetch_assets.py` downloads the CC0 materials ([Poly Haven](https://polyhaven.com), see `godot/assets/CREDITS.md`). `tools/gen_textures.py` and `tools/gen_story_textures.py` generate the paper, leaf and story textures.
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdv7ehvwwoxyy"
-path="res://.godot/imported/shop_signs.png-75f7dc1784e742a15340f8a3e67c501e.ctex"
+path.s3tc="res://.godot/imported/shop_signs.png-75f7dc1784e742a15340f8a3e67c501e.s3tc.ctex"
+path.etc2="res://.godot/imported/shop_signs.png-75f7dc1784e742a15340f8a3e67c501e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/shop_signs.png"
-dest_files=["res://.godot/imported/shop_signs.png-75f7dc1784e742a15340f8a3e67c501e.ctex"]
+dest_files=["res://.godot/imported/shop_signs.png-75f7dc1784e742a15340f8a3e67c501e.s3tc.ctex", "res://.godot/imported/shop_signs.png-75f7dc1784e742a15340f8a3e67c501e.etc2.ctex"]
 
 [params]
 

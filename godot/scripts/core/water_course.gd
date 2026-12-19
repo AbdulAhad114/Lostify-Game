@@ -26,6 +26,9 @@ class Reach:
 	var pipe_cy := 0.0           # pipe axis height
 	var drop := false            # water pours off the end of this reach
 	var checkpoint := false
+	var wind := 1.0              # 0..1 how open to the wind the water is here
+	var cam_scale := 1.0         # wide water: the chase camera stands further back
+	var eddy := 1.0              # how restless the current is (cross-currents)
 	var dir := Vector2.ZERO
 	var right := Vector2.ZERO
 	var length := 0.0

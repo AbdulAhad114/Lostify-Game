@@ -275,3 +275,88 @@ static func algae_walls(b: WorldBuilder, r: WaterCourse.Reach, s0: float, s1: fl
 				q.append(wp(r, sv, sg * dd, yy))
 		k.face([q[0], q[2], q[3], q[1]], -side(r) * sg, Color.WHITE,
 			[Vector2(0, 1), Vector2(u1, 1), Vector2(u1, 0), Vector2(0, 0)])
+
+
+## A smooth-shaded barrel vault (round culvert) as its own mesh, with UVs in
+## metres: u along the tunnel, v round the arc, so brick courses run true.
+## Vertex colour darkens the wetted band below the waterline.
+static func vault(parent: Node3D, r: WaterCourse.Reach, cy: float, radius: float, mat: Material, segs := 48, s0 := -0.05, s1 := -1.0, steps := 24) -> MeshInstance3D:
+	if s1 < 0.0:
+		s1 = r.length + 0.05
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sd := side(r)
+	var rows: Array = []
+	for j in steps + 1:
+		var s := lerpf(s0, s1, float(j) / steps)
+		var c := r.point(s, 0, 0)
+		c.y = cy
+		var wl := r.water_y(clampf(s, 0.0, r.length))
+		var row: Array = []
+		for i in segs + 1:
+			var a := TAU * i / segs - PI * 0.5
+			var o := sd * cos(a) + Vector3.UP * sin(a)
+			var p := c + o * radius
+			var y_rel := p.y - wl
+			var k := clampf(y_rel / 0.06, 0.0, 1.0)
+			var col := Color(0.42, 0.4, 0.34).lerp(Color.WHITE, k)
+			row.append([p, -o, Vector2(s, radius * a), col])
+		rows.append(row)
+	for j in steps:
+		for i in segs:
+			var q := [rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]]
+			for idx: int in [0, 1, 2, 0, 2, 3]:
+				var v: Array = q[idx]
+				st.set_normal(v[1])
+				st.set_uv(v[2])
+				st.set_color(v[3])
+				st.add_vertex(v[0])
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.name = "Vault"
+	parent.add_child(mi)
+	return mi
+
+
+## A brick arch ring standing proud inside a vault at s: a band `w` wide,
+## `t` deep, smooth-shaded, with chamfered edges so it catches the light.
+static func vault_ring(parent: Node3D, r: WaterCourse.Reach, s: float, cy: float, radius: float, mat: Material, w := 0.07, t := 0.018, segs := 48) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sd := side(r)
+	var f := fwd(r)
+	var c := r.point(s, 0, 0)
+	c.y = cy
+	var wl := r.water_y(s) - 0.03
+	# profile across the band: (along, inset, normal-along, normal-in)
+	var prof := [[-w * 0.5, 0.0, -1.0, 0.0], [-w * 0.5 + t * 0.6, t, -0.5, 1.0], [w * 0.5 - t * 0.6, t, 0.5, 1.0], [w * 0.5, 0.0, 1.0, 0.0]]
+	for i in segs:
+		var a0 := TAU * i / segs - PI * 0.5
+		var a1 := TAU * (i + 1) / segs - PI * 0.5
+		var o0 := sd * cos(a0) + Vector3.UP * sin(a0)
+		var o1 := sd * cos(a1) + Vector3.UP * sin(a1)
+		if (c + o0 * radius).y < wl and (c + o1 * radius).y < wl:
+			continue
+		for k in prof.size() - 1:
+			var pa: Array = prof[k]
+			var pb: Array = prof[k + 1]
+			var quad := []
+			for pr: Array in [[pa, o0, a0], [pb, o0, a0], [pb, o1, a1], [pa, o1, a1]]:
+				var pp: Array = pr[0]
+				var o: Vector3 = pr[1]
+				var pos: Vector3 = c + f * pp[0] + o * (radius - pp[1])
+				var nrm: Vector3 = (f * pp[2] - o * pp[3]).normalized()
+				quad.append([pos, nrm, Vector2(pp[0] + s, radius * pr[2])])
+			for idx: int in [0, 1, 2, 0, 2, 3]:
+				var v: Array = quad[idx]
+				st.set_normal(v[1])
+				st.set_uv(v[2])
+				st.add_vertex(v[0])
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi

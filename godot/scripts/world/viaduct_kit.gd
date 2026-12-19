@@ -129,6 +129,7 @@ static func _bay(b: WorldBuilder, z0: float, bay: Dictionary, parent: Node3D, id
 			l.light_energy = 1.2
 			l.omni_range = 4.5
 			l.position = b.xf * Vector3(x + 0.6, 1.8, zc)
+			l.add_to_group("lamp_light")
 			parent.add_child(l)
 	# projecting blade sign on the pier
 	var blade: int = bay.get("blade", -1)

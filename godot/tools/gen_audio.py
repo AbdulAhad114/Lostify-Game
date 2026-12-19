@@ -328,9 +328,47 @@ def flutter():
     return reverb(out, 1.2, 0.3)
 
 
+def quack():
+    """Mallard: a nasal, buzzy 'quaack' - a pulse train through a nasal formant, two or three calls."""
+    out = np.zeros(int(1.1 * SR))
+    at = 0.0
+    for k in range(rng.integers(2, 4)):
+        d = rng.uniform(0.16, 0.24)
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f0 = rng.uniform(260, 320) * (1.0 + 0.25 * np.exp(-t / 0.03)) * (1 - 0.15 * t / d)
+        ph = np.cumsum(f0) / SR
+        pulses = (np.sin(2 * np.pi * ph) > 0.85).astype(float) + 0.25 * np.sign(np.sin(2 * np.pi * ph))
+        voiced = band(pulses + 0.08 * rng.standard_normal(n), 500, 3200)
+        env = np.minimum(1.0, t / 0.015) * np.exp(-np.maximum(t - d * 0.4, 0) / (d * 0.3))
+        add(out, at * SR, voiced * env, 1.0 - 0.15 * k)
+        at += d + rng.uniform(0.06, 0.12)
+    return reverb(out, 1.4, 0.25)
+
+
+def gull():
+    """Herring gull: a long call - a descending squeal then a few yelping 'kyow' notes."""
+    out = np.zeros(int(2.0 * SR))
+    at = 0.0
+    for k in range(4):
+        d = 0.42 if k == 0 else rng.uniform(0.14, 0.2)
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f0 = (rng.uniform(1700, 2000) if k == 0 else rng.uniform(1100, 1400)) * (1 - 0.35 * (t / d) ** 1.3)
+        ph = np.cumsum(f0) / SR
+        tone = np.sin(2 * np.pi * ph) + 0.5 * np.sin(4 * np.pi * ph) + 0.25 * np.sin(6 * np.pi * ph)
+        rough = 1 + 0.4 * np.sin(2 * np.pi * 70 * t)
+        env = np.minimum(1.0, t / 0.02) * np.sin(np.pi * t / d) ** 0.5
+        add(out, at * SR, band(tone * rough, 600, 6000) * env, 0.9 - 0.12 * k)
+        at += d + rng.uniform(0.05, 0.1)
+    return reverb(out, 2.2, 0.3)
+
+
 def critters():
     write('sfx_squeak', norm(squeak(), 0.55))
     write('sfx_flutter', norm(flutter(), 0.6))
+    write('sfx_quack', norm(quack(), 0.6))
+    write('sfx_gull', norm(gull(), 0.6))
 
 
 def main():

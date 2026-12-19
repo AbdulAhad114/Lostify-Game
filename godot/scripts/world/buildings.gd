@@ -13,6 +13,18 @@ static var door_colors := [Color(0.12, 0.2, 0.32), Color(0.5, 0.12, 0.1), Color(
 static var render_tints := [Color(0.95, 0.93, 0.86), Color(0.82, 0.88, 0.9), Color(0.92, 0.86, 0.78), Color(0.8, 0.86, 0.8), Color(1, 1, 1)]
 
 
+static var _interior: StandardMaterial3D
+static var _lamp_lens: StandardMaterial3D
+
+
+## Lit windows and lamp glass burn brighter once it's dark.
+static func set_night(on: bool) -> void:
+	if _interior:
+		_interior.emission_energy_multiplier = 3.2 if on else 1.6
+	if _lamp_lens:
+		_lamp_lens.emission_energy_multiplier = 9.0 if on else 4.0
+
+
 static func define_materials(b: WorldBuilder) -> void:
 	b.define("brick", Mats.pbr("brick", 1.2, {"wetness": 0.55, "streaks": 1.0}))
 	b.define("brick2", Mats.pbr("brick2", 1.4, {"wetness": 0.55, "streaks": 1.0}))
@@ -35,6 +47,7 @@ static func define_materials(b: WorldBuilder) -> void:
 	interior.emission_energy_multiplier = 1.6
 	interior.roughness = 1.0
 	b.define("interior", interior, false)
+	_interior = interior
 
 
 ## houses: Array of Dictionary {w, style, tint, door, lit:[g, u1, u2], open, door_left}
@@ -171,6 +184,8 @@ static func _open_door(b: WorldBuilder, r: Rect2, col: Color, parent: Node3D) ->
 	light.light_energy = 1.6
 	light.omni_range = 3.5
 	light.position = b.xf * Vector3(0.9, 1.6, (r.position.x + r.end.x) * 0.5)
+	light.add_to_group("lamp_light")
+	light.set_meta("night_k", 1.6)
 	parent.add_child(light)
 
 
@@ -218,12 +233,13 @@ static func lamp_post(b: WorldBuilder, base: Vector3, arm_dir: Vector3, parent: 
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.22, 0.12, 0.22)
 	lens.mesh = bm
-	var lm := StandardMaterial3D.new()
-	lm.albedo_color = Color(1, 0.85, 0.6)
-	lm.emission_enabled = true
-	lm.emission = Color(1.0, 0.75, 0.45)
-	lm.emission_energy_multiplier = 4.0
-	lens.material_override = lm
+	if _lamp_lens == null:
+		_lamp_lens = StandardMaterial3D.new()
+		_lamp_lens.albedo_color = Color(1, 0.85, 0.6)
+		_lamp_lens.emission_enabled = true
+		_lamp_lens.emission = Color(1.0, 0.75, 0.45)
+		_lamp_lens.emission_energy_multiplier = 4.0
+	lens.material_override = _lamp_lens
 	lens.position = head + Vector3(0, -0.1, 0)
 	parent.add_child(lens)
 	var light := OmniLight3D.new()
@@ -232,4 +248,7 @@ static func lamp_post(b: WorldBuilder, base: Vector3, arm_dir: Vector3, parent: 
 	light.omni_range = 7.5
 	light.omni_attenuation = 1.4
 	light.position = head + Vector3(0, -0.25, 0)
+	light.add_to_group("lamp_light")
+	light.set_meta("shadow_ok", true)
+	light.set_meta("night_k", 2.6)
 	parent.add_child(light)

@@ -13,6 +13,9 @@ signal benchmark_pressed
 signal play_pressed
 signal replay_pressed
 signal skip_pressed
+signal continue_pressed
+signal camera_pressed
+signal option_changed(key: String, value: String)
 
 var controls: TouchControls
 var fade: ColorRect
@@ -35,6 +38,27 @@ var crayon_label: Label
 var _quality_btn: Button
 var _sound_btn: Button
 var _perf_btn: Button
+var cam_btn: Button
+var continue_btn: Button
+var _hull_fill: ColorRect
+var _progress_fill: ColorRect
+var _progress_mark: ColorRect
+var progress_bar: Control
+var wind_arrow: Control
+var _wind_v := Vector2.ZERO
+var _option_btns := {}     # key -> [Button, ...] showing that option
+var options := {"difficulty": "normal", "weather": "changing", "time": "evening", "camera": "chase"}
+const OPTION_VALUES := {
+	"difficulty": ["easy", "normal", "hard"],
+	"weather": ["changing", "drizzle", "rain", "storm", "clearing"],
+	"time": ["evening", "night"],
+}
+const OPTION_LABELS := {
+	"difficulty": {"easy": "Gentle", "normal": "Normal", "hard": "Hard"},
+	"weather": {"changing": "Changing", "drizzle": "Drizzle", "rain": "Steady rain", "storm": "Storm", "clearing": "Rain stopping"},
+	"time": {"evening": "Evening", "night": "Night"},
+}
+const OPTION_TITLES := {"difficulty": "Challenge", "weather": "Weather", "time": "Time"}
 
 var quality := 1
 var sound_on := true
@@ -92,9 +116,62 @@ func _ready() -> void:
 	_paper_fill.position = Vector2(0, 18)
 	_paper_fill.size = Vector2(150, 5)
 	paper_bar.add_child(_paper_fill)
+	var hl := _label("HULL", 11, Color(1, 1, 1, 0.7))
+	hl.position = Vector2(0, 28)
+	paper_bar.add_child(hl)
+	var htrack := ColorRect.new()
+	htrack.color = Color(1, 1, 1, 0.16)
+	htrack.position = Vector2(0, 46)
+	htrack.size = Vector2(150, 5)
+	paper_bar.add_child(htrack)
+	_hull_fill = ColorRect.new()
+	_hull_fill.color = Color(0.95, 0.94, 0.88, 0.9)
+	_hull_fill.position = Vector2(0, 46)
+	_hull_fill.size = Vector2(150, 5)
+	paper_bar.add_child(_hull_fill)
+	paper_bar.size = Vector2(150, 56)
+
+	# the journey: Mira's door to the harbour, along the middle of the water
+	progress_bar = Control.new()
+	progress_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	progress_bar.anchor_left = 0.3
+	progress_bar.anchor_right = 0.7
+	progress_bar.offset_top = 64
+	progress_bar.offset_bottom = 74
+	progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(progress_bar)
+	var ptrack := ColorRect.new()
+	ptrack.color = Color(1, 1, 1, 0.14)
+	ptrack.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ptrack.offset_top = 4
+	ptrack.offset_bottom = -3
+	ptrack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_bar.add_child(ptrack)
+	_progress_fill = ColorRect.new()
+	_progress_fill.color = Color(1.0, 0.82, 0.3, 0.85)
+	_progress_fill.anchor_bottom = 1.0
+	_progress_fill.offset_top = 4
+	_progress_fill.offset_bottom = -3
+	_progress_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_bar.add_child(_progress_fill)
+	_progress_mark = ColorRect.new()
+	_progress_mark.color = Color(1, 1, 1, 0.9)
+	_progress_mark.size = Vector2(3, 10)
+	_progress_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_bar.add_child(_progress_mark)
+
+	wind_arrow = Control.new()
+	wind_arrow.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	wind_arrow.offset_left = -200
+	wind_arrow.offset_right = -152
+	wind_arrow.offset_top = 16
+	wind_arrow.offset_bottom = 64
+	wind_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wind_arrow.draw.connect(_draw_wind)
+	root.add_child(wind_arrow)
 
 	crayon_label = _label("", 13, Color(1, 1, 1, 0.75))
-	crayon_label.position = Vector2(22, 46)
+	crayon_label.position = Vector2(22, 82)
 	root.add_child(crayon_label)
 
 	subtitle = _label("", 22, Color(1, 1, 1, 0.95))
@@ -143,7 +220,7 @@ func _ready() -> void:
 	root.add_child(toast)
 
 	perf = _label("", 12, Color(0.8, 1, 0.8, 0.85))
-	perf.position = Vector2(22, 70)
+	perf.position = Vector2(22, 106)
 	perf.visible = false
 	root.add_child(perf)
 
@@ -162,6 +239,16 @@ func _ready() -> void:
 	pause_btn.pressed.connect(func(): show_pause(true))
 	root.add_child(pause_btn)
 
+	cam_btn = _button("◎", 18)
+	cam_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	cam_btn.offset_left = -140
+	cam_btn.offset_right = -84
+	cam_btn.offset_top = 16
+	cam_btn.offset_bottom = 64
+	cam_btn.tooltip_text = "Camera"
+	cam_btn.pressed.connect(func(): camera_pressed.emit())
+	root.add_child(cam_btn)
+
 	skip_btn = _button("Skip  ›", 15)
 	skip_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	skip_btn.offset_left = -130
@@ -176,7 +263,10 @@ func _ready() -> void:
 	var pv := pause_panel.get_child(0) as VBoxContainer
 	pv.add_child(_heading("Paused"))
 	pv.add_child(_menu_button("Resume", func(): show_pause(false); resume_pressed.emit()))
-	pv.add_child(_menu_button("Restart from last shelter", func(): show_pause(false); restart_pressed.emit()))
+	pv.add_child(_menu_button("Restart from last checkpoint", func(): show_pause(false); restart_pressed.emit()))
+	pv.add_child(_option_button("difficulty"))
+	pv.add_child(_option_button("weather"))
+	pv.add_child(_option_button("time"))
 	_quality_btn = _menu_button("", func(): set_quality((quality + 1) % 3, true))
 	pv.add_child(_quality_btn)
 	_sound_btn = _menu_button("", func(): set_sound(not sound_on, true))
@@ -203,10 +293,15 @@ func _ready() -> void:
 	menu_panel.anchor_right = 0.5
 	menu_panel.offset_left = -140
 	menu_panel.offset_right = 140
-	menu_panel.offset_top = 70
-	menu_panel.offset_bottom = 260
-	menu_panel.add_theme_constant_override("separation", 12)
-	menu_panel.add_child(_menu_button("Play  —  Chapter 1", func(): play_pressed.emit()))
+	menu_panel.offset_top = 40
+	menu_panel.offset_bottom = 380
+	menu_panel.add_theme_constant_override("separation", 8)
+	continue_btn = _menu_button("Continue", func(): continue_pressed.emit())
+	menu_panel.add_child(continue_btn)
+	menu_panel.add_child(_menu_button("New journey  —  Chapter 1", func(): play_pressed.emit()))
+	menu_panel.add_child(_option_button("difficulty"))
+	menu_panel.add_child(_option_button("weather"))
+	menu_panel.add_child(_option_button("time"))
 	var mq := _menu_button("", func(): set_quality((quality + 1) % 3, true))
 	menu_panel.add_child(mq)
 	quality_changed.connect(func(_l): mq.text = "Quality: %s" % QUALITY_NAMES[quality])
@@ -261,6 +356,34 @@ func _menu_button(text: String, cb: Callable) -> Button:
 	return b
 
 
+func _option_button(key: String) -> Button:
+	var b := _menu_button("", func(): _cycle_option(key))
+	if not _option_btns.has(key):
+		_option_btns[key] = []
+	_option_btns[key].append(b)
+	_refresh_option(key)
+	return b
+
+
+func _cycle_option(key: String) -> void:
+	var vals: Array = OPTION_VALUES[key]
+	set_option(key, vals[(vals.find(options[key]) + 1) % vals.size()], true)
+
+
+func set_option(key: String, value: String, emit := false) -> void:
+	options[key] = value
+	_refresh_option(key)
+	if emit:
+		option_changed.emit(key, value)
+
+
+func _refresh_option(key: String) -> void:
+	if not _option_btns.has(key):
+		return
+	for b: Button in _option_btns[key]:
+		b.text = "%s: %s" % [OPTION_TITLES[key], OPTION_LABELS[key].get(options[key], options[key])]
+
+
 func _heading(text: String) -> Label:
 	var l := _label(text, 24, Color(1, 1, 1, 0.95))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -290,6 +413,9 @@ func set_play_ui(on: bool) -> void:
 	paper_bar.visible = on
 	crayon_label.visible = on
 	pause_btn.visible = on
+	cam_btn.visible = on
+	progress_bar.visible = on
+	wind_arrow.visible = on
 	controls.enabled = on
 	controls.reset()
 
@@ -326,6 +452,42 @@ func set_paper(wet: float) -> void:
 	var c := Color(0.95, 0.94, 0.88).lerp(Color(0.75, 0.55, 0.45), clampf((wet - 0.5) * 2.0, 0.0, 1.0))
 	_paper_fill.color = Color(c, 0.9)
 	vignette.modulate.a = clampf((wet - 0.55) * 2.2, 0.0, 0.9)
+
+
+func set_hull(damage: float) -> void:
+	var cond := clampf(1.0 - damage, 0.0, 1.0)
+	_hull_fill.size.x = 150.0 * cond
+	var c := Color(0.95, 0.94, 0.88).lerp(Color(0.85, 0.35, 0.25), clampf(damage * 1.5, 0.0, 1.0))
+	_hull_fill.color = Color(c, 0.9)
+
+
+## Journey along the middle of the water, 0..1, and the last checkpoint.
+func set_progress(t: float, checkpoint_t: float) -> void:
+	var w := progress_bar.size.x
+	_progress_fill.offset_left = 0
+	_progress_fill.offset_right = w * clampf(t, 0.0, 1.0)
+	_progress_fill.anchor_right = 0.0
+	_progress_mark.position = Vector2(w * clampf(checkpoint_t, 0.0, 1.0) - 1.0, 0)
+
+
+## Wind the boat feels, already turned into screen space (x right, y down), m/s.
+func set_wind(screen_v: Vector2) -> void:
+	_wind_v = screen_v
+	wind_arrow.queue_redraw()
+
+
+func _draw_wind() -> void:
+	var c := Vector2(24, 24)
+	wind_arrow.draw_arc(c, 21, 0, TAU, 32, Color(1, 1, 1, 0.25), 1.5)
+	var sp := _wind_v.length()
+	if sp < 0.05:
+		return
+	var dir := _wind_v.normalized()
+	var l := clampf(sp / 5.0, 0.25, 1.0) * 18.0
+	var col := Color(1, 1, 1, 0.85).lerp(Color(1.0, 0.55, 0.35, 0.95), clampf((sp - 2.0) / 3.0, 0.0, 1.0))
+	wind_arrow.draw_line(c - dir * l, c + dir * l, col, 2.5)
+	wind_arrow.draw_line(c + dir * l, c + dir * l - dir.rotated(0.5) * 7.0, col, 2.5)
+	wind_arrow.draw_line(c + dir * l, c + dir * l - dir.rotated(-0.5) * 7.0, col, 2.5)
 
 
 func say(text: String, seconds := 4.0) -> void:

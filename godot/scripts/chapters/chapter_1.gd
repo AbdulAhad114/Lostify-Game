@@ -25,7 +25,12 @@ var colliders := Colliders.new()
 var debris: DebrisField
 var boat: PaperBoat
 var critters: Critters
-var pipe_lamps: Array[OmniLight3D] = []
+var wildlife: Wildlife
+var weather: Weather
+var night := false
+var lamp_lights: Array[Light3D] = []     # street, quay and shop lamps: brighter at night
+var _history: Array = []                 # checkpoints reached this journey, in order
+var pipe_lamps: Array[Light3D] = []
 var ctl: BoatController
 var cam: ChaseCamera
 var rain: RainFX
@@ -55,6 +60,10 @@ const AMBIENT := 0.42
 const FOG_COLOR := Color(0.5, 0.54, 0.58)
 const SHAFT_S := 4.2       # the culvert lamp the mouse and bats live under
 const PIPE_LAMPS := [1.4, 4.2, 7.0]
+const CANAL_END_X := 34.0   # the canal meets the harbour here
+const LIGHTHOUSE := Vector3(115, -1.9, -125)
+const BRIDGES_X := [9.0, 21.5]
+var dinghies: Array[Node3D] = []
 var _base_sun := 1.5
 var _base_fog := 0.045
 
@@ -64,17 +73,19 @@ var checkpoints := [
 	{"idx": 2, "s": 0.5, "name": "The lane"},
 	{"idx": 5, "s": 0.6, "name": "Papa's shed"},
 	{"idx": 7, "s": 0.4, "name": "The culvert"},
+	{"idx": 9, "s": 6.5, "name": "The town canal"},
 ]
 
 var crayons := []            # [{node, pos, got, name}]
 
 ## Where the autopilot steers (reach idx, s from, s to, target d).
 var _route := [
-	[0, 6.5, 10.0, -0.06], [0, 10.5, 13.5, 0.06], [0, 15.5, 19.0, -0.06], [0, 19.2, 23.2, 0.065],
-	[0, 25.0, 25.9, 0.06], [0, 26.0, 27.2, -0.065],
+	[0, 7.0, 9.6, 0.075], [0, 10.5, 13.5, 0.06], [0, 15.5, 19.0, -0.08], [0, 19.2, 23.2, 0.065],
+	[0, 24.6, 25.65, 0.075], [0, 25.65, 27.2, -0.075],
 	[2, 1.0, 2.6, 0.04], [2, 3.6, 5.5, -0.04], [2, 5.6, 7.2, -0.04],
 	[7, 0.0, 3.0, 0.0],
 	[8, 1.5, 3.6, -0.07], [8, 4.2, 6.2, 0.06],
+	[9, 6.0, 14.0, 0.35], [9, 15.5, 23.5, -0.35], [9, 25.0, 40.0, 0.4],
 ]
 
 
@@ -144,9 +155,24 @@ func _build_course() -> void:
 	pipe.cam_left = 0.2
 	pipe.cam_right = 0.2
 	pipe.drop = true
-	var canal := c.add("canal", Vector2(-4.0, -57.8), Vector2(14.0, -57.8), -1.9, -1.9, 1.5, 0.2)
+	# the town canal: out of the culvert, between the quays, under the bridges,
+	# to the harbour mouth
+	var canal := c.add("canal", Vector2(-4.0, -57.8), Vector2(CANAL_END_X, -57.8), -1.9, -1.9, 1.5, 0.34)
 	canal.cam_left = 1.45
 	canal.cam_right = 1.45
+	canal.bank = 2.9
+	canal.cam_scale = 2.2
+	# how open each stretch is to the wind, and how unsettled its water
+	for r: WaterCourse.Reach in c.reaches:
+		match r.name:
+			"street": r.wind = 0.55
+			"lane", "lane2": r.wind = 0.45
+			"bend": r.wind = 0.55
+			"flare", "narrow": r.wind = 0.5
+			"canal":
+				r.wind = 1.0
+				r.eddy = 0.7
+			"pipe": r.eddy = 0.6
 	# the downpipe outlet shoves the boat towards the road
 	c.add_force(Vector2(0.33, -4.0), 0.12, Vector2(-0.35, 0.0))
 	# the gully grate sucks
@@ -205,6 +231,10 @@ func _build_world() -> void:
 	critters = Critters.new()
 	critters.name = "Critters"
 	add_child(critters)
+	wildlife = Wildlife.new()
+	wildlife.name = "Wildlife"
+	wildlife.course = course
+	add_child(wildlife)
 	var b := WorldBuilder.new()
 	Buildings.define_materials(b)
 	StreetKit.define_materials(b)
@@ -220,6 +250,8 @@ func _build_world() -> void:
 	b.define("chan", Mats.pbr("stone_wall", 0.7, {"wetness": 1.0, "tint": Color(0.7, 0.7, 0.66), "streaks": 0.5}))
 	b.define("coping", Mats.pbr("concrete", 1.0, {"wetness": 0.45, "tint": Color(0.95, 0.94, 0.9), "streaks": 0.4}))
 	b.define("yard_wall", Mats.pbr("stone_wall", 1.4, {"wetness": 0.75, "streaks": 1.0}))
+	b.define("bridge", Mats.pbr("stone_wall", 1.2, {"wetness": 0.75, "streaks": 1.0, "tint": Color(0.92, 0.86, 0.78)}))
+	b.define("bridge_ring", Mats.pbr("concrete", 0.9, {"wetness": 0.6, "streaks": 0.6, "tint": Color(0.82, 0.78, 0.7)}))
 	var world := Node3D.new()
 	world.name = "World"
 	add_child(world)
@@ -231,6 +263,10 @@ func _build_world() -> void:
 	b.flush(world)
 	_build_water(world)
 	_build_light_volumes(world)
+	for n in get_tree().get_nodes_in_group("lamp_light"):
+		var l := n as Light3D
+		l.set_meta("day_energy", l.light_energy)
+		lamp_lights.append(l)
 
 
 func _build_street(b: WorldBuilder, world: Node3D) -> void:
@@ -431,7 +467,7 @@ func _tufts(xfs: Array[Transform3D], mesh: Mesh, name_: String) -> MultiMeshInst
 func _culvert_lamps(b: WorldBuilder, world: Node3D, r: WaterCourse.Reach) -> void:
 	var cy := r.pipe_cy
 	var rad := r.pipe_r
-	var crown := cy + rad * cos(PI / 20.0) - 0.002
+	var crown := cy + rad - 0.002
 	var sd := ChannelKit.side(r)
 	var fw := ChannelKit.fwd(r)
 	var P := func(s: float, d: float, y: float) -> Vector3:
@@ -494,16 +530,37 @@ func _culvert_lamps(b: WorldBuilder, world: Node3D, r: WaterCourse.Reach) -> voi
 		halo.position = top + Vector3(0, -0.025, 0)
 		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(halo)
-		var light := OmniLight3D.new()
-		light.position = top + Vector3(0, -0.045, 0)
-		light.light_color = Color(1.0, 0.7, 0.42)
-		light.light_energy = 0.9
-		light.omni_range = 1.0
-		light.omni_attenuation = 2.4
-		light.light_specular = 1.2
+		# the lamp throws its light one way: down and ahead, a raking pool on
+		# the water and the far wall, with the brick between lamps left dark
+		var light := SpotLight3D.new()
+		var aim := (fw * 0.75 + Vector3.DOWN).normalized()
+		light.transform = Transform3D(Basis.looking_at(aim, fw), top + Vector3(0, -0.03, 0))
+		light.light_color = Color(1.0, 0.68, 0.38)
+		light.light_energy = 4.2
+		light.spot_range = 2.4
+		light.spot_angle = 50.0
+		light.spot_angle_attenuation = 1.6
+		light.spot_attenuation = 1.2
+		light.light_specular = 1.4
+		light.shadow_bias = 0.02
+		light.shadow_normal_bias = 0.5
 		light.name = "PipeLamp"
+		light.set_meta("shadow_ok", ls == SHAFT_S)
+		light.set_meta("energy", light.light_energy)
 		world.add_child(light)
 		pipe_lamps.append(light)
+		# a faint glow round the fitting itself
+		var glow := OmniLight3D.new()
+		glow.position = top + Vector3(0, -0.03, 0)
+		glow.light_color = Color(1.0, 0.7, 0.42)
+		glow.light_energy = 0.35
+		glow.omni_range = 0.6
+		glow.omni_attenuation = 1.5
+		world.add_child(glow)
+		# moths round the lamp, midges in its light
+		for m in 3:
+			wildlife.add_moth(top + Vector3(0, -0.07, 0) + fw * 0.03, 0.06)
+		wildlife.add_flies(top + Vector3(0, -0.16, 0) + fw * 0.15, Vector3(0.08, 0.05, 0.12), 24)
 	# water drips from the crown by the middle lamp, caught in its light
 	var drips := GPUParticles3D.new()
 	drips.amount = 10
@@ -555,8 +612,132 @@ func _culvert_lamps(b: WorldBuilder, world: Node3D, r: WaterCourse.Reach) -> voi
 	var trig := r.point(SHAFT_S - 0.3, 0, 0)
 	critters.add_bat(P.call(SHAFT_S - 0.07, 0.03, yt - 0.004), [P.call(SHAFT_S + 0.35, 0.0, cy + 0.12), P.call(r.length - 0.5, 0.02, cy + 0.15), out, away], 0.6, trig)
 	critters.add_bat(P.call(SHAFT_S + 0.08, -0.04, yt - 0.006), [P.call(SHAFT_S + 0.45, -0.03, cy + 0.1), P.call(r.length - 0.4, -0.04, cy + 0.12), out + Vector3(0.2, 0.1, 0), away + Vector3(-1.5, 0.5, 0)], 0.6, trig, 0.35)
+	# spiders in the crown between the lamps
+	for ws: float in [2.8, 5.75, 7.7]:
+		var dd := 0.12 if ws != 5.75 else -0.12
+		var yy := cy + sqrt(rad * rad - dd * dd) - 0.035
+		var wpos: Vector3 = P.call(ws, dd, yy)
+		var axis: Vector3 = P.call(ws, 0.0, cy)
+		wildlife.add_web(wpos, (axis - wpos).normalized(), 0.1)
+	# cockroaches working along the walls above the waterline
+	for rr: Array in [[0.7, -1.0, 0.09], [2.9, 1.0, 0.12], [5.0, -1.0, 0.16], [6.8, 1.0, 0.1]]:
+		var y0: float = wl + rr[2]
+		var dw: float = sqrt(maxf(rad * rad - pow(y0 - cy, 2.0), 0.0)) - 0.002
+		var pts: Array = []
+		for j in 5:
+			var ss: float = rr[0] + j * 0.14
+			var yj: float = y0 + sin(j * 1.3) * 0.02
+			var dj: float = sqrt(maxf(rad * rad - pow(yj - cy, 2.0), 0.0)) - 0.002
+			pts.append(P.call(ss, dj * rr[1], yj))
+		var nrm: Vector3 = -(sd * dw * rr[1] + Vector3.UP * (y0 - cy)).normalized()
+		wildlife.add_roach(pts, nrm)
+	# a rat on the silt by the last lamp: it slips in and swims across ahead
+	wildlife.add_rat(P.call(6.1, -0.135, wl + 0.004), atan2(-sd.x, -sd.z), [
+		P.call(6.25, -0.06, wl - 0.006), P.call(6.5, 0.06, wl - 0.006), P.call(6.9, 0.13, wl - 0.006), P.call(7.3, 0.14, wl - 0.03)],
+		P.call(5.3, 0.0, wl), 0.55)
 	var roost: Vector3 = P.call(6.5, 0.0, yt - 0.004)
 	critters.add_bat(roost, [P.call(6.7, 0.02, cy + 0.12), P.call(r.length - 0.3, 0.0, cy + 0.14), out + Vector3(-0.2, 0.2, 0), away + Vector3(1.0, -0.4, 0)], 0.75, r.point(5.6, 0, 0))
+
+
+## The town along the canal: terraces on both quays, two stone footbridges,
+## dinghies on their moorings, steps, bollards, lamps, bunting.
+func _build_town(b: WorldBuilder, world: Node3D, top: float) -> void:
+	var cr: WaterCourse.Reach = course.reaches[9]
+	var XE := CANAL_END_X
+	var wy := cr.y0
+	# the terraces stand right on the quay edges, so from the water the town
+	# rises straight up out of the canal; gaps where the bridges land
+	var b0: float = BRIDGES_X[0]
+	var b1: float = BRIDGES_X[1]
+	for seg: Array in [[-12.0, b0 - 1.35, -59.32, -1.0], [b0 + 1.35, b1 - 1.35, -59.32, -1.0], [b1 + 1.35, XE - 0.4, -59.32, -1.0],
+			[13.4, b1 - 1.35, -56.28, 1.0], [b1 + 1.35, XE - 0.4, -56.28, 1.0]]:
+		b.zone = "town_%d" % int(seg[0])
+		_town_row(b, world, seg[0], seg[1], seg[2], seg[3], top)
+	b.zone = "harbour"
+	# footbridges
+	for bx: float in BRIDGES_X:
+		TownKit.footbridge(b, bx, -56.3, -59.3, wy + 0.75, top - 0.35, top)
+	# a lamp on the open quay by the culvert, lamps at both ends of each bridge
+	Buildings.lamp_post(b, Vector3(4.0, top, -55.95), Vector3(0, 0, -1), world)
+	for bx: float in BRIDGES_X:
+		Buildings.lamp_post(b, Vector3(bx - 1.25, top + 1.06, -56.45), Vector3(0, 0, -1), world, 2.2)
+		Buildings.lamp_post(b, Vector3(bx + 1.25, top + 1.06, -59.15), Vector3(0, 0, 1), world, 2.2)
+	b.xf = Transform3D.IDENTITY
+	# steps down to the water on the north quay
+	TownKit.quay_steps(b, 26.0, -56.3, -1.0, top, wy - 0.05, 0.7)
+	colliders.capsule(Vector2(26.0, -56.65), Vector2(26.0 + 14 * 0.28, -56.65), 0.36, 1.0, "steps")
+	# dinghies on their moorings: the boat has to pick a way between them
+	var moored := [[6.0, -1.0, Color(0.16, 0.3, 0.52), Color(0.92, 0.9, 0.84), 0.06],
+		[15.5, 0.95, Color(0.82, 0.8, 0.74), Color(0.62, 0.12, 0.1), -0.08],
+		[24.8, -0.9, Color(0.18, 0.4, 0.3), Color(0.9, 0.76, 0.3), 0.1]]
+	for m: Array in moored:
+		var p := cr.point(m[0] - (-4.0), m[1], 0)
+		var hull := MeshInstance3D.new()
+		hull.mesh = TownKit.dinghy_mesh(m[2], m[3])
+		hull.position = p + Vector3(0, 0.08, 0)
+		hull.rotation = Vector3(0, PI * 0.5 + m[4], 0.03)
+		hull.name = "Dinghy"
+		world.add_child(hull)
+		dinghies.append(hull)
+		var ax := Vector2(cos(m[4]), -sin(m[4])) * 1.25
+		colliders.capsule(Vector2(p.x, p.z) - ax, Vector2(p.x, p.z) + ax, 0.5, 1.0, "dinghy")
+		# painter rope to a ring on the quay
+		var qz := -56.3 if m[1] > 0 else -59.3
+		b.k("rust").cylinder(Vector3(p.x + 1.3, wy + 0.25, p.z), Vector3(p.x + 1.9, wy + 1.4, qz), 0.012, 4)
+	# a mallard and her ducklings, another pair further down
+	var loop1: Array = []
+	for a in 8:
+		var t := TAU * a / 8.0
+		loop1.append(cr.point(16.0 + cos(t) * 3.2, -0.2 + sin(t) * 0.75, 0.0))
+	var mum := wildlife.add_duck(loop1, -1, 0.0)
+	for dl in 3:
+		wildlife.add_duck([], mum, dl * 0.22)
+	var loop2: Array = []
+	for a in 8:
+		var t := TAU * a / 8.0
+		loop2.append(cr.point(29.0 - cos(t) * 2.5, 0.15 + sin(t) * 0.8, 0.0))
+	wildlife.add_duck(loop2, -1, 3.0)
+	# gulls on the bridge parapets and a bollard
+	wildlife.add_gull(Vector3(BRIDGES_X[0] - 1.06, top + 1.07, -57.2), PI * 0.5, Vector3(BRIDGES_X[0] + 7.0, top + 4.5, -52.0), 2.6)
+	wildlife.add_gull(Vector3(BRIDGES_X[1] + 1.06, top + 1.07, -58.6), -PI * 0.4, Vector3(BRIDGES_X[1] + 9.0, top + 5.0, -64.0), 2.4)
+	wildlife.add_gull(Vector3(BRIDGES_X[1] - 1.06, top + 1.07, -57.0), PI * 0.6, Vector3(BRIDGES_X[1] + 6.0, top + 6.0, -66.0), 3.2)
+	# bunting across the canal by the first bridge and the steps
+	TownKit.bunting(world, Vector3(11.5, top + 3.6, -55.6), Vector3(11.5, top + 3.4, -60.2), 0.6, rng)
+	TownKit.bunting(world, Vector3(20.0, top + 3.2, -55.6), Vector3(20.5, top + 3.6, -60.2), 0.5, rng)
+
+
+## Houses shoulder to shoulder from x0 to x1 with their fronts on the quay
+## edge at z, facing the canal (side = -1: south quay, +1: north quay), each
+## with a bracket lamp over the water.
+func _town_row(b: WorldBuilder, world: Node3D, x0: float, x1: float, z: float, side: float, top: float) -> void:
+	var styles := ["brick", "brick2", "plaster", "brick", "plaster", "brick2"]
+	var tints := [Color(0.95, 0.88, 0.76), Color(0.82, 0.88, 0.9), Color(0.8, 0.86, 0.8), Color(0.96, 0.92, 0.84), Color(0.9, 0.8, 0.8)]
+	var houses := []
+	var left := x1 - x0
+	var i := int(absf(x0) * 3.0)
+	while left > 0.5:
+		var w := rng.randf_range(4.8, 6.6)
+		if left - w < 4.2:
+			w = left
+		var st: String = styles[i % styles.size()]
+		var h := {"w": w, "style": st, "lit": [rng.randf() < 0.6, rng.randf() < 0.5, rng.randf() < 0.35]}
+		if st == "plaster":
+			h["tint"] = tints[i % tints.size()]
+		if i % 3 == 1:
+			h["shop"] = i % 8
+		houses.append(h)
+		left -= w
+		i += 1
+	var into := Vector3(0, 0, -1) if side < 0 else Vector3(0, 0, 1)
+	var origin := Vector3(x0, top, z) if side < 0 else Vector3(x1, top, z)
+	var along := Vector3(1, 0, 0) if side < 0 else Vector3(-1, 0, 0)
+	Buildings.row(b, origin, along, into, houses, rng, world)
+	# bracket lamps on the fronts, leaning out over the water
+	var x := x0 + 2.2
+	while x < x1 - 1.0:
+		Buildings.lamp_post(b, Vector3(x, top + 2.45, z - into.z * 0.06), -into, world, 0.55)
+		x += 6.5
+	b.xf = Transform3D.IDENTITY
 
 
 ## A small step down where one channel spills into the next.
@@ -572,40 +753,47 @@ func _build_harbour(b: WorldBuilder, world: Node3D) -> void:
 	b.xf = Transform3D.IDENTITY
 	var pipe := course.reaches[8]
 	var top := 0.9
-	# culvert
-	ChannelKit.pipe(b, pipe, pipe.pipe_cy, pipe.pipe_r, "culvert", 20, -0.05, pipe.length + 0.05)
-	ChannelKit.pipe_ribs(b, pipe, pipe.pipe_cy, pipe.pipe_r, "culvert")
+	# culvert: an old brick barrel vault, smooth and true, with stone-faced
+	# arch rings at every lamp and at both mouths
+	var brick := Mats.pbr("brick", 0.9, {"wetness": 0.85, "streaks": 0.9, "rough_scale": 0.9, "tint": Color(0.78, 0.6, 0.48)})
+	var ring_mat := Mats.pbr("brick2", 0.7, {"wetness": 0.8, "streaks": 0.6, "tint": Color(0.7, 0.62, 0.55)})
+	ChannelKit.vault(world, pipe, pipe.pipe_cy, pipe.pipe_r, brick, 48)
+	for rs: float in [0.06] + PIPE_LAMPS + [pipe.length - 0.06]:
+		ChannelKit.vault_ring(world, pipe, rs, pipe.pipe_cy, pipe.pipe_r, ring_mat, 0.11 if rs < 0.1 or rs > pipe.length - 0.1 else 0.075)
 	for i in 4:
 		var a := pipe.length * i / 4.0
-		ChannelKit.pipe_algae(b, pipe, pipe.pipe_cy, pipe.pipe_r, a, a + pipe.length / 4.0, 0.08 if absf(a + pipe.length / 8.0 - SHAFT_S) < 1.2 else 0.05)
+		ChannelKit.pipe_algae(b, pipe, pipe.pipe_cy, pipe.pipe_r, a, a + pipe.length / 4.0, 0.08 if absf(a + pipe.length / 8.0 - SHAFT_S) < 1.2 else 0.05, "algae", 48)
 	_culvert_lamps(b, world, pipe)
-	# slime at the canal waterline along the quay
-	ChannelKit.algae_band(b, course.reaches[9], -8.0, 34.0, 1.5, -1.0, -0.06, 0.32, "algae", 2.2)
+	# slime at the canal waterline along both quays
+	var cl: float = course.reaches[9].length
+	ChannelKit.algae_band(b, course.reaches[9], -8.0, cl + 1.0, 1.5, -1.0, -0.06, 0.13, "algae", 0.9)
+	ChannelKit.algae_band(b, course.reaches[9], -8.0, cl + 1.0, -1.5, 1.0, -0.06, 0.11, "algae", 0.8)
+	var XE := CANAL_END_X
 	HarbourKit.headwall(b, Vector3(0.9, pipe.pipe_cy, -48.0), Vector3(0, 0, 1), pipe.pipe_r, -12.9, 13.1, -0.3, top, "stone_wall")
 	HarbourKit.headwall(b, Vector3(0.9, pipe.pipe_cy, -56.3), Vector3(0, 0, -1), pipe.pipe_r, -12.9, 13.1, -2.6, top, "quay")
+	b.k("quay").face([Vector3(13.1, -2.6, -56.3), Vector3(XE, -2.6, -56.3), Vector3(XE, top, -56.3), Vector3(13.1, top, -56.3)], Vector3(0, 0, -1))
 	# harbour road on the embankment
-	b.k("cobble").face([Vector3(-12, top, -48.0), Vector3(14, top, -48.0), Vector3(14, top, -56.3), Vector3(-12, top, -56.3)], Vector3.UP)
-	b.k("coping").box(Vector3(-12, top - 0.2, -48.25), Vector3(14, top + 0.08, -47.95), Color(0.85, 0.85, 0.83))
-	b.k("coping").box(Vector3(-12, top - 0.2, -56.3), Vector3(14, top + 0.06, -56.0), Color(0.85, 0.85, 0.83))
+	b.k("cobble").face([Vector3(-12, top, -48.0), Vector3(XE, top, -48.0), Vector3(XE, top, -56.3), Vector3(-12, top, -56.3)], Vector3.UP)
+	b.k("coping").box(Vector3(-12, top - 0.2, -48.25), Vector3(13.1, top + 0.08, -47.95), Color(0.85, 0.85, 0.83))
+	b.k("coping").box(Vector3(-12, top - 0.2, -56.3), Vector3(XE, top + 0.06, -56.0), Color(0.85, 0.85, 0.83))
 	# the quay turns along the harbour edge at both canal mouths
-	b.k("quay").face([Vector3(14, -2.6, -56.3), Vector3(14, -2.6, -45.0), Vector3(14, top, -45.0), Vector3(14, top, -56.3)], Vector3.RIGHT)
-	b.k("quay").face([Vector3(30, -2.6, -59.3), Vector3(30, -2.6, -66.0), Vector3(30, top, -66.0), Vector3(30, top, -59.3)], Vector3.RIGHT)
-	b.k("cobble").face([Vector3(14, top, -45.0), Vector3(14, top, -48.0), Vector3(-12, top, -48.0), Vector3(-12, top, -45.0)], Vector3.UP)
+	b.k("quay").face([Vector3(XE, -2.6, -56.3), Vector3(XE, -2.6, -40.0), Vector3(XE, top, -40.0), Vector3(XE, top, -56.3)], Vector3.RIGHT)
+	b.k("quay").face([Vector3(XE, -2.6, -59.3), Vector3(XE, -2.6, -70.0), Vector3(XE, top, -70.0), Vector3(XE, top, -59.3)], Vector3.RIGHT)
+	b.k("cobble").face([Vector3(13.1, top, -40.0), Vector3(XE, top, -40.0), Vector3(XE, top, -48.0), Vector3(13.1, top, -48.0)], Vector3.UP)
+	b.k("cobble").face([Vector3(13.1, top, -45.0), Vector3(13.1, top, -48.0), Vector3(-12, top, -48.0), Vector3(-12, top, -45.0)], Vector3.UP)
 	# quay railing
 	var x := -12.0
-	while x <= 14.0:
+	while x <= 3.0:
 		b.k("metal_paint").cylinder(Vector3(x, top + 0.06, -56.15), Vector3(x, top + 1.05, -56.15), 0.025, 6)
 		x += 1.6
-	b.k("metal_paint").cylinder(Vector3(-12, top + 1.05, -56.15), Vector3(14, top + 1.05, -56.15), 0.03, 6)
-	b.k("metal_paint").cylinder(Vector3(-12, top + 0.55, -56.15), Vector3(14, top + 0.55, -56.15), 0.02, 6)
-	# canal: weedy tide line, far quay, bed
+	b.k("metal_paint").cylinder(Vector3(-12, top + 1.05, -56.15), Vector3(3.0, top + 1.05, -56.15), 0.03, 6)
+	b.k("metal_paint").cylinder(Vector3(-12, top + 0.55, -56.15), Vector3(3.0, top + 0.55, -56.15), 0.02, 6)
+	# canal: far quay, bed (the slimy tide line is the algae band)
 	var canal := course.reaches[9]
-	b.k("weed").face([Vector3(-12, canal.y0 - 0.02, -56.31), Vector3(14, canal.y0 - 0.02, -56.31), Vector3(14, canal.y0 + 0.35, -56.31), Vector3(-12, canal.y0 + 0.35, -56.31)], Vector3(0, 0, -1))
-	b.k("quay").face([Vector3(-12, -2.6, -59.3), Vector3(30, -2.6, -59.3), Vector3(30, top, -59.3), Vector3(-12, top, -59.3)], Vector3(0, 0, 1))
-	b.k("weed").face([Vector3(-12, canal.y0 - 0.02, -59.29), Vector3(30, canal.y0 - 0.02, -59.29), Vector3(30, canal.y0 + 0.4, -59.29), Vector3(-12, canal.y0 + 0.4, -59.29)], Vector3(0, 0, 1))
-	b.k("coping").box(Vector3(-12, top - 0.2, -59.6), Vector3(30, top + 0.06, -59.3), Color(0.85, 0.85, 0.83))
-	b.k("cobble").face([Vector3(-12, top, -59.6), Vector3(30, top, -59.6), Vector3(30, top, -66), Vector3(-12, top, -66)], Vector3.UP)
-	b.k("void").face([Vector3(-12, -2.6, -56.3), Vector3(30, -2.6, -56.3), Vector3(30, -2.6, -59.3), Vector3(-12, -2.6, -59.3)], Vector3.UP)
+	b.k("quay").face([Vector3(-12, -2.6, -59.3), Vector3(XE, -2.6, -59.3), Vector3(XE, top, -59.3), Vector3(-12, top, -59.3)], Vector3(0, 0, 1))
+	b.k("coping").box(Vector3(-12, top - 0.2, -59.6), Vector3(XE, top + 0.06, -59.3), Color(0.85, 0.85, 0.83))
+	b.k("cobble").face([Vector3(-12, top, -59.6), Vector3(XE, top, -59.6), Vector3(XE, top, -70), Vector3(-12, top, -70)], Vector3.UP)
+	b.k("void").face([Vector3(-12, -2.6, -56.3), Vector3(XE, -2.6, -56.3), Vector3(XE, -2.6, -59.3), Vector3(-12, -2.6, -59.3)], Vector3.UP)
 	# iron ladder and mooring rings on the near quay
 	for lx: float in [4.5]:
 		b.k("rust").cylinder(Vector3(lx - 0.2, -2.4, -56.36), Vector3(lx - 0.2, top, -56.36), 0.02, 6)
@@ -614,11 +802,9 @@ func _build_harbour(b: WorldBuilder, world: Node3D) -> void:
 		while ry < top:
 			b.k("rust").cylinder(Vector3(lx - 0.2, ry, -56.4), Vector3(lx + 0.2, ry, -56.4), 0.015, 6)
 			ry += 0.3
-	# warehouses across the canal
-	Buildings.row(b, Vector3(-12, top, -61.0), Vector3(1, 0, 0), Vector3(0, 0, -1), [
-		{"w": 7.0, "style": "brick2"}, {"w": 6.0, "style": "brick"}, {"w": 7.5, "style": "plaster", "tint": Color(0.75, 0.78, 0.8)}, {"w": 6.5, "style": "brick2"}, {"w": 8.0, "style": "brick"}], rng, world)
+	_build_town(b, world, top)
 	# the harbour opens to the east; the lighthouse stands on the breakwater
-	lighthouse_lamp = HarbourKit.lighthouse(b, world, Vector3(95, -1.9, -125))
+	lighthouse_lamp = HarbourKit.lighthouse(b, world, LIGHTHOUSE)
 
 
 func _build_water(world: Node3D) -> void:
@@ -629,6 +815,8 @@ func _build_water(world: Node3D) -> void:
 		var murk := Color(0.26, 0.23, 0.17)
 		if r.name == "canal":
 			murk = Color(0.1, 0.13, 0.12)
+		elif r.name == "pipe":
+			murk = Color(0.05, 0.045, 0.035)
 		var m := Mats.water(rain_k, r.dir * r.speed, murk)
 		if r.name != "street" and r.name != "canal":
 			m.set_shader_parameter("absorb", Vector3(22.0, 26.0, 34.0))
@@ -636,7 +824,7 @@ func _build_water(world: Node3D) -> void:
 			"street":
 				ChannelKit.water(world, r, -0.19, 0.124, m, -(STREET_Z0 - 2.0), r.length)
 			"canal":
-				ChannelKit.water(world, r, -1.52, 1.52, m, -8.0, 34.0)
+				ChannelKit.water(world, r, -1.52, 1.52, m, -8.0, r.length + 0.5)
 			"pipe":
 				ChannelKit.water(world, r, -0.165, 0.165, m, -0.02, r.length)
 			_:
@@ -646,8 +834,8 @@ func _build_water(world: Node3D) -> void:
 	var hm := Mats.water(1.0, Vector2(0.05, 0.0), Color(0.09, 0.12, 0.12))
 	hm.set_shader_parameter("wave_tile", 1.2)
 	var k := MeshKit.new()
-	k.face([Vector3(30, -1.92, -59.3), Vector3(400, -1.92, -59.3), Vector3(400, -1.92, -400), Vector3(30, -1.92, -400)], Vector3.UP)
-	k.face([Vector3(14, -1.92, -45), Vector3(400, -1.92, -45), Vector3(400, -1.92, -59.3), Vector3(14, -1.92, -59.3)], Vector3.UP)
+	k.face([Vector3(CANAL_END_X, -1.92, -59.3), Vector3(400, -1.92, -59.3), Vector3(400, -1.92, -400), Vector3(CANAL_END_X, -1.92, -400)], Vector3.UP)
+	k.face([Vector3(CANAL_END_X, -1.92, -40), Vector3(400, -1.92, -40), Vector3(400, -1.92, -59.3), Vector3(CANAL_END_X, -1.92, -59.3)], Vector3.UP)
 	var mi := MeshInstance3D.new()
 	mi.mesh = k.build()
 	mi.material_override = hm
@@ -666,10 +854,10 @@ func _build_light_volumes(world: Node3D) -> void:
 		p.size = spec[1]
 		p.interior = true
 		p.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-		p.ambient_color = Color(0.05, 0.055, 0.06)
+		p.ambient_color = Color(0.05, 0.055, 0.06) if spec[0].z > -40.0 else Color(0.018, 0.016, 0.014)
 		p.ambient_color_energy = 1.0
 		p.update_mode = ReflectionProbe.UPDATE_ONCE
-		p.intensity = 0.4
+		p.intensity = 0.4 if spec[0].z > -40.0 else 0.12
 		world.add_child(p)
 	var outside := ReflectionProbe.new()
 	outside.size = Vector3(6.0, 3.0, 36.0)
@@ -702,10 +890,10 @@ func _build_gameplay() -> void:
 	var brick := Props.mi(Props.brick_chunk(), Vector3(0.29, -0.06, -16.5), Vector3(0.05, 0.7, 0.1), Vector3(1.1, 1.1, 1.1))
 	brick.material_override = Mats.pbr("brick", 0.3, {"wetness": 1.0})
 	props.add_child(brick)
-	colliders.circle(Vector2(0.29, -16.5), 0.06, 1.0, "brick")
+	colliders.circle(Vector2(0.29, -16.5), 0.05, 1.0, "brick")
 	# a jam of twigs just before the end
-	_twig(props, Vector2(0.13, -23.45), Vector2(0.33, -23.6), 0.01)
-	_twig(props, Vector2(0.41, -24.5), Vector2(0.23, -24.35), 0.01)
+	_twig(props, Vector2(0.13, -23.45), Vector2(0.3, -23.58), 0.01)
+	_twig(props, Vector2(0.41, -24.5), Vector2(0.27, -24.4), 0.01)
 	# pebbles along the street edge, under water and on the asphalt
 	var pts := []
 	var sizes := []
@@ -814,7 +1002,13 @@ func _build_systems() -> void:
 	ctl.name = "BoatController"
 	add_child(ctl)
 	ctl.setup(course, colliders, boat)
+	weather = Weather.new()
+	weather.name = "Weather"
+	add_child(weather)
+	ctl.weather = weather
 	critters.boat = boat
+	if wildlife:
+		wildlife.ctl = ctl
 	ctl.bumped.connect(_on_bumped)
 	ctl.went_over.connect(_on_went_over)
 	ctl.landed.connect(_on_landed)
@@ -829,6 +1023,8 @@ func _build_systems() -> void:
 	audio = AudioDirector.new()
 	add_child(audio)
 	critters.audio = audio
+	if wildlife:
+		wildlife.audio = audio
 	for bed in ["amb_rain_open", "amb_rain_roof", "amb_gutter", "amb_channel", "amb_waterfall", "amb_pipe"]:
 		audio.add_bed(bed)
 	hud = GameHUD.new()
@@ -841,16 +1037,50 @@ func _build_systems() -> void:
 	hud.replay_pressed.connect(func(): start_play(0, true))
 	hud.benchmark_pressed.connect(start_benchmark)
 	hud.quality_changed.connect(apply_quality)
-	hud.sound_toggled.connect(func(on: bool): audio.set_enabled(on))
-	var q := Quality.default_level()
+	hud.sound_toggled.connect(func(on: bool): audio.set_enabled(on); SaveGame.set_value("settings", "sound", on))
+	hud.continue_pressed.connect(continue_journey)
+	hud.camera_pressed.connect(func():
+		hud.flash("Camera: " + cam.next_mode(), 1.5)
+		SaveGame.set_value("settings", "camera", cam.mode))
+	hud.option_changed.connect(_apply_option)
+	var q: int = SaveGame.get_value("settings", "quality", Quality.default_level())
 	hud.set_quality(q, false)
 	apply_quality(q)
+	hud.quality_changed.connect(func(l: int): SaveGame.set_value("settings", "quality", l))
+	var snd: bool = SaveGame.get_value("settings", "sound", true)
+	hud.set_sound(snd, false)
+	audio.set_enabled(snd)
+	# the player's choices, as they left them
+	for key: String in ["difficulty", "weather", "time"]:
+		var v: String = SaveGame.get_value("settings", key, hud.options[key])
+		if autotest:
+			v = {"difficulty": "normal", "weather": "rain", "time": "evening"}[key]
+		hud.set_option(key, v)
+		_apply_option(key, v, false)
+	cam.set_mode(SaveGame.get_value("settings", "camera", "chase") if not autotest else "chase")
 	ctl.place(START, PI, 0.08)
 	ctl.state = "frozen"
 
 
 func apply_quality(level: int) -> void:
 	Quality.apply(level, get_viewport(), env, cam, rain, sun)
+	_quality = level
+	_light_shadows()
+
+
+var _quality := 1
+
+
+func _apply_option(key: String, value: String, store := true) -> void:
+	match key:
+		"difficulty":
+			ctl.set_difficulty(value)
+		"weather":
+			weather.set_kind(value)
+		"time":
+			set_night(value == "night")
+	if store:
+		SaveGame.set_value("settings", key, value)
 
 
 # ------------------------------------------------------------ flow states
@@ -863,6 +1093,10 @@ func enter_menu() -> void:
 	benchmark = false
 	hud.set_play_ui(false)
 	hud.menu_panel.visible = true
+	hud.continue_btn.visible = SaveGame.has_progress()
+	if hud.continue_btn.visible:
+		var cpn: int = SaveGame.get_value("progress", "checkpoint", 0)
+		hud.continue_btn.text = "Continue  —  %s" % checkpoints[mini(cpn, checkpoints.size() - 1)].name
 	hud.end_panel.visible = false
 	hud.skip_btn.visible = false
 	hud.title("PAPER SEA", "", 1e9)
@@ -878,7 +1112,36 @@ func enter_menu() -> void:
 	_set_beds({"amb_rain_open": 1.0, "amb_gutter": 0.6})
 
 
+## Back to the last checkpoint the player reached, with what they'd found.
+func continue_journey() -> void:
+	hud.menu_panel.visible = false
+	hud.title("", "", 0.0)
+	var cp: int = mini(SaveGame.get_value("progress", "checkpoint", 0), checkpoints.size() - 1)
+	start_play(cp, true)
+	var got: Array = SaveGame.get_value("progress", "crayons", [])
+	for c: Dictionary in crayons:
+		if got.has(c.name):
+			c.got = true
+			c.node.visible = false
+	_update_crayon_label()
+	play_time = SaveGame.get_value("progress", "time", 0.0)
+	_history = SaveGame.get_value("progress", "history", [])
+	_cp_wet = SaveGame.get_value("progress", "wet", 0.1)
+	ctl.wet = _cp_wet
+	for i in cp + 1:
+		# the story so far is already told
+		for id: String in CP_BEATS.get(i, []):
+			_beats_done[id] = true
+	hud.flash("Continuing — %s" % checkpoints[cp].name, 2.5)
+
+
+## Story beats already behind the player at each checkpoint.
+const CP_BEATS := {1: ["outlet", "paper", "grate", "slot"], 2: ["lane", "shed", "dry_tip"], 3: ["shed2"], 4: ["pipe", "falls"]}
+
+
 func start_intro() -> void:
+	SaveGame.clear_progress()
+	_history.clear()
 	hud.menu_panel.visible = false
 	hud.title("", "", 0.0)
 	state = "intro"
@@ -889,6 +1152,7 @@ func start_intro() -> void:
 func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	state = "play"
 	critters.reset()
+	wildlife.reset()
 	if reset_run:
 		play_time = 0.0
 		env.fog_density = _base_fog
@@ -898,16 +1162,17 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 			c.got = false
 			c.node.visible = true
 		hud.end_panel.visible = false
+		weather.reset()
 	_cp = cp
 	if keep_pos:
 		ctl.state = "float"
 		cam.release(1.8)
 	else:
 		var p := _cp_pos(cp)
-		ctl.place(p[0], p[1], 0.08 if cp == 0 else _cp_wet)
+		ctl.place(p[0], p[1], 0.08 if cp == 0 else _cp_wet, 0.0)
 		cam.release(0.0)
 		cam.snap_behind(ctl.pos, ctl.heading)
-	ctl.invulnerable = benchmark
+	ctl.invulnerable = benchmark and not autotest
 	cam.yaw_off = 0.0
 	hud.set_play_ui(not benchmark)
 	hud.skip_btn.visible = false
@@ -915,7 +1180,7 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	_update_crayon_label()
 	audio.stop_music()
 	if cp == 0 and not benchmark:
-		hud.flash("Steer: left side of the screen  ·  Look: drag on the right", 5.0)
+		hud.flash("Steer: left side of the screen  ·  Look: drag on the right  ·  ◎ changes the camera", 5.0)
 
 
 func start_benchmark() -> void:
@@ -963,22 +1228,46 @@ func _on_bumped(strength: float, tag: String) -> void:
 		Input.vibrate_handheld(int(20 + strength * 40))
 
 
+## Over the culvert lip: a slow-motion look at the fall, then on into town.
 func _on_went_over(height: float) -> void:
-	if height > 1.0 and state == "play":
-		_begin_outro()
+	if height > 1.0 and state == "play" and not benchmark:
+		Engine.time_scale = 0.45
+		var lip := course.reaches[8].point(course.reaches[8].length, 0, 0)
+		cam.shot(Vector3(2.2, -1.6, -58.6), lip + Vector3(0, -0.6, -0.2), 0.0, 48.0)
+		audio.set_bed("amb_waterfall", 1.2)
 
 
 func _on_landed(height: float) -> void:
 	audio.sfx_at("sfx_splash_big" if height > 0.5 else "sfx_splash_small", ctl.pos, 0.0)
+	if height > 1.0 and state == "play" and not benchmark:
+		Engine.time_scale = 1.0
+		cam.release(1.4)
+		cam.snap_behind(ctl.pos, ctl.heading)
+		await get_tree().create_timer(1.6).timeout
+		if state != "play":
+			return
+		# a look up from the first bridge: the houses stand right on the quay
+		# tops, too high to see from down on the water
+		cam.shot(Vector3(BRIDGES_X[0] + 0.3, 2.9, -57.7), Vector3(ctl.pos.x + 3.0, ctl.pos.y + 0.2, -57.8), 1.2, 58.0)
+		hud.title("The Town Canal", "", 2.6)
+		hud.say("Out into the town. The harbour is past the bridges — keep off the quay walls.", 5.0)
+		await get_tree().create_timer(3.2).timeout
+		if state == "play":
+			cam.release(1.6)
 
 
 func _on_sank(reason: String) -> void:
 	if state != "play":
 		return
-	if reason == "drain":
-		hud.say("The drain took it. Keep to the kerb, away from the grate.", 3.5)
-	else:
-		hud.say("Soaked through. Shelter dries paper — and so does going gently.", 3.5)
+	match reason:
+		"drain":
+			hud.say("The drain took it. Keep to the kerb, away from the grate.", 3.5)
+		"capsized":
+			hud.say("A gust rolled it over. Keep the stern to the wind and off the walls.", 4.0)
+		"wrecked":
+			hud.say("Too many knocks — the folds split. Steer clear of the walls when the wind pushes.", 4.0)
+		_:
+			hud.say("Soaked through. Shelter dries paper — and so does going gently.", 3.5)
 	audio.sfx_at("sfx_tear", ctl.pos, -4.0)
 	_respawn()
 
@@ -989,8 +1278,58 @@ func _on_reach_changed(idx: int) -> void:
 		if c.idx == idx and i > _cp:
 			_cp = i
 			_cp_wet = minf(ctl.wet, 0.35)
+			if not _history.has(c.name):
+				_history.append(c.name)
 			if i > 0 and not benchmark:
-				hud.flash("Checkpoint — %s" % c.name, 2.2)
+				hud.flash("Checkpoint — %s  ·  saved" % c.name, 2.2)
+				_save_progress()
+
+
+var _view_h := PI
+var _view_pos := Vector3.ZERO
+
+
+## Which way the camera looks: down the water, not along the bow, so that
+## "left" on the stick stays left while the boat turns. On board it's the bow.
+func view_heading(dt: float) -> float:
+	if cam.mode == "bow":
+		return ctl.heading
+	var w := ctl.where
+	var target := ctl.heading
+	if w and w.reach:
+		target = atan2(w.reach.dir.x, w.reach.dir.y)
+		# in a bend look a little ahead round it
+		var nxt := mini(w.idx + 1, course.reaches.size() - 1)
+		var r2: WaterCourse.Reach = course.reaches[nxt]
+		var k := clampf((w.s - (w.reach.length - 0.6)) / 0.6, 0.0, 1.0)
+		target = lerp_angle(target, atan2(r2.dir.x, r2.dir.y), k * 0.5)
+	if _view_pos.distance_to(ctl.pos) > 0.5:
+		_view_h = target
+	else:
+		_view_h = lerp_angle(_view_h, target, 1.0 - exp(-dt * 1.6))
+	_view_pos = ctl.pos
+	return _view_h
+
+
+func _save_progress() -> void:
+	var got := []
+	for c: Dictionary in crayons:
+		if c.got:
+			got.append(c.name)
+	SaveGame.save_progress(_cp, got, _cp_wet, play_time, _history)
+
+
+## Progress along the middle of the water, 0..1 of the whole journey.
+func journey() -> float:
+	if ctl.where == null:
+		return 0.0
+	return clampf(ctl.where.progress / course.total_length, 0.0, 1.0)
+
+
+func _cp_journey() -> float:
+	var c: Dictionary = checkpoints[_cp]
+	var r: WaterCourse.Reach = course.reaches[c.idx]
+	return clampf((r.start_s + c.s) / course.total_length, 0.0, 1.0)
 
 
 # ------------------------------------------------------------------ frame
@@ -1007,6 +1346,7 @@ func _physics_process(dt: float) -> void:
 		if state != "menu":
 			ctl.step(dt)
 		debris.step(dt, _t)
+	weather.step(dt)
 
 
 func _process(dt: float) -> void:
@@ -1024,14 +1364,20 @@ func _process(dt: float) -> void:
 			if state == "play":
 				play_time += dt
 				_check_world_events(dt)
-			cam.follow(dt, ctl.pos, ctl.heading, ctl.hint)
+			cam.follow(dt, ctl.pos, view_heading(dt), ctl.hint)
 			hud.set_paper(ctl.wet)
+			hud.set_hull(ctl.damage)
+			hud.set_progress(journey(), _cp_journey())
+			var cb := cam.global_basis
+			var wv := Vector3(ctl.wind_here.x, 0, ctl.wind_here.y)
+			hud.set_wind(Vector2(wv.dot(cb.x), -wv.dot(Vector3(-cb.z.x, 0, -cb.z.z).normalized())))
 			if benchmark:
 				_bench_frames.append(dt)
 	if cam.current:
 		var look := -cam.global_transform.basis.z
 		var w := course.locate(cam.global_position, ctl.hint)
 		rain.track(cam.global_position, look, w.water_y)
+		rain.density = weather.rain
 		if state == "intro":
 			rain.set_covered(intro.indoors)
 		else:
@@ -1080,6 +1426,10 @@ func _check_world_events(dt: float) -> void:
 	_beat("shed", w.idx == 5 and w.s > 1.0, "His shed. That's the Kestrel's lifebuoy — Papa's boat — in his careful letters.")
 	_beat("shed2", w.idx == 5 and w.s > 3.6, "Rest here and dry off. The big pipe is next.")
 	_beat("pipe", w.idx == 8 and w.s > 0.8, "")
+	_beat("bridge", w.idx == 9 and w.s > 13.0, "Gulls on the bridge. Papa says they'll take anything that floats.")
+	_beat("mouth", w.idx == 9 and w.s > 28.0, "The harbour mouth — I can smell the sea.")
+	if w.idx == 9 and w.s > w.reach.length - 1.2 and state == "play":
+		_begin_outro()
 	if w.idx == 5 and not _beats_done.has("dry_tip") and not benchmark:
 		_beats_done["dry_tip"] = true
 		hud.flash("Shelter — the paper dries out under cover", 3.0)
@@ -1144,7 +1494,9 @@ func _autopilot_dir() -> Vector3:
 			target = seg[3]
 	var r := w.reach
 	var lat := clampf((target - w.d) * 14.0, -1.0, 1.0)
-	var v := Vector3(r.right.x, 0, r.right.y) * lat + Vector3(r.dir.x, 0, r.dir.y) * 0.35
+	# a long way off its line: ease off and let the hull come round
+	var ahead := 0.85 - 0.8 * maxf(absf(lat) - 0.5, 0.0)
+	var v := Vector3(r.right.x, 0, r.right.y) * lat + Vector3(r.dir.x, 0, r.dir.y) * ahead
 	return v.limit_length(1.0)
 
 
@@ -1175,28 +1527,102 @@ func _audio_zones() -> void:
 	audio.echo(n == "pipe" or n == "slot")
 	# underground the haze only shows where the lamps light it: keep it dark
 	var inside := n == "pipe" or n == "slot"
-	var fc := Color(0.07, 0.055, 0.04) if inside else FOG_COLOR
+	var fc := Color(0.07, 0.055, 0.04) if inside else (Color(0.05, 0.06, 0.08) if night else FOG_COLOR)
 	env.fog_light_color = env.fog_light_color.lerp(fc, 0.06)
 	# one tired lamp in the culvert flickers
 	if pipe_lamps.size() > 2:
 		var fl := sin(_t * 23.0) * sin(_t * 3.1) + sin(_t * 41.0) * 0.3
-		pipe_lamps[2].light_energy = 0.9 if fl < 0.75 else 0.15
+		pipe_lamps[2].light_energy = 4.2 if fl < 0.75 else 0.5
 
 
 func _thunder(dt: float) -> void:
 	_thunder_t -= dt
 	if _thunder_t <= 0.0 and (state == "play" or state == "menu" or state == "outro"):
-		_thunder_t = rng.randf_range(28.0, 55.0)
+		# the storm brings it closer and more often; no rain, no thunder
+		var rate := maxf(weather.thunder_rate, 0.0)
+		_thunder_t = rng.randf_range(0.6, 1.4) * 60.0 / maxf(rate, 0.05)
+		if rate < 0.1:
+			return
 		_flash = 1.0
 		var delay := rng.randf_range(0.8, 2.6)
 		get_tree().create_timer(delay).timeout.connect(func(): audio.sfx("sfx_thunder_%d" % rng.randi_range(1, 2), -2.0 - delay * 2.0, 0.05))
 	if _flash > 0.0:
 		_flash = maxf(_flash - dt * 3.5, 0.0)
 		var f := _flash * (0.6 + 0.4 * sin(_t * 70.0))
-		sun.light_energy = _base_sun + f * 2.5
-		env.background_energy_multiplier = 1.0 + f * 1.5
+		sun.light_energy = _sun_energy() + f * (2.5 if not night else 1.2) * (1.0 - _underground())
+		env.background_energy_multiplier = _sky_energy() + f * 1.5
 		if shed_lamp:
 			shed_lamp.light_energy = 1.4 * (1.0 - _flash * 0.6)
+	elif state != "intro":
+		var ka := 1.0 - exp(-dt * 3.0)
+		sun.light_energy = lerpf(sun.light_energy, _sun_energy(), ka)
+		var amb := (0.14 if night else AMBIENT) * (1.0 - 0.6 * _underground())
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, amb, ka)
+		env.background_energy_multiplier = lerpf(env.background_energy_multiplier, _sky_energy(), ka)
+		if state == "play":
+			env.fog_density = lerpf(env.fog_density, _base_fog * weather.fog_scale * (1.25 if night else 1.0), 1.0 - exp(-dt * 1.2))
+
+
+## The sun breaks through more as the rain stops, less in a storm.
+func _sun_energy() -> float:
+	var k := 1.0 - 0.92 * _underground()
+	if night:
+		return 0.22 * k
+	return _base_sun * lerpf(1.15, 0.75, weather.storminess) * (1.0 + (0.25 if weather.rain < 0.2 else 0.0)) * k
+
+
+## 0 in the open, 1 deep in the culvert: the vault's own shadow can't be
+## trusted at phone shadow distances, so down there the sun is simply faded
+## and the lamps do all the work, from above, as in the real thing.
+func _underground() -> float:
+	if ctl == null or ctl.where == null or state != "play" or ctl.where.idx != 8:
+		return 0.0
+	var l: float = ctl.where.reach.length
+	var s: float = ctl.where.s
+	return clampf(minf(s, l - s) / 0.9, 0.0, 1.0)
+
+
+func _sky_energy() -> float:
+	var k := 1.0 - 0.7 * _underground()
+	if night:
+		return 0.2 * k
+	return lerpf(1.05, 0.8, weather.storminess) * k
+
+
+## Night: a moon behind the cloud, street lamps and lit windows do the work.
+func set_night(on: bool) -> void:
+	night = on
+	if on:
+		sun.rotation_degrees = Vector3(-48, -100, 0)
+		sun.light_color = Color(0.62, 0.72, 1.0)
+		env.ambient_light_energy = 0.14
+		env.tonemap_exposure = 1.55
+		env.glow_intensity = 0.55
+		env.glow_bloom = 0.08
+	else:
+		sun.rotation_degrees = Vector3(-27, -142, 0)
+		sun.light_color = Color(1.0, 0.9, 0.78)
+		env.ambient_light_energy = AMBIENT
+		env.tonemap_exposure = 1.05
+		env.glow_intensity = 0.3
+		env.glow_bloom = 0.04
+	sun.light_energy = _sun_energy()
+	env.background_energy_multiplier = _sky_energy()
+	for l: Light3D in lamp_lights:
+		if is_instance_valid(l):
+			l.light_energy = l.get_meta("day_energy", l.light_energy) * (l.get_meta("night_k", 2.2) if on else 1.0)
+	Buildings.set_night(on)
+	_light_shadows()
+
+
+## Lamps cast shadows only when they matter (night) and the phone can afford it.
+func _light_shadows() -> void:
+	for l: Light3D in lamp_lights:
+		if is_instance_valid(l):
+			l.shadow_enabled = night and _quality >= 1 and l.get_meta("shadow_ok", false)
+	for l: Light3D in pipe_lamps:
+		if is_instance_valid(l):
+			l.shadow_enabled = _quality >= 1 and l.get_meta("shadow_ok", false)
 
 
 # ------------------------------------------------------------------ ending
@@ -1205,13 +1631,7 @@ func _begin_outro() -> void:
 	state = "outro"
 	ctl.invulnerable = true
 	hud.set_play_ui(false)
-	Engine.time_scale = 0.45
-	var lip := course.reaches[8].point(course.reaches[8].length, 0, 0)
-	cam.shot(Vector3(2.2, -1.6, -58.6), lip + Vector3(0, -0.6, -0.2), 0.0, 48.0)
-	audio.set_bed("amb_waterfall", 1.2)
-	await get_tree().create_timer(1.0 * 0.45).timeout
-	Engine.time_scale = 1.0
-	await get_tree().create_timer(1.4).timeout
+	SaveGame.clear_progress()
 	# rise from the water to the harbour
 	audio.play_music("music_mira", 0.7)
 	var tw := create_tween()
@@ -1219,7 +1639,7 @@ func _begin_outro() -> void:
 	cam.shot(Vector3(ctl.pos.x - 1.2, -1.75, -57.5), ctl.pos + Vector3(1.0, 0.0, 0.0), 2.0, 50.0)
 	await get_tree().create_timer(3.0).timeout
 	hud.say("The harbour. Somewhere past the breakwater is the Kestrel.", 4.5)
-	cam.shot(Vector3(36.0, 2.4, -55.5), Vector3(95.0, 6.0, -125.0), 6.0, 40.0)
+	cam.shot(Vector3(CANAL_END_X + 22.0, 2.4, -55.5), LIGHTHOUSE + Vector3(0, 8.0, 0), 6.0, 40.0)
 	await get_tree().create_timer(5.0).timeout
 	hud.say("But the lighthouse is dark. How will Papa find his way home?", 5.0)
 	await get_tree().create_timer(5.5).timeout
