@@ -10,11 +10,11 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable
 uniform sampler2D wave_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D wave_b : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D foam_noise : hint_default_black, filter_linear_mipmap, repeat_enable;
-uniform vec3 murk : source_color = vec3(0.22, 0.2, 0.15);
-uniform vec3 absorb = vec3(26.0, 30.0, 42.0);   // per metre
+uniform vec3 murk : source_color = vec3(0.26, 0.23, 0.17);
+uniform vec3 absorb = vec3(42.0, 48.0, 64.0);   // per metre
 uniform vec2 flow = vec2(0.0, -0.28);           // m/s
 uniform float wave_tile = 0.22;                 // metres per normal-map repeat
-uniform float wave_strength = 0.3;
+uniform float wave_strength = 0.45;
 uniform float refract_strength = 0.025;
 uniform float rain = 1.0;
 uniform vec3 boat_pos = vec3(0.0, -100.0, 0.0);
@@ -73,8 +73,10 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.0, 0.01, thick);
 	float foam = smoothstep(0.5, 0.8, fn * (edge * 1.1 + exp(-jr * 10.0) * 1.6 + exp(-br * 40.0) * boat_speed * 5.0));
 
-	ALBEDO = mix(murk * (1.0 - trans), vec3(0.72, 0.71, 0.67), foam);
-	EMISSION = under * trans * (1.0 - fres) * (1.0 - foam);
+	// the hull shades the water right under and beside it
+	float hull = 1.0 - 0.55 * exp(-br * br * 2200.0);
+	ALBEDO = mix(murk * (1.0 - trans), vec3(0.72, 0.71, 0.67), foam) * hull;
+	EMISSION = under * trans * (1.0 - fres) * (1.0 - foam) * hull;
 	ROUGHNESS = mix(0.035, 0.55, foam);
 	SPECULAR = 0.5;
 	METALLIC = 0.0;

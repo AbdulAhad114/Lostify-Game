@@ -108,7 +108,7 @@ static func rock_mesh(seed_value: int) -> ArrayMesh:
 	sphere.rings = 5
 	var arrays := sphere.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var squash := Vector3(rng.randf_range(0.8, 1.3), rng.randf_range(0.45, 0.7), rng.randf_range(0.8, 1.2))
+	var squash := Vector3(rng.randf_range(0.8, 1.4), rng.randf_range(0.35, 0.6), rng.randf_range(0.7, 1.2))
 	var bumps: Array[Vector3] = []
 	for i in 4:
 		bumps.append(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized())
@@ -126,8 +126,7 @@ static func rock_mesh(seed_value: int) -> ArrayMesh:
 		var p := verts[idx[k]]
 		st2.set_uv(Vector2(p.x + p.y, p.z + p.y) * 0.5)
 		st2.add_vertex(p)
-	st2.index()
-	st2.generate_normals()
+	st2.generate_normals()  # faceted: grit is angular
 	st2.generate_tangents()
 	return st2.commit()
 

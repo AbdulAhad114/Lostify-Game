@@ -245,22 +245,39 @@ func _build_street() -> void:
 	_add_mesh(fw.build(), pbr("brick", 1.2, {"wetness": 0.6, "streaks": 1.0}))
 
 
+var inlet_z := Vector2(INF, -INF)
+
 func _build_curb() -> void:
 	var k := MeshKit.new()
+	# 1 m kerb stones; one special inlet stone sits over the drain
+	var cuts: Array[float] = []
 	var z := Z_NEAR
+	while z > DRAIN_Z0 + 0.1 + 0.3:
+		cuts.append(z)
+		z -= 1.0
+	cuts.append(DRAIN_Z0 + 0.1)
+	z = DRAIN_Z1 - 0.1
 	while z > Z_FAR:
-		var z1 := maxf(z - 1.0, Z_FAR)
+		cuts.append(z)
+		z -= 1.0
+	cuts.append(Z_FAR)
+	for i in cuts.size() - 1:
+		var za := cuts[i]
+		var zb := cuts[i + 1]
+		if za - zb < 0.05:
+			continue
 		var dx := rng.randf_range(-0.002, 0.002)
 		var dy := rng.randf_range(-0.003, 0.002)
 		var tone := rng.randf_range(0.85, 1.05)
 		var col := Color(tone, tone, tone * 0.98)
-		var inlet := z > DRAIN_Z1 - 0.2 and z1 < DRAIN_Z0 + 0.2
+		var inlet := absf(za - (DRAIN_Z0 + 0.1)) < 1e-3
 		var y0 := 0.075 if inlet else -0.08
 		var prof := PackedVector2Array([
 			Vector2(CURB_X + dx, y0), Vector2(CURB_X + dx, 0.134 + dy), Vector2(CURB_X + dx + 0.005, 0.146 + dy),
 			Vector2(CURB_X + dx + 0.016, CURB_TOP + dy), Vector2(WALK_X, CURB_TOP + dy), Vector2(WALK_X, y0)])
-		k.extrude(prof, z - 0.003, z1 + 0.003, col)
-		z = z1
+		k.extrude(prof, za - 0.003, zb + 0.003, col)
+		if inlet:
+			inlet_z = Vector2(zb, za)
 	_add_mesh(k.build(), pbr("curb", 1.0, {"wetness": 0.55, "streaks": 0.6}))
 
 
@@ -333,7 +350,7 @@ func _build_outlet() -> void:
 	pmat.scale_min = 0.6
 	pmat.scale_max = 1.4
 	p.process_material = pmat
-	p.amount = 260
+	p.amount = 420
 	p.lifetime = 0.16
 	p.position = Vector3(CURB_X - 0.04, 0.025, OUTLET_Z)
 	p.draw_pass_1 = _drop_mesh(0.006)
@@ -377,7 +394,11 @@ func _build_drain() -> void:
 	_add_mesh(g.build(), pbr("metal", 0.5, {"wetness": 0.8, "metal_scale": 1.0}))
 	# kerb inlet: a dark slot under the lintel
 	var slot := MeshKit.new()
-	slot.face([Vector3(CURB_X + 0.01, -0.06, DRAIN_Z1 - 0.2), Vector3(CURB_X + 0.01, -0.06, DRAIN_Z0 + 0.2), Vector3(CURB_X + 0.01, 0.075, DRAIN_Z0 + 0.2), Vector3(CURB_X + 0.01, 0.075, DRAIN_Z1 - 0.2)], Vector3.LEFT, Color(0.03, 0.03, 0.03))
+	var za := inlet_z.x
+	var zb := inlet_z.y
+	slot.face([Vector3(CURB_X + 0.03, -0.08, za), Vector3(CURB_X + 0.03, -0.08, zb), Vector3(CURB_X + 0.03, 0.076, zb), Vector3(CURB_X + 0.03, 0.076, za)], Vector3.LEFT, Color(0.03, 0.03, 0.03))
+	# floor of the inlet throat, sloping into the dark
+	slot.face([Vector3(CURB_X - 0.002, pan_y(CURB_X), za), Vector3(CURB_X - 0.002, pan_y(CURB_X), zb), Vector3(CURB_X + 0.03, -0.08, zb), Vector3(CURB_X + 0.03, -0.08, za)], Vector3.UP, Color(0.12, 0.12, 0.12))
 	var sm := StandardMaterial3D.new()
 	sm.albedo_color = Color(0.02, 0.02, 0.02)
 	sm.vertex_color_use_as_albedo = true
@@ -409,13 +430,13 @@ func _build_water() -> void:
 
 func _scatter_props() -> void:
 	# gravel and grit: collects along the gutter edges and the kerb line
-	var rock_mat := pbr("rock", 0.08, {"wetness": 0.8})
+	var rock_mat := pbr("rock", 0.05, {"wetness": 0.85, "tint": Color(0.62, 0.62, 0.64)})
 	for variant in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.mesh = MeshKit.rock_mesh(100 + variant)
-		mm.instance_count = 420
+		mm.instance_count = 650
 		for i in mm.instance_count:
 			var x: float
 			var r := rng.randf()
@@ -428,11 +449,12 @@ func _scatter_props() -> void:
 			var z := rng.randf_range(Z_FAR, Z_NEAR)
 			if z < DRAIN_Z0 + 0.02 and z > DRAIN_Z1 - 0.02 and x > 0.0 and x < CURB_X:
 				z += 0.7
-			var s := 0.0015 * pow(rng.randf_range(1.0, 3.0), 1.6)
+			var s := 0.0009 * pow(rng.randf_range(1.0, 3.2), 1.7)
 			var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s))
-			mm.set_instance_transform(i, Transform3D(basis, Vector3(x, surface_y(x, z) + s * 0.3, z)))
-			var tone := rng.randf_range(0.6, 1.2)
-			mm.set_instance_color(i, Color(tone, tone * rng.randf_range(0.95, 1.02), tone * rng.randf_range(0.9, 1.0)))
+			mm.set_instance_transform(i, Transform3D(basis, Vector3(x, surface_y(x, z) + s * 0.05, z)))
+			var tone := rng.randf_range(0.5, 1.4)
+			var warm := rng.randf_range(-0.05, 0.03)
+			mm.set_instance_color(i, Color(tone * (1.0 + warm), tone, tone * (1.0 - warm)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = rock_mat
@@ -612,8 +634,8 @@ func _build_rain() -> void:
 	# falling streaks (motion-blurred drops), two crossed quads each
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var w := 0.0007
-	var l := 0.05
+	var w := 0.0005
+	var l := 0.04
 	for rot: float in [0.0, PI * 0.5]:
 		var ax := Vector3(cos(rot), 0, sin(rot)) * w
 		var quad := [[-ax + Vector3(0, -l, 0), Vector2(0, 1)], [ax + Vector3(0, -l, 0), Vector2(1, 1)], [ax, Vector2(1, 0)], [-ax, Vector2(0, 0)]]
@@ -625,7 +647,11 @@ func _build_rain() -> void:
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sm.albedo_color = Color(0.78, 0.82, 0.86, 0.3)
+	sm.albedo_color = Color(0.8, 0.84, 0.88, 0.22)
+	# drops right at the lens are out of focus and nearly invisible
+	sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	sm.distance_fade_min_distance = 0.12
+	sm.distance_fade_max_distance = 0.45
 	streak.surface_set_material(0, sm)
 	var rain := GPUParticles3D.new()
 	var pm := ParticleProcessMaterial.new()

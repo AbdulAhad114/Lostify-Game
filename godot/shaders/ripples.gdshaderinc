@@ -16,12 +16,16 @@ vec2 rain_ripples(vec2 p, float t, float density) {
 			vec2 c = cell + vec2(float(i), float(j));
 			vec2 h = rr_hash(c);
 			vec2 h2 = rr_hash(c + 19.7);
-			float life = fract(t * (0.7 + 0.5 * h2.x) + h2.y);
+			float cyc = t * (0.7 + 0.5 * h2.x) + h2.y;
+			float life = fract(cyc);
+			// not every cell gets a drop every cycle, and drops land off-grid
+			float alive = step(0.45, rr_hash(c + floor(cyc) * 7.31).x);
+			h = fract(h + rr_hash(c + floor(cyc) * 3.17) * 0.8);
 			vec2 d = cp - (c + h);
 			float r = length(d);
 			float x = (r - life * 1.1) * 14.0;
 			float ring = sin(x * 2.5) * exp(-x * x);
-			float fade = (1.0 - life) * (1.0 - life);
+			float fade = (1.0 - life) * (1.0 - life) * alive;
 			slope += (d / max(r, 1e-4)) * ring * fade;
 		}
 	}

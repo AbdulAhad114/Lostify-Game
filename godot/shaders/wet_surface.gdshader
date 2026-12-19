@@ -51,7 +51,7 @@ void fragment() {
 
 	vec2 rip = rain_ripples(wpos.xz, TIME, 14.0) * rain;
 	nm.xy *= normal_depth * (1.0 - pud * 0.95);
-	nm.xy += rip * pud * 0.5;
+	nm.xy += rip * pud * 0.3;
 	nm = normalize(vec3(nm.xy, max(nm.z, 0.2)));
 
 	ALBEDO = alb;

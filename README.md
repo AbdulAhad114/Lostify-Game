@@ -8,12 +8,28 @@ Paper Sea is a 3D third-person adventure for **iOS and Android**. You play a tin
 rain-soaked world. Rain soaks the paper, which is your health. Shelters dry you out and act as
 checkpoints. Over the course of the game you refold into new shapes: Boat, Crane, Frog and Kite.
 
+## Godot 4 realism test (`godot/`)
+The game is moving to **Godot 4.8** (Mobile renderer) for a realistic look. `godot/` holds a test scene:
+ten metres of a rainy street gutter at true scale, seen from a 12 cm paper boat.
+
+![Realism test](docs/screenshots/godot-realism-test.jpg)
+
+- Photo-scanned CC0 materials and an overcast sky from [Poly Haven](https://polyhaven.com) (see `godot/assets/CREDITS.md`)
+- Folded paper boat built from the real fold pattern, on a page of Mira's notebook. The paper darkens and goes translucent as water wicks up.
+- Shallow run-off water with refraction, murk by depth, flowing ripples, raindrop rings, bow waves and foam
+- Wet surfaces with puddles, rain, splashes and macro depth of field
+- Controls: left half of the screen steers, right half looks around, R resets (WASD on desktop)
+
+Open `godot/project.godot` in Godot 4.8, or install the APK from the **Paper Sea (Godot)** workflow run on GitHub Actions.
+`python3 -I godot/tools/fetch_assets.py` downloads the textures, and `tools/gen_textures.py` makes the notebook and leaf textures.
+The web prototype below (`src/`) stays for reference until Chapter 1 is rebuilt in Godot.
+
 - `docs/03-STORY-AND-PRODUCTION-PLAN.md`: **the Paper Sea plan**: story, characters, folds, chapters, art and audio, lightweight targets, checklist and roadmap (with the Payback 3 reference)
 - `docs/04-STORY-OPTIONS.md`: the three story concepts we compared (Chamak, Paper Sea, Last Truck Out)
 - `docs/01-REFERENCE-ANALYSIS.md`: breakdown of the reference genre footage
 - `docs/02-GAME-DESIGN.md`: *(superseded)* design for the earlier 2D prototype
 
-## Playable now: Chapter 1, "The Gutters"
+## Web prototype (`src/`): Chapter 1, "The Gutters"
 Sail down the storm gutters, past timed downpipe gushes and a whirlpool. Pick up the crane fold, then
 glide over the drop to the storm drain. Collect the 5 crayons to fill in Mira's drawing.
 
