@@ -14,7 +14,9 @@ if (existsSync(file)) {
       /\.package\(url: "https:\/\/github\.com\/ionic-team\/capacitor-swift-pm\.git", exact: "[^"]+"\)/,
       `.package(url: "https://github.com/ionic-team/capacitor.git", exact: "${version}")`,
     )
-    .replaceAll('package: "capacitor-swift-pm"', 'package: "capacitor"');
+    .replaceAll('package: "capacitor-swift-pm"', 'package: "capacitor"')
+    // Capacitor 9 packages require iOS 16
+    .replace(/platforms: \[\.iOS\(\.v1[0-5]\)\]/, 'platforms: [.iOS(.v16)]');
   writeFileSync(file, s);
   console.log(`[fix-ios-spm] Capacitor SPM dependency -> ionic-team/capacitor@${version}`);
 }
