@@ -25,6 +25,9 @@ A complete, playable first chapter in the realistic miniature style. Everything 
 | ![The town canal from a footbridge](docs/screenshots/ch1-town-bridge.jpg) | ![Storm on the canal](docs/screenshots/ch1-storm-canal.jpg) |
 | ![Night: the viaduct](docs/screenshots/ch1-night-viaduct.jpg) | ![Night: the town canal](docs/screenshots/ch1-night-town.jpg) |
 | ![Camera: Alongside](docs/screenshots/ch1-cam-alongside.jpg) | ![Camera: Grown-up's eye](docs/screenshots/ch1-cam-wide.jpg) |
+| ![The brick-arch culvert with its walkways](docs/screenshots/ch1-culvert-arch.jpg) | ![A narrowboat moored in the town canal](docs/screenshots/ch1-narrowboat.jpg) |
+| ![A rower heading for the harbour](docs/screenshots/ch1-rower.jpg) | ![Fishing boats in the harbour](docs/screenshots/ch1-harbour-boats.jpg) |
+| ![Papa's empty mooring](docs/screenshots/ch1-mooring.jpg) | ![The lighthouse lit at last](docs/screenshots/ch1-lighthouse-lit.jpg) |
 
 **The run (about 6 to 8 minutes):** Mira folds the boat at her bedroom window and sets it in the gutter outside her
 door. From there the boat runs down an English street with a brick railway viaduct on the far side (cafe, chip shop,
