@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Lostify</string>
+    <string name="title_activity_main">Lostify</string>
+    <string name="package_name">com.lostify.game</string>
+    <string name="custom_url_scheme">com.lostify.game</string>
+</resources>

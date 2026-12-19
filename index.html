@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#07060c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="./icon.svg" />
+    <title>Lostify</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <button id="btn-pause" class="icon-btn" aria-label="Pause">❚❚</button>
+        <div class="glow-bar"><div id="glow-fill"></div></div>
+        <div id="hud-shards" class="hud-chip">◆ 0/0</div>
+        <div id="hud-petals" class="hud-chip petal">✿ 0</div>
+      </div>
+      <div id="toast" class="toast"></div>
+      <div class="hud-buttons">
+        <button id="btn-dim" class="act-btn dim" aria-label="Dim (hold)">DIM</button>
+        <button id="btn-pulse" class="act-btn pulse" aria-label="Pulse">PULSE</button>
+      </div>
+    </div>
+
+    <!-- Screens -->
+    <section id="screen-title" class="screen">
+      <div class="title-wrap">
+        <div class="logo">Lostify</div>
+        <p class="tagline">Every forgotten memory has gone dark.<br />Light them up again.</p>
+        <button class="big-btn" data-action="play">Play</button>
+        <button class="link-btn" data-action="reset">Reset progress</button>
+      </div>
+    </section>
+
+    <section id="screen-select" class="screen hidden">
+      <h2>Grandma Ada's House</h2>
+      <div id="room-list" class="room-list"></div>
+      <button class="link-btn" data-action="title">Back</button>
+    </section>
+
+    <section id="screen-pause" class="screen dim-bg hidden">
+      <h2>Paused</h2>
+      <button class="big-btn" data-action="resume">Resume</button>
+      <button class="big-btn ghost" data-action="restart">Restart room</button>
+      <button class="big-btn ghost" data-action="select">Rooms</button>
+      <button class="link-btn" data-action="mute" id="btn-mute">Sound: on</button>
+    </section>
+
+    <section id="screen-complete" class="screen dim-bg hidden">
+      <div class="memory-card">
+        <div class="memory-title" id="mem-title"></div>
+        <div class="memory-lines" id="mem-lines"></div>
+        <div class="memory-coda" id="mem-coda"></div>
+        <div class="memory-stats" id="mem-stats"></div>
+      </div>
+      <button class="big-btn" data-action="next" id="btn-next">Next room</button>
+      <button class="link-btn" data-action="select">Rooms</button>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
