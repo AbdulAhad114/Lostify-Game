@@ -1,49 +1,54 @@
-# Lostify
+# Paper Sea
 
-*Grandma Ada is forgetting. Every forgotten memory has gone dark somewhere in her old house.
-You are **Lumi**, the firefly she caught in a jar when she was seven. Light them up again.*
+*A storm has cut the harbour town off. Papa's boat, the* Kestrel*, hasn't come home, and the lighthouse is dark.
+Ten-year-old Mira draws a lighthouse on a page from her school notebook, folds it into a boat, and
+sends it down the gutter with a message. You are that paper boat.*
 
-Lostify is a portrait, one-thumb light-exploration puzzle game for **iOS and Android**.
-Your glow is your health, your vision, and the thing that attracts danger.
+Paper Sea is a 3D third-person adventure for **iOS and Android**. You play a tiny hero in a giant,
+rain-soaked world. Rain soaks the paper, which is your health. Shelters dry you out and act as
+checkpoints. Over the course of the game you refold into new shapes: Boat, Crane, Frog and Kite.
 
-- `docs/01-REFERENCE-ANALYSIS.md`: in-depth breakdown of the reference game footage (Lost Host)
-- `docs/02-GAME-DESIGN.md`: design document for the 2D prototype
-- `docs/03-STORY-AND-PRODUCTION-PLAN.md`: **3D game plan**: storyline, characters, design, lightweight tech plan, checklist and roadmap (includes the Payback 3 reference)
-- `docs/04-STORY-OPTIONS.md`: **three new story concepts** (Chamak, Paper Sea, Last Truck Out) with a comparison and recommendation
+- `docs/03-STORY-AND-PRODUCTION-PLAN.md`: **the Paper Sea plan**: story, characters, folds, chapters, art and audio, lightweight targets, checklist and roadmap (with the Payback 3 reference)
+- `docs/04-STORY-OPTIONS.md`: the three story concepts we compared (Chamak, Paper Sea, Last Truck Out)
+- `docs/01-REFERENCE-ANALYSIS.md`: breakdown of the reference genre footage
+- `docs/02-GAME-DESIGN.md`: *(superseded)* design for the earlier 2D prototype
 
-## How to play
+## Playable now: Chapter 1, "The Gutters"
+Sail down the storm gutters, past timed downpipe gushes and a whirlpool. Pick up the crane fold, then
+glide over the drop to the storm drain. Collect the 5 crayons to fill in Mira's drawing.
+
 | Action | Touch | Keyboard |
 |--------|-------|----------|
-| Fly | Touch anywhere and drag (floating joystick) | WASD / arrow keys |
-| Pulse: stun moths, wake light-flowers | **PULSE** button | Space |
-| Dim: hide from moths, drain less | Hold **DIM** | Shift |
-
-Collect every memory shard ◆ in a room, then return to the glowing jar.
-Candles recharge your glow and act as checkpoints. Star petals ✿ are optional.
+| Steer | Left half of the screen: floating joystick | WASD / arrow keys |
+| Look around | Drag on the right half | Q / E |
+| Paddle (burst of speed); flap while you're the crane | **PADDLE** | Space |
+| Fold Boat ⇄ Crane (once unlocked) | **FOLD** | F |
 
 ## Tech
-- TypeScript and the HTML5 Canvas 2D API. There's no game engine and no image or audio assets: all art is drawn in code, and all audio is synthesised with WebAudio.
-- [Vite](https://vitejs.dev) for dev and bundling (the bundle is about 50 KB).
-- [Capacitor](https://capacitorjs.com) wraps the game as native **Android** (`android/`) and **iOS** (`ios/`) apps, using the Haptics, StatusBar and App (Android back button) plugins.
+- TypeScript, [Three.js](https://threejs.org) and [Vite](https://vitejs.dev). There are no image or audio files: textures are drawn on canvases in code, and audio is synthesised with WebAudio. The JS bundle is about 160 KB gzipped.
+- Merged static geometry, instanced foam and ripples, and a single shadow-casting light keep the game fast on mid-range phones.
+- [Capacitor](https://capacitorjs.com) wraps the game as native **Android** (`android/`) and **iOS** (`ios/`) apps.
 
 ```
 src/
-  levels.ts   room maps (ASCII) + parser (pure, unit-tested)
-  game.ts     simulation: player, glow, moths, spiders, drips, draughts, flowers/gates
-  render.ts   procedural renderer + darkness/light compositing
-  input.ts    floating joystick, buttons, keyboard
-  audio.ts    procedural WebAudio ambience + SFX
-  native.ts   Capacitor haptics/status bar with web fallbacks
-  save.ts     local progress
-  main.ts     screens, HUD, game loop
-tests/levels.test.ts   validates every room is solvable
+  world.ts     chapter maps (ASCII + height levels), physics constants, parser (pure)
+  sim.ts       simulation: boat/crane, currents, drops, glide, rain soak, gushes, whirlpool, debris
+  scene.ts     Three.js world builder, hero, chase camera, rain/foam/splash FX, lightning
+  textures.ts  procedural canvas textures (concrete, brick, water normals, Mira's drawing…)
+  input.ts     floating joystick, look-drag, buttons, keyboard
+  audio.ts     procedural rain bed, thunder, SFX, Mira's tune
+  native.ts    Capacitor haptics/status bar with web fallbacks
+  save.ts      local progress
+  main.ts      screens, prologue, HUD, game loop
+tests/world.test.ts        every chapter is reachable, with no soft-locks
+tests/playthrough.test.ts  a bot plays Chapter 1 to the end using the real simulation
 ```
 
 ### Run in the browser
 ```bash
 npm install
 npm run dev        # open the printed URL on your phone (same Wi-Fi) or desktop
-npm test           # room solvability checks
+npm test           # map checks + bot playthrough
 npm run build
 ```
 
@@ -60,10 +65,10 @@ npm run ios        # builds, syncs and opens Xcode → pick a team in Signing �
 ```
 
 ### CI
-`.github/workflows/mobile-build.yml` runs the tests, builds the web bundle, builds a **debug APK**
-(uploaded as a workflow artifact you can install on a phone), and compiles an unsigned iOS simulator build.
+`.github/workflows/mobile-build.yml` runs the tests and builds the web bundle. It also builds a **debug APK**
+(uploaded as a workflow artifact you can install on a phone) and compiles an unsigned iOS simulator build.
 
-## Adding a room
-Add an entry to `ROOMS` in `src/levels.ts`. The legend is in `LEGEND`: `#` wall, `P` start,
-`L`/`C` lit/unlit candle, `M` shard, `*` petal, `m` moth, `H`/`V` spider, `1-3` flowers,
-`a-c` gates, `E` exit, `> < ^ v` draughts, `d` drip. Then run `npm test`.
+## Map legend (`src/world.ts`)
+`#` wall, `=` land/ledge, `~` water, `^ v < >` current, `S` start, `G` goal (drain), `A` awning shelter,
+`K` crane pickup, `c` crayon, `g` gush downpipe, `w` whirlpool, `o` debris, `u` warm vent.
+Each row also has a height string: digits are water levels, and `9` is a wall.

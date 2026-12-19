@@ -1,12 +1,11 @@
-# LOSTIFY 3D: Story, Game Design and Production Plan
+# PAPER SEA: Story, Game Design and Production Plan
 
-> **Direction:** a 3D third-person game about a tiny hero in a giant, dark house, the same *type* of
-> game as the reference clips (`01-REFERENCE-ANALYSIS.md`), with our own original story, hero and world.
-> It has to stay **lightweight** on Android and iOS.
+> *"Fold. Float. Find him."*
+>
+> In a city drowning in monsoon rain, a girl folds her drawing into a paper boat and sets it in the gutter
+> with one wish: **find Papa**. The boat must reach the dark lighthouse before the paper falls apart.
 
-> **Status:** the story in §2–§6 (Grandma Ada / Tick) is **on hold**. Three new story concepts are in
-> `04-STORY-OPTIONS.md`. Once one is chosen, this plan will be rewritten around it. §1 and §7–§11 (benchmark,
-> lightweight tech plan, checklist, roadmap) still apply.
+**Codename / repo:** Lostify · **Game title:** Paper Sea · **Chosen from:** `04-STORY-OPTIONS.md`
 
 Contents
 1. [Reference #2: Payback 3 (Android)](#1-reference-2-payback-3-android)
@@ -19,7 +18,7 @@ Contents
 8. [How we keep it lightweight](#8-how-we-keep-it-lightweight)
 9. [What we need: checklist](#9-what-we-need-checklist)
 10. [Roadmap](#10-roadmap)
-11. [Decisions needed from you](#11-decisions-needed-from-you)
+11. [Open decisions](#11-open-decisions)
 
 ---
 
@@ -49,11 +48,11 @@ Screenshots of the current Uptodown listing (Dec 2026):
 **Takeaways for Lostify**
 - **Size benchmark:** a 3D open-world car game downloads at about 165–200 MB and grows to about 250–370 MB on the device. Our world is much smaller, so we target **under 60 MB to download and under 120 MB installed** (see §8). That's a real selling point in markets with low storage and slow data.
 - **How ~1,000 km² fits in ~200 MB.** That works out to roughly **0.2 MB per km²**, which is only possible with heavy reuse: heightmap terrain, tiling textures, a small kit of modular buildings and instanced vegetation, aggressive LOD and streaming, and lots of open space between points of interest. So the *size* is real, but the *density* (unique detail per metre) is low. The lesson for us is that **perceived size comes from reuse and streaming, not unique assets.** We'll use the same tricks (§8.3), but spend our budget on density instead of area.
-- **Toy scale lets us feel just as big at a fraction of the size.** Measured in vehicle lengths, a 1,000 km² map is about 31.6 km across, or roughly **7,000 car lengths** (4.5 m car). For a **9 cm toy**, 7,000 lengths is only about **630 m**. A toy-scale world of a few hundred metres (one city block, a bazaar lane, a house and garden) gives a tiny hero a journey that *feels* comparable, with far more detail per square metre and a fraction of the download.
+- **Toy scale lets us feel just as big at a fraction of the size.** Measured in vehicle lengths, a 1,000 km² map is about 31.6 km across, or roughly **7,000 car lengths** (4.5 m car). For a **9 cm toy** (or a paper boat), 7,000 lengths is only about **630 m**. A toy-scale world of a few hundred metres (a street's gutters, a park pond, a harbour) gives a tiny hero a journey that *feels* comparable, with far more detail per square metre and a fraction of the download.
 - **Report both numbers.** Stores show download size and players feel installed size, so we track both, and we'll avoid hidden post-install downloads where possible.
-- **"Chaos" moments are shareable:** knocking things over with physics (books toppling like dominoes, a marble avalanche) makes good short clips. We borrow that *feeling* in small doses.
+- **"Chaos" moments are shareable:** knocking things over with physics (a wave of floating debris, a heron snatch) makes good short clips. We borrow that *feeling* in small doses.
 - **Few permissions:** we aim for 1–3 permissions (vibrate, plus internet only if we add ads). Parents and stores notice this.
-- **Language count matters:** we design the story to be **mostly wordless** (notes, objects, music), so localising is cheap.
+- **Language count matters:** we design the story to be **mostly wordless** (drawings, the radio, music), so localising is cheap.
 
 We copy nothing from Payback 3 (no names, cars, maps or art). It's a market and technical benchmark only.
 
@@ -63,92 +62,89 @@ We copy nothing from Payback 3 (no names, cars, maps or art). It's a market and 
 
 | | |
 |---|---|
-| **Title** | LOSTIFY |
-| **Logline** | *When Grandma Ada starts forgetting, the toys in her attic set out to bring her memories back, one delivery at a time.* |
-| **Hero** | **Tick**, a hand-built wind-up tin delivery van, 9 cm long |
-| **Genre** | 3D third-person adventure with toy-scale driving, light puzzles, stealth and collect-a-thon |
-| **Camera** | Low chase camera behind Tick; the house towers over you |
-| **Platforms** | Android 7+ and iOS 16+, portrait or landscape (we recommend **landscape** for driving) |
-| **Session** | 5–10 min per objective, with autosave at every winding station |
-| **Length** | 3–4 h main story; 6 h for 100% |
-| **Rating target** | PEGI 7 / 9+ (no violence; spooky moments only) |
-| **Size target** | **< 60 MB** install |
-| **Hook for clips** | *"POV: you're a 60-year-old wind-up toy and you have one night to make Grandma remember."* |
+| **Title** | PAPER SEA |
+| **Logline** | A paper boat folded from a child's drawing sails a flooded city to relight a lighthouse and bring her father home |
+| **Hero** | **Folds**, a paper boat that can **refold** into a crane, a frog and a kite |
+| **Genre** | 3D third-person journey and exploration, with light puzzles and gentle tension |
+| **Camera** | Low chase camera just above the water; gutters look like rivers, puddles look like lakes |
+| **Platforms** | Android 7+ and iOS 16+, **landscape or portrait** (the slice supports both) |
+| **Session** | 5–10 min per section, with autosave at every shelter |
+| **Length** | 2.5–3.5 h story; 5 h for 100% |
+| **Rating target** | 3+ / PEGI 7 (no violence; some tense chases) |
+| **Size target** | **< 60 MB download, < 120 MB installed** |
+| **Hook for clips** | *"I folded my drawing into a boat. This is its journey."* |
 
-### How this differs from the reference game
-| Lost Host (reference) | Lostify |
-|---|---|
-| Battery RC SUV, yellow | **Wind-up tin van**, teal and cream, brass key on its back |
-| A missing **boy** | A grandmother **losing her memories**; nobody is missing |
-| Find the owner | **Deliver** keepsakes back to Ada before dawn |
-| Robot vacuum, darkness | **Mr. Biscuit the cat**, the house-clearance crew, a ticking clock to morning |
-| Battery is unlimited | **The spring is your fuel and your life**: wind it up or stop |
+### Why Paper Sea
+- **The most lightweight of the three ideas:** a mostly linear route that streams in sections, no animated humans in gameplay, and a small cast of animals.
+- **Universal and almost wordless:** very little to translate, and it suits every age.
+- **An ownable signature mechanic:** origami refolding.
+- **The kind of game stores feature,** and it's very cinematic in short clips.
 
 ---
 
 ## 3. Storyline
 
 ### Premise
-Ada Bell is 82 and lives alone in the big old house she shared with her late husband **Thomas**.
-She has dementia. She hides things without remembering where, and she forgets names, but
-she still hums the song Thomas wrote for her.
+A harbour city in the middle of the worst monsoon in fifty years. The power is out across the district.
+**Mira** (10) sits by the window of her flat above the harbour, listening to a crackling battery radio:
+a fishing trawler, the *Kestrel*, is lost in the storm. Her father is its skipper.
 
-Tomorrow morning her daughter **Rosie** arrives with a moving crew. The house will be cleared,
-and Ada is going into a care home. Everything left behind will be boxed up or thrown away.
+The **lighthouse** on the rock at the harbour mouth is dark. The power cut killed the lamp, and **Old Nell**,
+the keeper, is too frail to climb to the lamp room and crank the backup by hand. Without the light, the *Kestrel*
+can't find the harbour entrance.
 
-### The inciting moment (Prologue, 2:00 AM)
-Ada climbs to the attic in her nightgown, looking for "the little van." She finds a dusty shoebox,
-takes out **Tick**, turns his brass key three times, and smiles. Then she forgets why she came up.
-She sets him down and shuffles back to bed.
+Mira can't go out into the storm. So she does the only thing she can: she draws the lighthouse **shining**, writes
+*"PAPA"* across the sea, folds the drawing into a boat and drops it from the window into the roaring gutter below.
 
-Tick wakes up.
+*Find Papa.*
 
-He sees the house the way Ada left it. Small treasures are hidden everywhere: a ring in a
-slipper, a recipe card behind the fridge, a music-box cylinder in a flowerpot. Each one is a
-**Keepsake**, an object tied to a memory. When Tick drives near one it glows, and we briefly
-*see* the memory as a warm, dream-like flashback.
+### Structure (prologue + 5 acts + finale)
+| Act | Place | Time | What happens | Emotional beat |
+|-----|-------|------|--------------|----------------|
+| **Prologue: The Window** | Mira's flat | 9 PM | The radio, the drawing, the fold. A wordless intro played in the game engine | Hope |
+| **I: The Gutters** | Rooftop gutters and street gutters | 9–10 PM | Learn to sail, ride currents, shelter under awnings. Learn the **Crane** fold and glide from a gutter to the street | Wonder |
+| **II: Underneath** | Storm drains | 10–11 PM | Darkness. **Wick** the firefly lights the way. Rats hunt by sound, so drift silently. Learn the **Frog** fold to hop across dry pipes | Fear, then friendship |
+| **III: The City Opens Up** | Park pond, market canal | 11 PM–1 AM | Lily pads, ducklings, a heron. The heron snatches you, and you escape mid-flight as a crane. The drawing's colours are fading | Wonder, then loss |
+| **IV: The Harbour** | Docks, between giant hulls | 1–3 AM | Propeller wash, gulls, mooring ropes. The *Kestrel*'s distress call echoes over the water from somewhere out in the dark | Urgency |
+| **V: The Open Sea** | Breakwater to the lighthouse rock | 3–4 AM | Waves the size of buildings. Almost nothing left of the paper. One final fold, the **Kite**, rides the gale up the lighthouse wall | Desperation |
+| **Finale: The Lamp Room** | Inside the lighthouse | 4 AM | The kite drops through the broken lamp-room window onto Nell's table | Release |
 
-The attic toys explain the stakes: *"If the keepsakes are boxed up tomorrow, the memories go with them.
-Put them in her memory box before sunrise, and maybe she'll remember."*
+### The turn (finale)
+Old Nell, dozing in her chair below the lamp room, hears paper rustle and finds a **child's drawing of her own
+lighthouse, shining**, with *PAPA* written in crayon. She understands. Step by painful step, she climbs, and the
+**player helps one last time**: in Kite form, you pull the lamp-crank chain while she turns the handle.
 
-### Act structure
-| Act | Time | What happens | Emotional beat |
-|-----|------|--------------|----------------|
-| **Prologue: The Attic** | 2:00 AM | Wake up, learn to drive, meet the toys | Wonder |
-| **Act I: The Lived-in House** | 2:15–3:30 | Bedroom → Kitchen → Living room. First keepsakes. Mr. Biscuit the cat becomes the constant threat | Warmth, then loss: Ada's sticky notes say *"WHO IS ROSIE?"* |
-| **Act II: Thomas's Secret** | 3:30–4:45 | Basement workshop. Tick finds **his own blueprint**, signed by Thomas in 1998: *"For when I'm gone. So she has someone to send notes to."* | **Twist:** Tick was built to be a messenger *after* Thomas died |
-| **Act III: The Long Night** | 4:45–5:40 | The garden in a rainstorm, then back inside. The last keepsake is the **acorn from the oak** they planted | Determination |
-| **Finale: Dawn** | 5:40–6:00 | The moving van arrives early. A chase through the house while boxes are taped up around you, carrying every keepsake to Ada's bedside | Climax |
+The beam sweeps the sea.
 
 ### Ending
-Ada wakes up to find the memory box full. She picks up Tick, winds his key and says,
-*"Thomas's little van... Tick."* For the first time in months she calls Rosie by her name.
-Rosie stands in the doorway and quietly cancels the movers. Ada is coming to live with her,
-**with Tick**.
+Out in the black water, the *Kestrel*'s skipper sees the light and turns toward the harbour mouth.
+**Dawn at the docks:** Mira, in yellow boots, runs down the pier into her father's arms.
+**Final shot:** the soggy, faded drawing, pinned to the wall of the lamp room beside the old keeper's logbook.
+The logbook's last line, in Nell's shaky handwriting: *"Light restored 4:12 AM. Assisted by: one paper boat."*
 
-**Post-credits:** Tick is on a new windowsill. A tiny new note sits in his cargo box, in a child's
-handwriting: *"Grandma says you deliver memories. Can you deliver one to her?"* That's the hook for a sequel or DLC.
+**Post-credits:** Mira knocks on the lighthouse door with Papa, holding a new folded boat as a thank-you.
+The new drawing shows Nell, Mira and Papa, and the boat. That sets up DLC or a sequel: *"Paper Sky"*.
 
-### Story delivery: lightweight and almost wordless
-- **Keepsake flashbacks:** 10–15 s sepia scenes rendered *in engine*, using the same room with warm light and ghost-like silhouettes. No new levels or character models are needed.
-- **Sticky notes and letters:** Ada's handwriting all over the house. These are short texts and easy to translate.
-- **Toy dialogue:** speech bubbles plus murmur sounds, with no voice acting.
-- **Ada and Rosie** appear only as **large silhouettes and hands** in 3D (the toy's-eye view), with one painted 2D illustration at the end. That saves full human models and animation, which are the most expensive mobile assets.
+### How the story is told (lightweight and wordless)
+- **No dialogue.** Story beats are shown with **environmental storytelling**, **Mira's drawings** (painted 2D cards between acts) and the **radio** (a few short lines, subtitled and translatable).
+- **The drawing on the boat's hull** is a living storybook. Its crayon colours fade as you take damage, and you restore them with collectibles.
+- **Humans appear only at a distance:** silhouettes in windows, Mira's yellow boots, Nell's hands, Papa's boat lights. No expensive human models in gameplay.
 
 ---
 
 ## 4. Characters
 
-| Character | Role | Look | Personality |
-|-----------|------|------|-------------|
-| **Tick** (hero) | Wind-up tin delivery van, built by Thomas | Teal and cream tin, rust spots, brass wind-up key, a hand-painted "T & A" heart on the side, round headlamp, cargo box | Brave and earnest. Communicates in ticks, bell dings and headlamp blinks |
-| **Ada Bell** | The person we're saving | Seen as giant slippers, hands and a silhouette | Gentle, hums constantly, frightened by her own forgetting |
-| **Thomas Bell** | Late husband, inventor | Only in flashbacks and his handwriting | Playful, sentimental tinkerer |
-| **Rosie** | Daughter | Phone voice and a silhouette | Exhausted and loving. Not a villain |
-| **Sergeant Bolt** | Tin soldier with one arm, attic quest-giver | Chipped red coat | Gruff, secretly soft |
-| **Duchess** | Porcelain doll, lore keeper | Cracked face, lace | Speaks in lines from Ada's song |
-| **Knots** | Sock-monkey mechanic | Button eyes, belt of pins | Fast-talking. Builds Tick's upgrades from junk |
-| **Mr. Biscuit** | The old ginger cat, the main hazard | Huge, fluffy, half-asleep | Not evil, just a cat. Pounces on moving lights and noises |
+| Character | Role | Look | Personality / function |
+|-----------|------|------|------------------------|
+| **Folds** (hero) | The paper boat | Cream paper with Mira's crayon drawing printed across the folds (a lighthouse, a yellow beam, *PAPA*) | No face. Expresses itself through movement: a tilt when happy, a shiver when wet |
+| **Mira** (10) | The heart | Yellow raincoat and boots, seen in the prologue and finale and in her drawings | Brave and practical. She draws everything |
+| **Papa (Arif)** | Skipper of the *Kestrel* | Only his boat's lights and voice on the radio | The person we're saving |
+| **Old Nell** | Lighthouse keeper (78) | Hands, a cardigan, a lantern | Stubborn and kind. Her keeper's logbook is the in-game collection journal |
+| **Wick** | A firefly | A glowing yellow dot with tiny wings | Guide in the drains. Follow him and he lights shortcuts |
+| **The Ducklings** | Allies in Act III | Five fluffballs | Ride on mother duck's back across the pond |
+| **The Rats** | Hazard in Act II | Big glinting eyes | Hunt by sound. Paddling is noisy; drifting is silent |
+| **The Heron** | Mini-boss in Act III | A huge grey silhouette | Stalks the pond. Snatches you up |
+| **The Gulls** | Hazard in Act IV | Screeching | Dive at anything that floats |
 
 ---
 
@@ -156,210 +152,181 @@ handwriting: *"Grandma says you deliver memories. Can you deliver one to her?"* 
 
 ### 5.1 Core loop
 ```
-Explore a room → find a keepsake (puzzle / stealth / platforming)
-   → watch the flashback → carry it back to a "dumbwaiter" delivery point
-   → spend Gears on upgrades with Knots → new areas open up → next room
+Sail a section → find the route through currents and hazards → shelter and dry off at checkpoints
+  → collect crayons (restore the drawing) and paper scraps (new folds)
+  → use folds to reach the next section → a short story beat → next section
 ```
 
-### 5.2 Driving (feel first)
-- Arcade physics: snappy acceleration, drifting on wooden floors, grip on rugs, sliding on kitchen tiles.
-- Climb ramps made of books, rulers and cutting boards. Jump off stair steps.
-- **Wind-up Boost:** release spring tension for a burst of speed. You can use it to jump gaps.
+### 5.2 The folds (signature mechanic)
+| Fold | Unlocked | Movement | Used for |
+|------|----------|----------|----------|
+| **Boat** | Start | Float, steer and paddle-boost; carried by currents | Everything on water |
+| **Crane** | Act I | Take off with a flap, then **glide** forward while slowly sinking. **Warm vents** push you up | Crossing curbs and gaps, reaching high places, gliding off waterfalls |
+| **Frog** | Act II | Hop on land (short jumps, three in a row) | Dry pipes, lily pads, ledges |
+| **Kite** | Act V | Ride wind gusts **upward** | The lighthouse climb, storm updrafts |
 
-### 5.3 The Spring (signature mechanic)
-The spring is **fuel, health and light** in one meter.
-- It drains while you drive. Boosts drain it fast, and taking a hit loses a chunk.
-- **Winding stations** (old clocks, music boxes, a pencil sharpener crank) rewind it and act as **checkpoints**.
-- When it runs out, Tick slows to a stop and the headlamp fades. You restart at the last station, and collected items are kept, so it's never punishing.
-- This carries over the "glow" system from our 2D prototype, so its tuning and tests transfer.
+You can refold at any time (with a short cooldown). Landing on water refolds you into a boat automatically.
 
-### 5.4 Headlamp and stealth
-- Turn the headlamp **on** to see; turn it **off** to hide.
-- Mr. Biscuit follows **moving light and noise**. Turn the lamp off and roll slowly past him.
-- Horn upgrade: honk to **distract** the cat toward a spot.
+### 5.3 Paper integrity (health)
+- **Rain soaks you** slowly while you're exposed. Splashes, waterfalls and **downpipe gushes** soak you fast.
+- **Shelters** (awnings, under benches, warm vents) **dry** you and act as **checkpoints**.
+- At 0 the paper dissolves (a short, gentle animation) and you restart at the last shelter. Collectibles you've picked up stay picked up.
+- **The hull drawing fades and sags as you get wetter.** Health is shown on the hero itself, not only on the HUD.
 
-### 5.5 Upgrades (Knots' workshop, gate new areas)
-| Upgrade | Unlocks |
-|---------|---------|
-| **Winch** (fishing line + paperclip hook) | Pull drawers open, swing across gaps, drag the keepsake cart |
-| **Grip tyres** (rubber bands) | Climb steep ramps, drive on wet garden paths |
-| **Bigger spring** | Longer runs between stations |
-| **Horn** (bicycle bell) | Distract the cat, trigger echo puzzles |
-| **Balloon** (party balloon) | Glide down from tables and shelves |
-| **Plough bumper** (bent spoon) | Push heavy objects and topple "domino" chains for shareable chaos moments |
+### 5.4 Water and world systems
+- **Currents** carry you. Fight them, ride them, or use them as conveyor belts.
+- **Drops** (gutter to street, waterfalls) are **one-way**, so the route always moves forward. Fold into a crane mid-fall to glide instead of splashing down.
+- **Whirlpools** around drain grates pull you in. Steer around the edge.
+- **Floating debris** (bottle caps, leaves, twigs) drifts and bumps into you. Later it becomes rafts and bridges.
+- **Weather:** rain, thunder and lightning flashes. Lightning briefly lights up dark areas.
 
-### 5.6 Collectibles
-- **Keepsakes**: required, 2–3 per room, 18 in total. Each one plays a flashback.
-- **Gears**: currency for upgrades, scattered around and earned from chaos moments.
-- **Ada's Notes**: optional lore, 10 per room. Collecting them all unlocks the full love letter from Thomas.
-- **Postage Stamps**: hidden challenge collectibles that unlock cosmetic paint jobs for Tick.
+### 5.5 Collectibles
+- **Crayons** (5 per chapter): each restores a colour of the drawing for good. This is cosmetic and the main 100% goal.
+- **Paper scraps:** unlock new **folds** and cosmetic boat papers (newspaper, sheet music, a map).
+- **Logbook pages:** Old Nell's keeper's log (lore). Collecting them all reveals how she met Mira's grandfather.
 
-### 5.7 Hazards (household, non-violent)
-Mr. Biscuit, mousetraps (they snap and flip you), stair edges, hot radiators, the dripping sink,
-garden sprinklers and the neighbour's dog behind the fence. In the finale, the movers' boxes and tape guns.
+### 5.6 Controls (touch)
+| Action | Touch | Keyboard (dev) |
+|--------|-------|----------------|
+| Steer (camera-relative) | Left half: floating joystick | WASD / arrows |
+| Camera | Drag on the right half | Q / E |
+| Paddle boost | **PADDLE** button | Space |
+| Refold (Boat / Crane / …) | **FOLD** button | F |
 
-### 5.8 Controls (mobile)
-| Action | Touch | Gamepad (optional) |
-|--------|-------|--------------------|
-| Drive / steer | Left virtual joystick (camera-relative) | Left stick |
-| Camera | Drag on the right side | Right stick |
-| Boost | Button | RT |
-| Headlamp on/off | Button | Y |
-| Horn / Winch / Interact | Context button | A |
-
-All controls also work on Bluetooth controllers, which costs us almost nothing to support.
+Bluetooth controllers are supported later at almost no cost.
 
 ---
 
 ## 6. Chapters and level plan
 
-| # | Area | New mechanic | Keepsakes (memory) | Set-piece moment |
-|---|------|--------------|--------------------|------------------|
-| 0 | **Attic** (hub) | Driving, spring, stations | Shoebox label "Tick, for Ada" | Racing down the attic ladder |
-| 1 | **Ada's Bedroom** | Headlamp, first stealth | Wedding ring (in a slipper), hairbrush | Sneaking past the sleeping cat on the bed |
-| 2 | **Kitchen** | Counters, tile drifting, winch | Cinnamon-bun recipe card, Rosie's first spoon | Riding the lazy Susan; a dominoes chain of jars |
-| 3 | **Living Room** | Horn, cat distraction | Music-box cylinder, the gramophone record | Riding the spinning record to drop the needle |
-| 4 | **Basement Workshop** | Upgrades rush, balloon | **Tick's blueprint (twist)**, Thomas's glasses | Model-railway ride through the workshop |
-| 5 | **Garden at Night** | Grip tyres, rain, dog | Carved bark, the acorn | Storm drain flood escape |
-| 6 | **Dawn Finale** | Everything | Delivering every keepsake | Chase through the house as movers tape boxes |
+| # | Chapter | New ideas | Hazards | Set-piece |
+|---|---------|-----------|---------|-----------|
+| 0 | **The Window** (prologue) | Story intro | — | The fold and the drop from the window |
+| 1 | **The Gutters** *(vertical slice, being built now)* | Steering, currents, shelters, drops, **Crane**, warm vents | Downpipe gushes, a whirlpool, bottle caps | Gliding off the rooftop gutter onto the street |
+| 2 | **Underneath** | **Frog**, darkness and Wick's light, quiet drifting | Rats, sludge, dead ends | The drain rush: a pipe flume at full flood |
+| 3 | **The Pond** | Lily-pad hopping, riding the ducklings | The heron, reeds | The heron snatch and mid-air escape |
+| 4 | **The Market Canal** | Debris rafts, lock gates | Floating crates, a waterwheel | Running the canal lock as it fills |
+| 5 | **The Harbour** | Wave timing, rope bridges | Propeller wash, gulls | Squeezing between two hulls as they close |
+| 6 | **The Open Sea** | **Kite**, wind gusts | Giant waves, the storm | Climbing the lighthouse wall on the gale |
+| 7 | **The Lamp Room** (finale) | Co-op with Nell (pull the chain) | — | The beam sweeps the sea |
 
-Each area is one **self-contained scene**, loaded and unloaded separately. That keeps memory low (§8).
+Each chapter is **one streamed scene** built from a shared kit of modular pieces (§8).
+
+### Chapter 1 slice: "The Gutters" (in the repo now)
+`src/world.ts` holds the map as a tile grid with **water levels**:
+1. **Rooftop gutter** (highest level): learn to steer, ride the current, find the first shelter.
+2. **Drop** into the street gutter. Strong currents, downpipe gushes, a bottle cap, a second shelter.
+3. **The Crane fold** pickup. The street gutter dead-ends at the curb, so you **glide** across to the next channel.
+4. **The lower channel:** gushes, **warm vents** to ride up to hidden crayons, a third shelter.
+5. **The storm-drain pool:** a **whirlpool** guards the drain mouth. Sail around it and slip into the drain, which ends the chapter.
+
+`tests/world.test.ts` checks that the chapter can be completed: the boat routes, one-way drops, and crane glides with the same physics constants the game uses.
 
 ---
 
 ## 7. Art, audio and UI direction
 
-**Art: "stylised low-poly with baked light."** Clean chunky shapes, hand-painted textures
-and warm lamp light against cool blue night. Think of a toy museum at night. This style is both
-cheap to render and charming, unlike photoreal PBR, which is heavy on phones.
+**Art: "storybook papercraft meets rainy city."** Simple low-poly shapes; textures that look painted on
+paper; a cool blue-grey rain palette with **warm lights** (shop signs, windows, vents) to guide the eye.
+Folds is the brightest object on screen at all times.
 
-- **Colour script:** attic is dusty amber; bedroom is moonlight blue; kitchen is fridge-light cyan; living room is ember red; basement is workbench green; garden is storm violet; dawn is gold.
-- **Tick's silhouette** must read at 40 px tall: a boxy van, a big round headlamp and the key on top.
-- **Flashbacks** use a sepia post-filter, soft vignette and floating dust.
+- **Colour script:** gutters are slate blue with amber shop light; drains are near-black with firefly gold; pond is moonlit green; canal is neon market; harbour is sodium orange; open sea is storm violet and white foam; lamp room is pure warm gold.
+- **Water:** a stylised surface (animated ripples, specular sheen, foam streaks showing currents). No expensive real reflections.
+- **Rain:** cheap streak particles around the camera, ripple rings, and lightning flashes.
+- **Folds' paper** shows creases (flat-shaded triangles), with the crayon drawing mapped across the faces.
 
 **Audio**
-- Music is built on a **clockwork tick**. The ticking tempo follows the spring level, which tells you the spring is low without you looking at the meter.
-- One original **leitmotif, "Ada's Song"**: hummed by Ada, played by the music box, and in full orchestration at the ending.
-- SFX: tin rattles, a spring-winding ratchet and a bicycle bell. Many can be synthesised procedurally, as in our prototype's WebAudio engine.
+- **Rain is the music bed.** Its intensity follows where you are (sheltered vs exposed).
+- **A single melodic motif, "Mira's Tune"** (a simple piano melody), returns in each act, orchestrated bigger every time. The full arrangement plays when the lighthouse lights.
+- **Paper sounds** are the hero's voice: crinkle on refolding, a soggy flop when damaged, a crisp snap when dry.
+- Thunder rumbles and lightning flashes are synced to big moments.
 
-**UI:** handwritten-note style (paper, pencil, tape), with large touch targets and no clutter while driving.
+**UI:** paper and crayon. The integrity bar is a strip of paper that darkens as it soaks. Buttons are big and few.
 
 ---
 
 ## 8. How we keep it lightweight
 
 ### 8.1 Targets
-| Metric | Target | (Payback 3 for comparison) |
-|--------|--------|----------------------------|
+| Metric | Paper Sea | (Payback 3 for comparison) |
+|--------|-----------|----------------------------|
 | Download size | **< 60 MB** (stretch goal: 40 MB) | 165–200 MB |
-| Installed size on device | **< 120 MB**, with no mandatory extra download on first launch | ~250–370 MB (player reports) |
-| World size | One dense toy-scale area per chapter (a few hundred metres real-scale, about 3,000–7,000 hero lengths across the game) | ~1,000 km² claimed, low density |
+| Installed size | **< 120 MB**, with no mandatory extra download on first launch | ~250–370 MB (player reports) |
+| World | 8 streamed chapters, each a dense toy-scale route | ~1,000 km² claimed, low density |
 | RAM | < 400 MB | n/a |
-| Frame rate | 60 fps on mid-range (e.g. Galaxy A54 / iPhone 11), 30 fps on low-end (2 GB RAM) | n/a |
-| Load time per room | < 3 s | n/a |
-| Permissions | 1–3 | 17 |
+| Frame rate | 60 fps on mid-range, 30 fps on low-end (2 GB RAM) | n/a |
+| Load time per chapter | < 3 s | n/a |
+| Permissions | 1 (vibrate) | 17 |
 | Min OS | Android 7.0 (API 24), iOS 16 | n/a |
 
-### 8.2 Engine choice
-| Option | App size | Pros | Cons |
-|--------|----------|------|------|
-| **Three.js + Capacitor** (current repo) | ~10–25 MB + assets | Already set up, with CI building the APK. Tiny runtime. One codebase. Testable in any browser. Quick to iterate on | WebView 3D is slower than native, so we must be disciplined (fine for room-sized levels, not a city). Physics comes from a library (Rapier, about 1.5 MB WASM) |
-| **Godot 4** | ~35–45 MB + assets | Free and open source, built-in physics and editor, good mobile export | New project setup; the editor is needed for level work |
-| **Unity (URP)** | ~50–80 MB + assets | Industry standard, huge asset store, best tooling | Heaviest. License terms. Slower builds |
+### 8.2 Engine
+**Three.js + Capacitor** (current repo). The app shell is about 10–25 MB before content, one codebase covers both
+platforms, CI already builds the Android APK and the iOS app, and every build is testable in a browser. Paper Sea suits
+this well: no physics engine is needed (water is grid-based, written by us), there are no skinned human characters,
+and the scenes are small and linear. If we ever hit a performance wall on low-end phones, the design and data port to
+Godot 4 unchanged.
 
-**Recommendation:** build the **vertical slice in Three.js + Capacitor** (Attic + Bedroom), because the
-pipeline, CI and Android APK build already work. Then measure frame rate on a real low-end phone.
-If we hit a performance wall, port to **Godot 4**; the design, story and level layouts carry over unchanged.
-
-### 8.3 Lightweight techniques we'll use
-- **Baked lighting** (lightmaps) for every static room, with only **one real-time shadow-casting light** (Tick's headlamp). This is the single biggest performance win.
-- **Low-poly budgets:** Tick at 3–5k tris; props 200–2,000 tris; each room under 150k tris on screen.
-- **Texture atlases** (a few 1024² sheets per room) compressed as **KTX2/Basis**, about 4–8× smaller in memory than PNG.
-- **glTF models compressed with Meshopt/Draco.**
-- **Instancing** for repeated props (books, jars, screws).
-- **Room streaming:** load only the current room and unload the rest.
-- **No video files:** cutscenes run in-engine.
-- **Audio:** mono Opus/AAC at 64–96 kbps, music as short loops and stems, and procedural SFX where possible.
-- **Wordless storytelling** keeps localisation tiny (only UI strings and notes).
-- **Quality presets:** Low (no real-time shadow, 0.75× resolution), Medium and High, picked automatically from a quick benchmark on first launch.
+### 8.3 Techniques
+- **Grid-based worlds** (like the slice): tiny data files that build merged meshes at load time. Each chapter is kilobytes of data, plus a shared kit of modular pieces.
+- **Merged static geometry:** each chapter renders in about 20–40 draw calls.
+- **One shadow-casting light** that follows the boat, with a small shadow area. Quality presets can turn it off.
+- **Procedural textures** (paper, brick, concrete, water normals) generated at startup, so there are almost no image files. Hand-painted atlases (KTX2-compressed) only where art needs them.
+- **Particles** (rain, foam, splashes) use instancing and point sprites only.
+- **Procedural audio** for rain, paper and splashes. Only "Mira's Tune" and the act stingers are recorded music (Opus, a few MB).
+- **Wordless story:** only UI strings, radio lines and logbook pages need translating.
+- **Quality presets** (Low/Medium/High), picked automatically from a quick first-launch benchmark: render scale, shadow on/off, rain density.
 
 ---
 
 ## 9. What we need: checklist
 
-### 9.1 Decisions (from you, see §11)
-- [ ] Hero: **Tick the wind-up van** (recommended) or Lumi the firefly
-- [ ] Orientation: landscape (recommended for driving) or portrait
-- [ ] Business model (see §11)
-- [ ] Final title (keep "Lostify"?) and check the store name is available
-
-### 9.2 Accounts and hardware
+### 9.1 Accounts and hardware
 - [ ] **Google Play Console**: $25 one-time
-- [ ] **Apple Developer Program**: $99 per year (required for TestFlight and the App Store)
-- [ ] **A Mac** for iOS signing and upload. Our CI already compiles iOS on GitHub's macOS runners, but release signing needs your Apple certificates
-- [ ] **Test devices:** at least one low-end Android (2–3 GB RAM) and one iPhone (11 or newer)
+- [ ] **Apple Developer Program**: $99 per year
+- [ ] **A Mac** for iOS release signing and upload (CI already compiles iOS on GitHub's macOS runners)
+- [ ] **Test devices:** one low-end Android (2–3 GB RAM) and one iPhone (11 or newer)
 
-### 9.3 Assets
-| Asset | Quantity | Source options |
-|-------|----------|----------------|
-| Tick (hero model, animated key and wheels) | 1 | Commission a 3D artist (recommended, since it's the brand) or model it in Blender |
-| Toy NPCs (Bolt, Duchess, Knots) | 3 | Commission, or simple stylised models |
-| Mr. Biscuit the cat (rigged: walk, sleep, pounce) | 1 | Commission. The most complex animation in the game |
-| Room props (furniture, kitchenware, tools…) | ~150 | **CC0 low-poly packs** (e.g. Kenney, Quaternius: free, commercial use allowed) plus custom hero props |
-| Rooms (modular walls, floors, stairs) | 7 | Built in Blender from a modular kit |
-| Textures | ~10 atlases | Hand-painted or generated, then compressed |
-| Music | ~6 loops + "Ada's Song" | Commission a composer (recommended) or license royalty-free music |
-| SFX | ~60 | CC0 libraries plus procedural sounds (already in the prototype) |
-| Fonts | 2 | Open Font License (OFL) fonts: handwritten + UI |
-| App icon, store screenshots, trailer | 1 set | Made from in-game captures |
+### 9.2 Assets
+| Asset | Quantity | Source |
+|-------|----------|--------|
+| Folds: boat / crane / frog / kite | 4 forms | **Procedural geometry (done for boat and crane)**; polish later in Blender |
+| The drawing texture (Mira's crayon art) | 1 + 5 colour states | Procedural now; **commission a real child-style crayon drawing** (cheap, and high charm) |
+| Animals: firefly, rats, ducks, heron, gulls | 5 | Simple low-poly; CC0 packs (e.g. Quaternius) or commission |
+| City kit: gutters, curbs, walls, awnings, pipes, grates, hulls, rocks | ~60 pieces | Procedural now → modular Blender kit |
+| Lighthouse + lamp room | 1 set | Commission (hero set-piece) |
+| Story cards (Mira's drawings between acts) | 8 | Commission an illustrator, or child-style drawings |
+| Music: "Mira's Tune" + 6 act variations | ~7 tracks | Commission a composer (recommended) |
+| SFX | ~40 | Procedural (already in the code) + CC0 libraries |
+| Fonts | 2 | OFL (open-licence) handwritten + UI fonts |
+| Store icon, screenshots, 30 s trailer | 1 set | Captured from the game |
 
-**Prototype path (no budget needed):** I can build the whole vertical slice with **procedural geometry
-plus CC0 assets**, then swap in commissioned art later without code changes.
-
-### 9.4 Legal and store requirements
-- [ ] **Privacy policy URL** (required by both stores, even when no data is collected)
+### 9.3 Legal and store
+- [ ] Privacy policy URL (required by both stores)
 - [ ] Age-rating questionnaires (IARC on Google Play, Apple's on App Store Connect)
-- [ ] App Store and Play listings: description, screenshots (phone and tablet), feature graphic
-- [ ] Original names and art only. Nothing from Lost Host or Payback 3
-- [ ] If we use ads: consent management (GDPR/UMP) and the data-safety form
+- [ ] Store listings and screenshots; check that the name "Paper Sea" is available on both stores
+- [ ] Original assets only; credits for CC0 packs
 
-### 9.5 Marketing (from the reference analysis)
-- [ ] TikTok/Reels/Shorts account; a dev-story clip every week
-- [ ] Hook formats: "POV: you're a wind-up toy…", "the cat almost caught me", flashback tear-jerkers
-- [ ] A store-page trailer (30 s) ending on the logo and store badges
+### 9.4 Marketing (from `01-REFERENCE-ANALYSIS.md`)
+- [ ] Weekly vertical dev-story clips: *"I folded my drawing into a boat…"*, the heron snatch, the drop off the gutter
+- [ ] A store trailer that ends on the lighthouse beam and the logo
 
 ---
 
 ## 10. Roadmap
 
-Rough estimate for a small team (1 developer plus an outsourced artist and composer):
-
 | Milestone | Duration | Deliverable |
 |-----------|----------|-------------|
-| **M0: Pre-production** | 1 week | This plan approved, decisions made, art style frames, Tick concept sketch |
-| **M1: Vertical slice** | 3 weeks | Attic + Bedroom playable in 3D: driving physics, spring, headlamp, cat stealth, 2 keepsakes + 1 flashback, CI builds installed on real phones |
-| **M2: Alpha** | 6 weeks | All 7 areas greyboxed and playable start to finish, upgrades, save system, quality presets |
-| **M3: Beta** | 5 weeks | Final art and audio, flashbacks, the finale chase, performance pass on low-end devices, localisation of UI and notes |
-| **M4: Launch** | 2 weeks | Store assets, soft launch (1–2 countries), fixes, global launch |
-| **Post-launch** | ongoing | Paint jobs, a new chapter (the "new owner" post-credits hook), short marketing clips |
-
-About **4 months** to launch for a polished small game. The slice (M1) gives a playable build to show people early.
-
-### What carries over from the current repo
-- **Capacitor Android/iOS projects and the CI** (APK and iOS builds), already working
-- **Room data and solvability tests:** the grid layout system is reused for 3D room blockouts
-- **Mechanics:** glow becomes the spring and headlamp; moths become the cat; candles become winding stations; shards become keepsakes; flowers and gates become switches and drawers
-- **Procedural audio engine, save system, haptics, HUD and menus**
+| **M0: Pre-production** | done | Story chosen; this plan |
+| **M1: Vertical slice** | **in progress** | Chapter 1 "The Gutters" in 3D: boat and crane, currents, drops, integrity, shelters, gushes, vents, whirlpool, rain and thunder, mobile controls, CI builds for Android and iOS |
+| **M2: Alpha** | 6 weeks | Chapters 2–4 greyboxed with Frog, rats and Wick; the prologue intro; save system; quality presets |
+| **M3: Beta** | 6 weeks | Chapters 5–7 with Kite and the finale; art pass (commissioned drawing, lighthouse); music; story cards; performance pass on low-end phones |
+| **M4: Launch** | 2 weeks | Store assets, privacy policy, soft launch, global launch |
+| **Post-launch** | — | New boat papers, "Paper Sky" sequel tease |
 
 ---
 
-## 11. Decisions needed from you
-
-1. **Hero:** Tick the wind-up tin van *(recommended; it's the same toy-driving fantasy as the reference but clearly original)* or Lumi the firefly *(flying instead of driving)*?
-2. **Orientation:** landscape *(recommended for driving)* or portrait?
-3. **Business model:**
-   - **Premium-lite** *(recommended for a story game)*: free Prologue and Chapter 1, then a one-time unlock (~$3.99)
-   - **Free with ads** (like Payback 3): rewarded ads only (e.g. "watch an ad for a free winding")
-   - **Paid up front:** $2.99–4.99
-4. **Art budget:** prototype with procedural and CC0 art first *(recommended)*, or commission Tick and the cat now?
-5. **Languages at launch:** English only, or add a few (e.g. Urdu, Hindi, Spanish, Portuguese, Arabic)?
+## 11. Open decisions
+1. **Business model:** free first chapters plus a one-time unlock (recommended), paid up front, or free with rewarded ads?
+2. **Orientation:** landscape-first (more cinematic) or portrait-first (one hand)? The slice supports both.
+3. **Art:** commission the crayon drawing and "Mira's Tune" early? Both are cheap and give the game its identity.
+4. **Launch languages:** the story is wordless, so adding languages is cheap. Which markets matter most to you?
