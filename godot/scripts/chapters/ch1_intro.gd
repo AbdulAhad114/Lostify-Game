@@ -67,6 +67,7 @@ func play() -> void:
 	ch.ctl.state = "frozen"
 	_build_room()
 	indoors = true
+	ch.set_indoor(true)
 	ch._set_beds({"amb_rain_roof": 0.35, "amb_rain_open": 0.2})
 	ch.audio.play_music("music_mira", 0.75)
 	var sill := ROOM + Vector3(0, SILL_Y, 0)
@@ -115,17 +116,17 @@ func play() -> void:
 	if not await _wait(0.9): return
 	# ---- outside: down to the gutter
 	indoors = false
+	ch.set_indoor(false)
 	_room.visible = false
 	_build_mira()
 	ch._set_beds({"amb_rain_open": 1.0, "amb_gutter": 0.8})
-	var low := Vector3(0.13, 0.035, 0.3)
-	ch.cam.shot(low, Vector3(1.4, 0.3, 1.3), 0.0, 50.0)
+	ch.cam.shot(Vector3(-0.7, 0.1, 0.1), Vector3(1.3, 0.32, 1.25), 0.0, 42.0)
 	ch.hud.fade_to(0.0, 0.8)
 	_place_mira(Vector3(2.15, StreetKit.CURB_TOP, 1.05), 0.0)
 	if not await _wait(0.4): return
 	await _walk(Vector3(2.15, StreetKit.CURB_TOP, 1.05), Vector3(0.78, StreetKit.CURB_TOP, 1.15), 4)
 	if not _active or _skipped: return
-	ch.cam.shot(Vector3(0.05, 0.04, 0.62), Vector3(0.45, 0.12, 1.15), 1.5, 48.0)
+	ch.cam.shot(Vector3(-0.15, 0.06, 0.55), Vector3(0.45, 0.1, 1.2), 1.5, 46.0)
 	# crouch, and lower the boat into the water
 	var t2 := create_tween()
 	t2.tween_property(_coat, "position:y", 0.24, 0.7).set_trans(Tween.TRANS_SINE)
@@ -167,6 +168,7 @@ func _finish(cut := true) -> void:
 	var ch := chapter
 	_active = false
 	indoors = false
+	ch.set_indoor(false)
 	ch.hud.skip_btn.visible = false
 	if cut:
 		ch.hud.fade_to(1.0, 0.0)
@@ -299,10 +301,17 @@ func _build_room() -> void:
 	Buildings.row(vb, Vector3(o.x - 9.0, -3.0, o.z - 9.0), Vector3(1, 0, 0), Vector3(0, 0, -1), [
 		{"w": 4.6, "style": "brick"}, {"w": 4.8, "style": "plaster", "tint": Color(0.85, 0.88, 0.9)}, {"w": 5.0, "style": "brick2"}, {"w": 4.4, "style": "plaster"}], vrng, _room)
 	vb.flush(_room)
+	# grey daylight through the glass
+	var day := OmniLight3D.new()
+	day.light_color = Color(0.72, 0.8, 0.95)
+	day.light_energy = 1.6
+	day.omni_range = 3.0
+	day.position = o + Vector3(0.1, SILL_Y + 0.7, wz - 0.35)
+	_room.add_child(day)
 	# a warm desk lamp at the end of the sill
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.72, 0.45)
-	lamp.light_energy = 1.3
+	lamp.light_energy = 0.9
 	lamp.omni_range = 2.5
 	lamp.shadow_enabled = true
 	lamp.position = o + Vector3(-0.42, SILL_Y + 0.32, -0.08)
@@ -386,6 +395,9 @@ func _build_mira() -> void:
 	var coat := StandardMaterial3D.new()
 	coat.albedo_color = Color(0.78, 0.6, 0.12)
 	coat.roughness = 0.45
+	coat.normal_enabled = true
+	coat.normal_texture = Mats.noise_tex(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.02, 256, true, 31, 3.0)
+	coat.uv1_scale = Vector3(3, 2, 1)
 	coat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for side: float in [-1.0, 1.0]:
 		var boot := Node3D.new()

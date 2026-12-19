@@ -104,12 +104,6 @@ static func build(b: WorldBuilder, parent: Node3D, r: WaterCourse.Reach, rng: Ra
 		fk.cylinder(c3 - Vector3(0, 0.06, 0), c3 + Vector3(0, 0.06, 0), 0.055, 10, col)
 		z += 0.75
 		i += 1
-	# oilskin on its hook: Papa's coat, still here
-	var ok := b.k("rubber")
-	var hook := Vector3(xr - 0.06, 1.75, z0 + 1.95)
-	ok.face([hook + Vector3(-0.02, 0, -0.08), hook + Vector3(-0.02, 0, 0.08), hook + Vector3(-0.1, -0.95, 0.3), hook + Vector3(-0.1, -0.95, -0.3)], Vector3.LEFT, Color(0.95, 0.68, 0.1))
-	ok.face([hook + Vector3(-0.03, -0.05, -0.08), hook + Vector3(-0.12, -0.2, -0.24), hook + Vector3(-0.13, -0.7, -0.3), hook + Vector3(-0.08, -0.6, -0.12)], Vector3(-1, 0, -0.5), Color(0.9, 0.62, 0.08))
-	ok.face([hook + Vector3(-0.03, -0.05, 0.08), hook + Vector3(-0.12, -0.2, 0.24), hook + Vector3(-0.13, -0.7, 0.3), hook + Vector3(-0.08, -0.6, 0.12)], Vector3(-1, 0, 0.5), Color(0.9, 0.62, 0.08))
 	b.xf = Transform3D.IDENTITY
 	var world := Transform3D(Basis(sd, Vector3.UP, fw), o)
 	# the Kestrel's lifebuoy on the back wall
@@ -124,6 +118,32 @@ static func build(b: WorldBuilder, parent: Node3D, r: WaterCourse.Reach, rng: Ra
 	buoy.transform = world * Transform3D(Basis(Vector3.FORWARD, PI * 0.5) * Basis(Vector3.UP, 0.4), Vector3(xr - 0.07, 1.15, z0 + 2.75))
 	buoy.name = "KestrelBuoy"
 	parent.add_child(buoy)
+	# Papa's oilskin on its hook, by the door
+	var coat := MeshInstance3D.new()
+	var cm2 := CylinderMesh.new()
+	cm2.top_radius = 0.11
+	cm2.bottom_radius = 0.21
+	cm2.height = 0.92
+	cm2.radial_segments = 20
+	coat.mesh = cm2
+	var om := StandardMaterial3D.new()
+	om.albedo_color = Color(0.8, 0.58, 0.1)
+	om.roughness = 0.38
+	om.normal_enabled = true
+	om.normal_texture = Mats.noise_tex(FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.025, 256, true, 41, 4.0)
+	om.uv1_scale = Vector3(2, 3, 1)
+	coat.material_override = om
+	coat.transform = world * Transform3D(Basis.IDENTITY.scaled(Vector3(0.42, 1.0, 1.0)) * Basis(Vector3.FORWARD, 0.04), Vector3(xr - 0.1, 1.28, z0 + 1.95))
+	coat.name = "Oilskin"
+	parent.add_child(coat)
+	var hood := MeshInstance3D.new()
+	var hs := SphereMesh.new()
+	hs.radius = 0.1
+	hs.height = 0.16
+	hood.mesh = hs
+	hood.material_override = om
+	hood.transform = world * Transform3D(Basis.IDENTITY.scaled(Vector3(0.6, 1.0, 1.0)), Vector3(xr - 0.08, 1.78, z0 + 1.95))
+	parent.add_child(hood)
 	# harbour master's notice, pinned to the first post at boat height
 	var notice := MeshInstance3D.new()
 	var q := QuadMesh.new()

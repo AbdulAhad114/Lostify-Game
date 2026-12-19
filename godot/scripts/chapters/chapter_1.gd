@@ -314,6 +314,10 @@ func _build_harbour(b: WorldBuilder, world: Node3D) -> void:
 	b.k("cobble").face([Vector3(-12, top, -48.0), Vector3(14, top, -48.0), Vector3(14, top, -56.3), Vector3(-12, top, -56.3)], Vector3.UP)
 	b.k("coping").box(Vector3(-12, top - 0.2, -48.25), Vector3(14, top + 0.08, -47.95), Color(0.85, 0.85, 0.83))
 	b.k("coping").box(Vector3(-12, top - 0.2, -56.3), Vector3(14, top + 0.06, -56.0), Color(0.85, 0.85, 0.83))
+	# the quay turns along the harbour edge at both canal mouths
+	b.k("quay").face([Vector3(14, -2.6, -56.3), Vector3(14, -2.6, -45.0), Vector3(14, top, -45.0), Vector3(14, top, -56.3)], Vector3.RIGHT)
+	b.k("quay").face([Vector3(30, -2.6, -59.3), Vector3(30, -2.6, -66.0), Vector3(30, top, -66.0), Vector3(30, top, -59.3)], Vector3.RIGHT)
+	b.k("cobble").face([Vector3(14, top, -45.0), Vector3(14, top, -48.0), Vector3(-12, top, -48.0), Vector3(-12, top, -45.0)], Vector3.UP)
 	# quay railing
 	var x := -12.0
 	while x <= 14.0:
@@ -359,7 +363,7 @@ func _build_water(world: Node3D) -> void:
 			"street":
 				ChannelKit.water(world, r, -0.19, 0.124, m, -(STREET_Z0 - 2.0), r.length)
 			"canal":
-				ChannelKit.water(world, r, -1.52, 1.52, m, -8.0, 16.0)
+				ChannelKit.water(world, r, -1.52, 1.52, m, -8.0, 34.0)
 			"pipe":
 				ChannelKit.water(world, r, -0.165, 0.165, m, -0.02, r.length)
 			_:
@@ -589,6 +593,8 @@ func enter_menu() -> void:
 	hud.title("PAPER SEA", "", 1e9)
 	hud.fade_to(0.0, 1.2)
 	intro.clear()
+	set_indoor(false)
+	env.fog_density = _base_fog
 	boat.visible = true
 	ctl.place(START + Vector3(0, 0, -3.0), PI, 0.08)
 	ctl.state = "frozen"
@@ -609,6 +615,8 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	state = "play"
 	if reset_run:
 		play_time = 0.0
+		env.fog_density = _base_fog
+		Engine.time_scale = 1.0
 		_beats_done.clear()
 		for c: Dictionary in crayons:
 			c.got = false
@@ -791,12 +799,44 @@ func _check_world_events(dt: float) -> void:
 	_beat("grate", w.idx == 0 and ctl.pos.z < -17.0, "Papa says drains are hungry in a storm. Stay by the kerb.")
 	_beat("slot", w.idx == 0 and ctl.pos.z < -25.0, "Under the pavement… the lane is on the other side.")
 	_beat("lane", w.idx == 2 and w.s > 1.0, "Harbour Steps. Papa's shed is at the bottom.")
-	_beat("shed", w.idx == 5 and w.s > 1.2, "His shed. KESTREL — that's his boat's name, in his careful letters.")
+	if w.idx == 5 and w.s > 1.0 and not _beats_done.has("shed"):
+		_glance("KestrelBuoy", Vector3(-0.05, 0.16, 0.45), 4.0)
+	_beat("shed", w.idx == 5 and w.s > 1.0, "His shed. That's the Kestrel's lifebuoy — Papa's boat — in his careful letters.")
 	_beat("shed2", w.idx == 5 and w.s > 3.6, "Rest here and dry off. The big pipe is next.")
 	_beat("pipe", w.idx == 8 and w.s > 0.8, "")
 	if w.idx == 5 and not _beats_done.has("dry_tip") and not benchmark:
 		_beats_done["dry_tip"] = true
 		hud.flash("Shelter — the paper dries out under cover", 3.0)
+
+
+## A short look at something the player shouldn't miss, then back to steering.
+func _glance(node_name: String, offset: Vector3, secs: float) -> void:
+	if benchmark:
+		return
+	var n := find_child(node_name, true, false) as Node3D
+	if n == null:
+		return
+	cam.shot(ctl.pos + offset, n.global_position, 1.2, 46.0)
+	await get_tree().create_timer(secs).timeout
+	if state == "play":
+		cam.release(1.2)
+
+
+func set_indoor(on: bool) -> void:
+	sun.visible = not on
+	if on:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.55, 0.6, 0.7)
+		env.ambient_light_energy = 0.28
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+		env.fog_density = 0.03
+		env.tonemap_exposure = 1.0
+	else:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_energy = 1.0
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		env.fog_density = _base_fog
+		env.tonemap_exposure = 1.05
 
 
 func _beat(id: String, cond: bool, line: String) -> void:
@@ -895,7 +935,7 @@ func _begin_outro() -> void:
 	cam.shot(Vector3(ctl.pos.x - 1.2, -1.75, -57.5), ctl.pos + Vector3(1.0, 0.0, 0.0), 2.0, 50.0)
 	await get_tree().create_timer(3.0).timeout
 	hud.say("The harbour. Somewhere past the breakwater is the Kestrel.", 4.5)
-	cam.shot(Vector3(24.0, 2.2, -54.5), Vector3(95.0, 6.0, -125.0), 6.0, 40.0)
+	cam.shot(Vector3(36.0, 2.4, -55.5), Vector3(95.0, 6.0, -125.0), 6.0, 40.0)
 	await get_tree().create_timer(5.0).timeout
 	hud.say("But the lighthouse is dark. How will Papa find his way home?", 5.0)
 	await get_tree().create_timer(5.5).timeout

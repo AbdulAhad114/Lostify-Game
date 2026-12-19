@@ -143,7 +143,7 @@ static func _grate(b: WorldBuilder, g: Rect2) -> void:
 	pit.face([Vector3(x1, y0, za), Vector3(x1, y0, zb), Vector3(x1, pan_y(x1), zb), Vector3(x1, pan_y(x1), za)], Vector3.LEFT)
 	b.k("void").face([Vector3(x0, -0.25, za), Vector3(x1, -0.25, za), Vector3(x1, -0.25, zb), Vector3(x0, -0.25, zb)], Vector3.UP, Color(0.03, 0.03, 0.03))
 	var k := b.k("iron")
-	var top := -0.024   # proud of the run-off: the bars break the surface
+	var top := -0.021   # proud of the run-off: the bars break the surface
 	var t := 0.04
 	k.box(Vector3(x0, top - t, za), Vector3(x0 + 0.02, top, zb))
 	k.box(Vector3(x1 - 0.02, top - t, za), Vector3(x1, top, zb))
