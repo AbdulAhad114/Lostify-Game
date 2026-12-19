@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7k5cg0isr840"
-path="res://.godot/imported/can_label.png-16b8ae1d5f16336bc332cfb398d3ba37.ctex"
+path.s3tc="res://.godot/imported/can_label.png-16b8ae1d5f16336bc332cfb398d3ba37.s3tc.ctex"
+path.etc2="res://.godot/imported/can_label.png-16b8ae1d5f16336bc332cfb398d3ba37.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/can_label.png"
-dest_files=["res://.godot/imported/can_label.png-16b8ae1d5f16336bc332cfb398d3ba37.ctex"]
+dest_files=["res://.godot/imported/can_label.png-16b8ae1d5f16336bc332cfb398d3ba37.s3tc.ctex", "res://.godot/imported/can_label.png-16b8ae1d5f16336bc332cfb398d3ba37.etc2.ctex"]
 
 [params]
 

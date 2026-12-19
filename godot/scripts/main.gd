@@ -18,6 +18,8 @@ func _ready() -> void:
 			shots = a.substr(8)
 		elif a == "--autotest":
 			auto = true
+		elif a.begins_with("--view="):
+			_view(a.substr(7))
 		elif a.begins_with("--spot="):
 			_spot(a.substr(7))
 			return
@@ -117,6 +119,14 @@ func _shots(dir: String) -> void:
 	await _snap(dir, "14_grate")
 	await _at(0, 27.2, 0.0)
 	await _snap(dir, "15_slot")
+	# the street from a grown-up's height: the viaduct arches and the shops
+	chapter.cam.shot(Vector3(1.5, 1.6, 4.5), Vector3(-7.0, 2.6, -10.0), 0.0, 62.0)
+	await _wait(1.0)
+	await _snap(dir, "15b_street_viaduct")
+	chapter.cam.shot(Vector3(-5.5, 1.5, -3.0), Vector3(2.6, 2.2, -14.0), 0.0, 62.0)
+	await _wait(1.0)
+	await _snap(dir, "15c_street_shops")
+	chapter.cam.release(0.0)
 	await _at(2, 1.2, 0.0)
 	await _snap(dir, "16_lane")
 	await _at(3, 2.0, 0.0)
@@ -152,6 +162,23 @@ func _camprobe() -> void:
 			var c := chapter.cam.global_position
 			var b := chapter.ctl.pos
 			print("reach %d  boat (%.2f %.3f %.2f)  cam (%.2f %.3f %.2f)  dist %.2f  hint %d" % [spec[0], b.x, b.y, b.z, c.x, c.y, c.z, c.distance_to(b), chapter.ctl.hint])
+	get_tree().quit()
+
+
+## --view=DIR:fx,fy,fz,tx,ty,tz[;...]  free camera views of the world
+func _view(spec: String) -> void:
+	var dir := spec.split(":")[0]
+	DirAccess.make_dir_recursive_absolute(dir)
+	chapter.audio.set_enabled(false)
+	await _wait(0.5)
+	await _at(0, 1.0, 0.0)
+	var i := 0
+	for v in spec.split(":")[1].split(";"):
+		var f := v.split_floats(",")
+		chapter.cam.shot(Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5]), 0.0, 62.0)
+		await _wait(1.0)
+		await _snap(dir, "view_%d" % i)
+		i += 1
 	get_tree().quit()
 
 

@@ -70,9 +70,13 @@ static func channel(b: WorldBuilder, r: WaterCourse.Reach, cfg: Dictionary) -> v
 	if bed:
 		strip(b.k(cfg.get("bed_mat", "pan")), r, s0, s1, Vector2(-hw0, -depth), Vector2(hw0, -depth), Vector2.UP, Color(0.9, 0.86, 0.78), Vector2(-hw1, -depth), Vector2(hw1, -depth))
 	# inner walls, with a coping block on top
+	# "batter": the walls lean back this far at the top, a trapezoid channel
+	var bat: float = cfg.get("batter", 0.0)
 	if bed:
-		strip(ck, r, s0, s1, Vector2(-hw0, -depth), Vector2(-hw0, lip), Vector2.RIGHT, Color.WHITE, Vector2(-hw1, -depth), Vector2(-hw1, lip))
-		strip(ck, r, s0, s1, Vector2(hw0, -depth), Vector2(hw0, lip), Vector2.LEFT, Color.WHITE, Vector2(hw1, -depth), Vector2(hw1, lip))
+		strip(ck, r, s0, s1, Vector2(-hw0, -depth), Vector2(-hw0 - bat, lip), Vector2(1, bat / (lip + depth)), Color.WHITE, Vector2(-hw1, -depth), Vector2(-hw1 - bat, lip))
+		strip(ck, r, s0, s1, Vector2(hw0, -depth), Vector2(hw0 + bat, lip), Vector2(-1, bat / (lip + depth)), Color.WHITE, Vector2(hw1, -depth), Vector2(hw1 + bat, lip))
+	hw0 += bat
+	hw1 += bat
 	var cope := 0.06
 	if cfg.get("coping", true):
 		var cpk := b.k(cfg.get("coping_mat", "coping"))
@@ -124,12 +128,26 @@ static func lid(b: WorldBuilder, r: WaterCourse.Reach, s0: float, s1: float, und
 
 ## Round culvert pipe along the reach, axis at absolute height `cy`.
 ## Only the inside is built (the outside is buried).
-static func pipe(b: WorldBuilder, r: WaterCourse.Reach, cy: float, radius: float, key: String, segs := 20, s0 := 0.0, s1 := -1.0) -> void:
+## `hole` (s from, s to) leaves the two crown segments open there, for a
+## shaft or gully connection coming down from above.
+static func pipe(b: WorldBuilder, r: WaterCourse.Reach, cy: float, radius: float, key: String, segs := 20, s0 := 0.0, s1 := -1.0, hole := Vector2.ZERO) -> void:
 	if s1 < 0.0:
 		s1 = r.length
+	if hole.y > hole.x:
+		var top := [segs / 4 - 1, segs / 4]
+		_pipe_part(b, r, cy, radius, key, segs, s0, hole.x, [])
+		_pipe_part(b, r, cy, radius, key, segs, hole.x, hole.y, top)
+		_pipe_part(b, r, cy, radius, key, segs, hole.y, s1, [])
+		return
+	_pipe_part(b, r, cy, radius, key, segs, s0, s1, [])
+
+
+static func _pipe_part(b: WorldBuilder, r: WaterCourse.Reach, cy: float, radius: float, key: String, segs: int, s0: float, s1: float, skip: Array) -> void:
 	var k := b.k(key)
 	var sd := side(r)
 	for i in segs:
+		if i in skip:
+			continue
 		var a0 := TAU * i / segs
 		var a1 := TAU * (i + 1) / segs
 		var o0 := sd * cos(a0) + Vector3.UP * sin(a0)
@@ -168,3 +186,92 @@ static func pipe_collar(k: MeshKit, centre: Vector3, normal: Vector3, radius: fl
 			k.face([s0, s1, centre + u * corner.x + Vector3.UP * corner.y], normal, col)
 		# pipe wall thickness ring
 		k.face([c0, c1, c1 - normal * 0.06, c0 - normal * 0.06], -(c0 + c1 - centre * 2.0).normalized(), col.darkened(0.2))
+
+
+## Cast joint rings inside a culvert every `spacing` metres: a raised band
+## that catches the light, with a rust-brown weep stain under each joint.
+static func pipe_ribs(b: WorldBuilder, r: WaterCourse.Reach, cy: float, radius: float, key: String, spacing := 1.1, segs := 20) -> void:
+	var k := b.k(key)
+	var sd := side(r)
+	var f := fwd(r)
+	var w := 0.035
+	var t := 0.014
+	var s := spacing
+	while s < r.length - 0.3:
+		var c := r.point(s, 0, 0)
+		c.y = cy
+		var wl := r.water_y(s)
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			if sin(a0) * radius + cy < wl - 0.01 and sin(a1) * radius + cy < wl - 0.01:
+				continue
+			var o0 := sd * cos(a0) + Vector3.UP * sin(a0)
+			var o1 := sd * cos(a1) + Vector3.UP * sin(a1)
+			var ri := radius - t
+			var col := Color(0.86, 0.85, 0.82)
+			k.face([c - f * w + o0 * ri, c - f * w + o1 * ri, c + f * w + o1 * ri, c + f * w + o0 * ri], -(o0 + o1).normalized(), col)
+			k.face([c - f * w + o0 * radius, c - f * w + o1 * radius, c - f * w + o1 * ri, c - f * w + o0 * ri], -f, col.darkened(0.15))
+			k.face([c + f * w + o0 * radius, c + f * w + o1 * radius, c + f * w + o1 * ri, c + f * w + o0 * ri], f, col.darkened(0.1))
+			# rust weep running down the wall from the joint, on the lower sides
+			var mid := (a0 + a1) * 0.5
+			if absf(cos(mid)) > 0.75 and sin(mid) < 0.3:
+				var rr := radius * cos(PI / segs) - 0.003
+				k.face([c + f * (w + 0.002) + o0 * rr, c + f * (w + 0.002) + o1 * rr, c + f * (w + 0.09) + o1 * rr, c + f * (w + 0.09) + o0 * rr], -(o0 + o1).normalized(), Color(0.5, 0.33, 0.2))
+		s += spacing
+
+
+## Slime and algae at the waterline on a channel wall: a band from y0 to y1
+## (relative to the water) on the wall at offset d, facing `face` (+1 toward
+## +d, -1 toward -d). Texture v = 1 sits on the waterline.
+static func algae_band(b: WorldBuilder, r: WaterCourse.Reach, s0: float, s1: float, d: float, face: float, y0 := -0.02, y1 := 0.06, key := "algae", u_len := 0.45) -> void:
+	var k := b.k(key)
+	var u1 := (s1 - s0) / u_len
+	var off := d + face * 0.003
+	k.face([wp(r, s0, off, y0), wp(r, s1, off, y0), wp(r, s1, off, y1), wp(r, s0, off, y1)], side(r) * face, Color.WHITE,
+		[Vector2(0, 1), Vector2(u1, 1), Vector2(u1, 0), Vector2(0, 0)])
+
+
+## The same band inside a round culvert, on both sides at the waterline.
+static func pipe_algae(b: WorldBuilder, r: WaterCourse.Reach, cy: float, radius: float, s0: float, s1: float, height := 0.07, key := "algae", segs := 20) -> void:
+	var k := b.k(key)
+	var ri := radius * cos(PI / segs) - 0.006
+	var sd := side(r)
+	for sgn: float in [-1.0, 1.0]:
+		var pts: Array = []
+		var uvs: Array = []
+		var steps := 3
+		for j in steps + 1:
+			var yy := r.water_y(s0) - 0.012 + height * j / steps - cy
+			var xx := sqrt(maxf(ri * ri - yy * yy, 0.0)) * sgn
+			pts.append(Vector2(xx, yy))
+			uvs.append(1.0 - float(j) / steps)
+		var u1 := (s1 - s0) / 0.45
+		for j in steps:
+			var a: Vector2 = pts[j]
+			var c: Vector2 = pts[j + 1]
+			var p0 := r.point(s0, 0, 0)
+			var p1 := r.point(s1, 0, 0)
+			p0.y = cy
+			p1.y = cy
+			var n := -(sd * (a.x + c.x) + Vector3.UP * (a.y + c.y)).normalized()
+			k.face([p0 + sd * a.x + Vector3.UP * a.y, p1 + sd * a.x + Vector3.UP * a.y, p1 + sd * c.x + Vector3.UP * c.y, p0 + sd * c.x + Vector3.UP * c.y], n, Color.WHITE,
+				[Vector2(0, uvs[j]), Vector2(u1, uvs[j]), Vector2(u1, uvs[j + 1]), Vector2(0, uvs[j + 1])])
+
+
+
+## Algae on both inner walls of a channel built by channel(), following its
+## taper and batter: from just under the water up to `h` (capped at the lip).
+static func algae_walls(b: WorldBuilder, r: WaterCourse.Reach, s0: float, s1: float, lip: float, h := 0.05, bat := 0.0, depth := 0.035, key := "algae") -> void:
+	var k := b.k(key)
+	var y0 := -0.015
+	var y1 := minf(h, lip)
+	var u1 := (s1 - s0) / 0.45
+	for sg: float in [-1.0, 1.0]:
+		var q: Array = []
+		for sv: float in [s0, s1]:
+			for yy: float in [y0, y1]:
+				var dd := r.hw(sv) + 0.005 + bat * (yy + depth) / (lip + depth) - 0.003
+				q.append(wp(r, sv, sg * dd, yy))
+		k.face([q[0], q[2], q[3], q[1]], -side(r) * sg, Color.WHITE,
+			[Vector2(0, 1), Vector2(u1, 1), Vector2(u1, 0), Vector2(0, 0)])

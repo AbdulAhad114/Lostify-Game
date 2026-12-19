@@ -328,3 +328,124 @@ static func mi(mesh: Mesh, pos: Vector3, rot := Vector3.ZERO, scale := Vector3.O
 	if mat:
 		m.material_override = mat
 	return m
+
+
+## A tuft of real grass blades, 1 unit tall: tapered, curved, leaning out.
+## Scale the instance to the height you want (5 cm to 40 cm).
+static func grass_tuft_mesh(seed_value: int, blades := 16, fern := false) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base_col := Color(0.16, 0.22, 0.07)
+	for i in blades:
+		var yaw := rng.randf() * TAU
+		var out := Vector3(cos(yaw), 0, sin(yaw))
+		var side := Vector3(-out.z, 0, out.x)
+		var h := rng.randf_range(0.55, 1.0)
+		var lean := rng.randf_range(0.15, 0.55)
+		var w := rng.randf_range(0.03, 0.05)
+		var root := out * rng.randf_range(0.0, 0.08)
+		var tip_col := Color(0.45, 0.55, 0.18).lerp(Color(0.62, 0.6, 0.28), rng.randf() * 0.6)
+		if rng.randf() < 0.15:
+			tip_col = Color(0.55, 0.48, 0.25)   # a dead blade or two
+		var segs := 4
+		var prev_l := Vector3.ZERO
+		var prev_r := Vector3.ZERO
+		for k in segs + 1:
+			var t := float(k) / segs
+			var centre := root + out * lean * t * t + Vector3.UP * h * (t - 0.25 * lean * t * t)
+			var half := w * (1.0 - t) * 0.5 + 0.0005
+			var l := centre - side * half
+			var r := centre + side * half
+			if k > 0:
+				var col0 := base_col.lerp(tip_col, float(k - 1) / segs)
+				var col1 := base_col.lerp(tip_col, t)
+				var n := (r - l).cross(centre - (prev_l + prev_r) * 0.5).normalized()
+				for v: Array in [[prev_l, col0, float(k - 1) / segs], [prev_r, col0, float(k - 1) / segs], [r, col1, t],
+						[prev_l, col0, float(k - 1) / segs], [r, col1, t], [l, col1, t]]:
+					st.set_normal(n)
+					st.set_color(v[1])
+					st.set_uv(Vector2(0, v[2]))
+					st.add_vertex(v[0])
+			prev_l = l
+			prev_r = r
+		if fern and i % 3 == 0:
+			# fern frond: little leaflets along an arching stem
+			for j in range(1, 8):
+				var t := j / 8.0
+				var c := root + out * lean * t * t + Vector3.UP * h * (t - 0.25 * lean * t * t)
+				for sg: float in [-1.0, 1.0]:
+					var a := c + side * sg * 0.09 * (1.0 - t) + Vector3.DOWN * 0.03
+					var bpt := c + out * 0.03
+					var n2 := (a - c).cross(bpt - c).normalized()
+					for p: Vector3 in [c, a, bpt]:
+						st.set_normal(n2)
+						st.set_color(tip_col.darkened(0.15))
+						st.set_uv(Vector2(0, t))
+						st.add_vertex(p)
+	return st.commit()
+
+
+static func grass_material() -> ShaderMaterial:
+	return _cached("grass_mat", func():
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/grass.gdshader")
+		return m)
+
+
+## A smooth, water-worn pebble (indexed sphere, so normals stay soft).
+static func pebble_mesh(seed_value: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var sphere := SphereMesh.new()
+	sphere.radial_segments = 12
+	sphere.rings = 7
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	var arrays := sphere.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var squash := Vector3(rng.randf_range(0.9, 1.3), rng.randf_range(0.45, 0.7), rng.randf_range(0.7, 1.0))
+	var lump := Vector3(rng.randf_range(-1, 1), 0.3, rng.randf_range(-1, 1)).normalized()
+	for i in verts.size():
+		var v := verts[i]
+		verts[i] = v * squash * (1.0 + 0.12 * v.normalized().dot(lump))
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = null
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var st := SurfaceTool.new()
+	st.create_from(m, 0)
+	st.generate_normals()
+	return st.commit()
+
+
+## Scattered pebbles: `points` world positions, `sizes` radii in metres.
+static func pebble_multimesh(points: Array, sizes: Array, seed_value: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _cached("pebble%d" % (seed_value % 4), func(): return pebble_mesh(300 + seed_value % 4))
+	mm.instance_count = points.size()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for i in points.size():
+		var s: float = sizes[i]
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)).scaled(Vector3(s, s, s))
+		mm.set_instance_transform(i, Transform3D(basis, points[i]))
+		# river stone colours: grey, buff, a rusty one now and then
+		var c := Color(0.55, 0.54, 0.52).lerp(Color(0.7, 0.62, 0.5), rng.randf())
+		if rng.randf() < 0.12:
+			c = Color(0.55, 0.38, 0.28)
+		mm.set_instance_color(i, c * rng.randf_range(0.45, 0.75))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.42
+	mat.albedo_texture = load("res://assets/gen/pebble.png")
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(1.5, 1.5, 1.5)
+	mi.material_override = mat
+	return mi

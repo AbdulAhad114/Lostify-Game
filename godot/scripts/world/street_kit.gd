@@ -29,6 +29,8 @@ static func define_materials(b: WorldBuilder) -> void:
 	b.define("iron", Mats.pbr("metal", 0.5, {"wetness": 0.8, "metal_scale": 1.0}))
 	b.define("void", Mats.std(Color(0.02, 0.02, 0.02), 1.0, 0.0, true), false)
 	b.define("outlet", Mats.std(Color(0.55, 0.55, 0.52), 0.4, 0.0, true))
+	b.define("lines", Mats.std(Color.WHITE, 0.55, 0.0, true), false)
+	b.define("tower", Mats.pbr("concrete", 3.0, {"wetness": 0.4, "streaks": 1.0, "tint": Color(0.78, 0.78, 0.8)}), false)
 
 
 ## cfg: z0, z1 (gutter end), end_z (facade of the end row), road_x,
@@ -195,3 +197,141 @@ static func downpipe(b: WorldBuilder, wall_x: float, oz: float) -> void:
 		k.box(Vector3(wall_x - 0.12, y, oz - 0.012), Vector3(wall_x, y + 0.025, oz + 0.012))
 	# shoe, and the channel under the slabs to the kerb
 	k.cylinder(Vector3(wall_x - 0.07, CURB_TOP + 0.12, oz), Vector3(wall_x - 0.2, CURB_TOP + 0.005, oz), 0.045, 12)
+
+
+# ------------------------------------------------------------- dressing
+
+## Telegraph poles and the wires sagging across the street, road markings,
+## cones round the gully, bikes, a guard rail and the town's tower blocks.
+static func dress(b: WorldBuilder, parent: Node3D, rng: RandomNumberGenerator, cfg: Dictionary) -> void:
+	b.xf = Transform3D.IDENTITY
+	var road_x: float = cfg.road_x
+	var z0: float = cfg.z0
+	var z1: float = cfg.z1
+	# double yellow lines just off the gutter, and the centre line
+	var yk := b.k("lines")
+	for lx: float in [-0.08, -0.19]:
+		yk.face([Vector3(lx - 0.05, road_y(lx) + 0.003, z1), Vector3(lx + 0.0, road_y(lx) + 0.003, z1), Vector3(lx, road_y(lx) + 0.003, z0), Vector3(lx - 0.05, road_y(lx) + 0.003, z0)], Vector3.UP, Color(0.95, 0.75, 0.1))
+	var cx := road_x * 0.5
+	var z := z0 - 1.0
+	while z > z1 + 1.0:
+		yk.face([Vector3(cx - 0.05, road_y(cx) + 0.002, z - 3.0), Vector3(cx + 0.05, road_y(cx) + 0.002, z - 3.0), Vector3(cx + 0.05, road_y(cx) + 0.002, z), Vector3(cx - 0.05, road_y(cx) + 0.002, z)], Vector3.UP, Color(0.92, 0.92, 0.88))
+		z -= 6.0
+	# SLOW in the near lane, for traffic coming up the street (+z, driving
+	# on the left): letters run from +x to -x, their tops toward +z
+	var sk := MeshKit.new()
+	var sx := cx * 0.5
+	var sy := road_y(sx) + 0.004
+	sk.face([Vector3(sx + 0.75, sy, -7.6), Vector3(sx - 0.75, sy, -7.6), Vector3(sx - 0.75, sy, -10.0), Vector3(sx + 0.75, sy, -10.0)], Vector3.UP, Color.WHITE,
+		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	var slow := MeshInstance3D.new()
+	slow.mesh = sk.build()
+	slow.material_override = Mats.textured("res://assets/gen/road_slow.png", 0.6, true)
+	slow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(slow)
+	# telegraph poles, alternating sides, with sagging wires
+	var poles: Array[Vector3] = []
+	var wall_x: float = cfg.wall_x
+	for spec: Array in [[wall_x - 0.4, 3.0], [road_x - 1.0, -4.5], [wall_x - 0.4, -13.0], [road_x - 1.0, -20.5], [wall_x - 0.4, -26.0]]:
+		var base := Vector3(spec[0], CURB_TOP, spec[1])
+		var top := base + Vector3(rng.randf_range(-0.05, 0.05), 8.2, 0)
+		b.k("wood").cylinder(base, top, 0.12, 9, Color(0.55, 0.5, 0.45))
+		b.k("wood").box(top + Vector3(-0.8, -0.5, -0.06), top + Vector3(0.8, -0.38, 0.06), Color(0.55, 0.5, 0.45))
+		for ix: float in [-0.65, -0.25, 0.25, 0.65]:
+			b.k("float").cylinder(top + Vector3(ix, -0.38, 0), top + Vector3(ix, -0.24, 0), 0.03, 6, Color(0.9, 0.9, 0.88))
+		poles.append(top + Vector3(0, -0.24, 0))
+	for i in poles.size() - 1:
+		for ix: float in [-0.65, 0.25, 0.65]:
+			_wire(b, poles[i] + Vector3(ix, 0, 0), poles[i + 1] + Vector3(-ix, 0, 0), 0.45 + rng.randf() * 0.2)
+	# service drops to the houses
+	for i in [0, 2, 4]:
+		_wire(b, poles[i], Vector3(wall_x - 0.05, 4.8, poles[i].z - 2.0), 0.25)
+	# cones round the gully, and one by the slot
+	var g: Rect2 = cfg.grate
+	for c: Vector3 in [Vector3(-0.22, 0, g.end.y + 0.5), Vector3(-0.3, 0, g.position.y - 0.5), Vector3(-0.45, 0, cfg.z1 + 1.2)]:
+		cone(b, Vector3(c.x, road_y(c.x), c.z))
+	# bikes leaning on the guard rail and against the viaduct
+	for spec: Array in [[Vector3(1.0, CURB_TOP, -23.7), 0.08, Color(0.12, 0.3, 0.55)], [Vector3(1.0, CURB_TOP, -24.8), -0.05, Color(0.55, 0.12, 0.1)],
+			[Vector3(road_x - 1.75, CURB_TOP, -11.0), 0.1, Color(0.2, 0.2, 0.2)], [Vector3(road_x - 1.75, CURB_TOP, -12.1), -0.12, Color(0.85, 0.85, 0.8)]]:
+		bicycle(b, spec[0], spec[1], spec[2])
+	# pedestrian guard rail along the kerb near the end of the street
+	var gk := b.k("metal_paint")
+	z = -22.4
+	while z > z1 + 0.2:
+		gk.cylinder(Vector3(0.66, CURB_TOP, z), Vector3(0.66, 1.1, z), 0.022, 6)
+		z -= 1.0
+	gk.cylinder(Vector3(0.66, 1.08, -22.4), Vector3(0.66, 1.08, z1 + 0.2), 0.025, 6)
+	gk.cylinder(Vector3(0.66, 0.4, -22.4), Vector3(0.66, 0.4, z1 + 0.2), 0.018, 6)
+	# tower blocks over the rooftops, grey in the rain
+	b.xf = Transform3D.IDENTITY
+	for tw: Array in [[Vector3(-46, 0, -95), Vector3(16, 46, 16)], [Vector3(-22, 0, -125), Vector3(20, 62, 18)], [Vector3(-70, 0, -70), Vector3(14, 34, 14)]]:
+		var p: Vector3 = tw[0]
+		var s: Vector3 = tw[1]
+		b.k("tower").box(p - Vector3(s.x * 0.5, 0, s.z * 0.5), p + Vector3(s.x * 0.5, s.y, s.z * 0.5), Color(0.9, 0.9, 0.92))
+		b.k("tower").box(p + Vector3(-2, s.y, -2), p + Vector3(2, s.y + 3, 2), Color(0.8, 0.8, 0.82))
+		# ribbon windows, one band a floor, on all four sides
+		var fy := 3.0
+		while fy < s.y - 1.5:
+			for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+				var half := (s.x if side.z != 0.0 else s.z) * 0.5 - 0.8
+				var t := Vector3(side.z, 0, side.x)
+				var c := p + Vector3(side.x * (s.x * 0.5 + 0.02), fy, side.z * (s.z * 0.5 + 0.02))
+				var lit := rng.randf() < 0.12
+				b.k("tower").face([c - t * half, c + t * half, c + t * half + Vector3(0, 1.3, 0), c - t * half + Vector3(0, 1.3, 0)], side,
+					Color(0.55, 0.48, 0.3) if lit else Color(0.12, 0.13, 0.15))
+			fy += 2.8
+
+
+static func _wire(b: WorldBuilder, a: Vector3, c: Vector3, sag: float) -> void:
+	var n := 8
+	var prev := a
+	for i in range(1, n + 1):
+		var t := float(i) / n
+		var p := a.lerp(c, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t)
+		b.k("steel").cylinder(prev, p, 0.012, 3, Color.WHITE, false)
+		prev = p
+
+
+## Traffic cone, 50 cm, with its reflective band and square base.
+static func cone(b: WorldBuilder, base: Vector3) -> void:
+	var k := b.k("paint")
+	k.box(base + Vector3(-0.17, 0, -0.17), base + Vector3(0.17, 0.035, 0.17), Color(0.08, 0.08, 0.08))
+	_frustum(k, base + Vector3(0, 0.035, 0), 0.2, 0.13, 0.085, Color(0.95, 0.35, 0.05))
+	_frustum(k, base + Vector3(0, 0.235, 0), 0.1, 0.085, 0.06, Color(0.92, 0.92, 0.9))
+	_frustum(k, base + Vector3(0, 0.335, 0), 0.16, 0.06, 0.02, Color(0.95, 0.35, 0.05))
+
+
+static func _frustum(k: MeshKit, base: Vector3, h: float, r0: float, r1: float, col: Color) -> void:
+	var n := 14
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var d0 := Vector3(cos(a0), 0, sin(a0))
+		var d1 := Vector3(cos(a1), 0, sin(a1))
+		k.face([base + d0 * r0, base + d1 * r0, base + d1 * r1 + Vector3(0, h, 0), base + d0 * r1 + Vector3(0, h, 0)], (d0 + d1).normalized() + Vector3(0, (r0 - r1) / h, 0), col)
+
+
+## A plain town bike, leaning a little.
+static func bicycle(b: WorldBuilder, pos: Vector3, lean: float, col: Color) -> void:
+	b.xf = Transform3D(Basis(Vector3.FORWARD, lean), pos)
+	var k := b.k("paint")
+	var rw := 0.33
+	var back := Vector3(0, rw, 0.5)
+	var front := Vector3(0, rw, -0.52)
+	for c: Vector3 in [back, front]:
+		var n := 16
+		for i in n:
+			var a0 := TAU * i / n
+			var a1 := TAU * (i + 1) / n
+			k.cylinder(c + Vector3(0, cos(a0), sin(a0)) * rw, c + Vector3(0, cos(a1), sin(a1)) * rw, 0.018, 5, Color(0.05, 0.05, 0.05), false)
+		k.cylinder(c - Vector3(0.03, 0, 0), c + Vector3(0.03, 0, 0), 0.03, 6, Color(0.6, 0.6, 0.6))
+	var crank := Vector3(0, 0.3, 0.08)
+	var seat := Vector3(0, 0.85, 0.22)
+	var head := Vector3(0, 0.82, -0.38)
+	for seg: Array in [[back, crank], [back, seat], [crank, seat], [crank, head], [seat - Vector3(0, 0.05, 0.03), head], [head, front], [head, head + Vector3(0, 0.18, 0.04)]]:
+		k.cylinder(seg[0], seg[1], 0.016, 6, col)
+	k.cylinder(head + Vector3(-0.28, 0.18, 0.06), head + Vector3(0.28, 0.18, 0.06), 0.012, 6, Color(0.2, 0.2, 0.2))
+	k.box(seat + Vector3(-0.05, 0.0, -0.12), seat + Vector3(0.05, 0.05, 0.06), Color(0.08, 0.07, 0.06))
+	# a basket on the front, like half the bikes in town
+	k.box(front + Vector3(-0.17, 0.42, -0.12), front + Vector3(0.17, 0.62, 0.15), Color(0.3, 0.3, 0.3))
+	b.xf = Transform3D.IDENTITY

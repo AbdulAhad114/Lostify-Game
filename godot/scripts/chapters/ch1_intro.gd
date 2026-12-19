@@ -232,7 +232,7 @@ func _build_sheet() -> void:
 	_room.add_child(_sheet)
 	_paper_mat = StandardMaterial3D.new()
 	_paper_mat.albedo_texture = load("res://assets/gen/notebook_paper.png")
-	_paper_mat.albedo_color = Color(0.86, 0.85, 0.82)
+	_paper_mat.albedo_color = Color(1.0, 0.8, 0.22)
 	_paper_mat.roughness = 0.85
 	_paper_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var w2 := W * 0.5

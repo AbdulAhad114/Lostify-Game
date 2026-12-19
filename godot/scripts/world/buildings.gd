@@ -61,30 +61,41 @@ static func _house(b: WorldBuilder, z0: float, z1: float, h: Dictionary, rng: Ra
 	var gw := Rect2(z1 - 1.9 if door_left else z0 + 0.6, 0.85, 1.3, 1.35)
 	var u1 := Rect2(z0 + w * 0.25 - 0.55, 3.0, 1.1, 1.45)
 	var u2 := Rect2(z0 + w * 0.75 - 0.55, 3.0, 1.1, 1.45)
+	var shop: int = h.get("shop", -1)
+	var front := Rect2(z0 + 0.35, 0.0, w - 0.7, 2.55)
 	var holes := [door, gw, u1, u2]
+	if shop >= 0:
+		holes = [front, u1, u2]
 	b.k(style).wall_with_holes(z0, z1, 0.0, WALL_H, holes, REVEAL, tint)
 	# side walls so a jog between houses never shows a gap
 	b.k(style).face([Vector3(0, 0, z0), Vector3(0.6, 0, z0), Vector3(0.6, WALL_H, z0), Vector3(0, WALL_H, z0)], Vector3.FORWARD, tint)
 	b.k(style).face([Vector3(0, 0, z1), Vector3(0.6, 0, z1), Vector3(0.6, WALL_H, z1), Vector3(0, WALL_H, z1)], Vector3.BACK, tint)
+	if shop >= 0:
+		_shopfront(b, front, shop, h.get("shutter", false), parent)
+		door = Rect2(front.position.x, 0, 0, 0)
 	# plinth
-	for seg: Vector2 in [Vector2(z0, door.position.x), Vector2(door.end.x, z1)]:
+	for seg: Vector2 in ([Vector2(z0, front.position.x), Vector2(front.end.x, z1)] if shop >= 0 else [Vector2(z0, door.position.x), Vector2(door.end.x, z1)]):
 		if seg.y - seg.x > 0.01:
 			b.k("stone").box(Vector3(-0.03, 0, seg.x), Vector3(0, 0.35, seg.y), Color(0.8, 0.8, 0.8))
 	# windows
 	var lit_variants := [0, 1, 3]
 	for i in 3:
+		if shop >= 0 and i == 0:
+			continue
 		var r: Rect2 = [gw, u1, u2][i]
 		var on: bool = lit[i]
 		var variant: int = lit_variants[rng.randi_range(0, 2)] if on else 2
 		_window(b, r, variant)
 	# door
 	var door_col: Color = h.get("door", door_colors[rng.randi_range(0, door_colors.size() - 1)])
-	if h.get("open", false):
+	if shop >= 0:
+		pass
+	elif h.get("open", false):
 		_open_door(b, door, door_col, parent)
 	else:
 		_door(b, door, door_col)
 	# steps
-	b.k("stone").box(Vector3(-0.34, 0, door.position.x - 0.12), Vector3(0, 0.14, door.end.x + 0.12), Color(0.85, 0.85, 0.85))
+	if shop < 0: b.k("stone").box(Vector3(-0.34, 0, door.position.x - 0.12), Vector3(0, 0.14, door.end.x + 0.12), Color(0.85, 0.85, 0.85))
 	# eaves, gutter, roof, chimney, downpipe
 	b.k("paint").box(Vector3(-0.12, WALL_H - 0.18, z0), Vector3(0.0, WALL_H, z1), Color(0.9, 0.9, 0.88))
 	b.k("metal_paint").box(Vector3(-0.24, WALL_H - 0.1, z0), Vector3(-0.12, WALL_H, z1))
@@ -161,6 +172,37 @@ static func _open_door(b: WorldBuilder, r: Rect2, col: Color, parent: Node3D) ->
 	light.omni_range = 3.5
 	light.position = b.xf * Vector3(0.9, 1.6, (r.position.x + r.end.x) * 0.5)
 	parent.add_child(light)
+
+
+## Ground-floor shop: fascia board, stall riser, big window, glazed door,
+## and sometimes a roller shutter half down for the evening.
+static func _shopfront(b: WorldBuilder, r: Rect2, sign_i: int, shutter: bool, parent: Node3D) -> void:
+	var a := r.position.x
+	var e := r.end.x
+	var top := r.end.y
+	var frame := Color(0.1, 0.18, 0.16)
+	var p := b.k("paint")
+	var x := 0.12
+	# fascia with its sign, and a cornice over it
+	var v0 := float(sign_i) / 8.0
+	var v1 := float(sign_i + 1) / 8.0
+	p.box(Vector3(-0.16, top, a - 0.15), Vector3(0.0, top + 0.55, e + 0.15), frame)
+	b.k("signs").face([Vector3(-0.165, top + 0.05, a - 0.05), Vector3(-0.165, top + 0.05, e + 0.05), Vector3(-0.165, top + 0.5, e + 0.05), Vector3(-0.165, top + 0.5, a - 0.05)], Vector3.LEFT, Color.WHITE,
+		[Vector2(1, v1), Vector2(0, v1), Vector2(0, v0), Vector2(1, v0)])
+	p.box(Vector3(-0.22, top + 0.55, a - 0.2), Vector3(0.0, top + 0.63, e + 0.2), frame)
+	# stall riser, mullions, door
+	p.box(Vector3(x - 0.05, 0, a), Vector3(x, 0.45, e - 1.0), frame)
+	for zz: float in [a, a + (e - a - 1.0) * 0.5, e - 1.06, e - 0.06]:
+		p.box(Vector3(x - 0.05, 0, zz), Vector3(x, top, zz + 0.06), frame)
+	p.box(Vector3(x - 0.05, top - 0.08, a), Vector3(x, top, e), frame)
+	p.box(Vector3(x + 0.02, 0, e - 1.0), Vector3(x + 0.06, 1.0, e - 0.06), frame)
+	b.k("glass").face([Vector3(x - 0.02, 0.45, a), Vector3(x - 0.02, 0.45, e - 1.0), Vector3(x - 0.02, top - 0.08, e - 1.0), Vector3(x - 0.02, top - 0.08, a)], Vector3.LEFT)
+	var uv := [Vector2(0.02, 0.48), Vector2(0.48, 0.48), Vector2(0.48, 0.02), Vector2(0.02, 0.02)]
+	b.k("interior").face([Vector3(REVEAL + 1.0, 0, a), Vector3(REVEAL + 1.0, 0, e), Vector3(REVEAL + 1.0, top, e), Vector3(REVEAL + 1.0, top, a)], Vector3.LEFT, Color.WHITE, uv)
+	b.k("stone").face([Vector3(x, 0.002, a), Vector3(REVEAL + 1.0, 0.002, a), Vector3(REVEAL + 1.0, 0.002, e), Vector3(x, 0.002, e)], Vector3.UP, Color(0.4, 0.35, 0.3))
+	if shutter:
+		b.k("tin").face([Vector3(x - 0.08, 1.2, a), Vector3(x - 0.08, 1.2, e), Vector3(x - 0.08, top - 0.08, e), Vector3(x - 0.08, top - 0.08, a)], Vector3.LEFT, Color(0.78, 0.79, 0.8))
+		p.box(Vector3(x - 0.14, 1.12, a), Vector3(x - 0.06, 1.2, e), Color(0.35, 0.36, 0.36))
 
 
 ## Street lamp on a post, warm sodium-ish light.

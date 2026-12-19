@@ -9,7 +9,7 @@ extends RefCounted
 static func define_materials(b: WorldBuilder) -> void:
 	b.define("stone_wall", Mats.pbr("stone_wall", 1.6, {"wetness": 0.7, "streaks": 1.0}))
 	b.define("quay", Mats.pbr("stone_wall", 2.0, {"wetness": 0.85, "streaks": 1.0, "tint": Color(0.8, 0.8, 0.78)}))
-	b.define("culvert", Mats.pbr("concrete", 1.0, {"wetness": 0.95, "tint": Color(0.7, 0.7, 0.68)}))
+	b.define("culvert", Mats.pbr("concrete", 1.4, {"wetness": 0.5, "rough_scale": 1.25, "normal_depth": 0.6, "streaks": 0.8, "tint": Color(0.62, 0.58, 0.52)}))
 	b.define("cobble", Mats.pbr("cobble", 1.5, {"wetness": 0.8, "puddles": 0.5, "puddle_scale": 0.6}))
 	b.define("weed", Mats.std(Color(0.12, 0.16, 0.08), 0.6), false)
 	b.define("rust", Mats.pbr("metal", 0.6, {"wetness": 0.9, "metal_scale": 0.8}))

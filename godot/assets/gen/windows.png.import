@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx34l62sdj1ol"
-path="res://.godot/imported/windows.png-644f464fc6901e574bc86180dae9579b.ctex"
+path.s3tc="res://.godot/imported/windows.png-644f464fc6901e574bc86180dae9579b.s3tc.ctex"
+path.etc2="res://.godot/imported/windows.png-644f464fc6901e574bc86180dae9579b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/windows.png"
-dest_files=["res://.godot/imported/windows.png-644f464fc6901e574bc86180dae9579b.ctex"]
+dest_files=["res://.godot/imported/windows.png-644f464fc6901e574bc86180dae9579b.s3tc.ctex", "res://.godot/imported/windows.png-644f464fc6901e574bc86180dae9579b.etc2.ctex"]
 
 [params]
 

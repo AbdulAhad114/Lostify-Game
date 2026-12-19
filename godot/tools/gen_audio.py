@@ -300,6 +300,39 @@ def lullaby():
     return norm(x, 0.8)
 
 
+def squeak():
+    """House mouse: two or three short, falling ultrasonic-edge chirps."""
+    out = np.zeros(int(0.45 * SR))
+    at = 0.0
+    for k in range(3):
+        d = rng.uniform(0.04, 0.07)
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f = rng.uniform(5200, 6800) * (1 - 0.25 * t / d) + 300 * np.sin(2 * np.pi * 38 * t)
+        c = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) ** 0.6
+        add(out, at * SR, c, 0.8 - 0.2 * k)
+        at += d + rng.uniform(0.03, 0.08)
+    return reverb(out, 0.9, 0.35)
+
+
+def flutter():
+    """Bat wings: soft membrane flaps at ~11 Hz that fade as it flies off."""
+    dur = 1.6
+    out = np.zeros(int(dur * SR))
+    t = 0.0
+    while t < dur - 0.06:
+        n = int(0.035 * SR)
+        flap = band(rng.standard_normal(n), 250, 1800) * np.hanning(n)
+        add(out, t * SR, flap, 1.0 - 0.55 * t / dur)
+        t += 1 / rng.uniform(10.0, 12.5)
+    return reverb(out, 1.2, 0.3)
+
+
+def critters():
+    write('sfx_squeak', norm(squeak(), 0.55))
+    write('sfx_flutter', norm(flutter(), 0.6))
+
+
 def main():
     write('amb_rain_open', norm(stereo(rain_open, 12), 0.7))
     write('amb_rain_roof', norm(stereo(rain_roof, 10), 0.7))
@@ -329,4 +362,9 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    if 'critters' in sys.argv:
+        critters()    # just the mouse and bat sounds
+    else:
+        main()
+        critters()
