@@ -40,12 +40,17 @@ Screenshots of the current Uptodown listing (Dec 2026):
 | Price | Free (proprietary) | Free-to-play: ads and/or in-app purchases |
 | Age rating | 12+ | Violence and crime themes |
 | Languages | English + 10 more | Localisation broadens reach |
-| **Download size** | **165.54 MB XAPK** | XAPK means APK + extra asset packs. This is the size of a *full open-world* 3D game |
+| **Download size** | **165.54 MB XAPK** (Uptodown). Coverage cites a sub-200 MB base download | XAPK means APK + extra asset packs |
+| **Size on device** | **~250–370 MB** (reported by early players) | Assets expand after install (decompression and/or extra packs downloaded on first launch) |
+| **Map size (claimed)** | **~1,000 km²**: cities, forests, rural areas, islands | Advertised figure from pre-launch and launch coverage. **Not independently verified**; treat it as the claimed footprint, not a GTA-level dense world |
 | Permissions | 17 | Mostly from ads and analytics SDKs |
 | Store parity | "Matches the published version" on Google Play | Same build everywhere |
 
 **Takeaways for Lostify**
-- **Size benchmark:** a 3D open-world car game is about 165 MB. Our game is a *house*, not a city, so we target **under 60 MB** (see §8). That's a real selling point in markets with low storage and slow data.
+- **Size benchmark:** a 3D open-world car game downloads at about 165–200 MB and grows to about 250–370 MB on the device. Our world is much smaller, so we target **under 60 MB to download and under 120 MB installed** (see §8). That's a real selling point in markets with low storage and slow data.
+- **How ~1,000 km² fits in ~200 MB.** That works out to roughly **0.2 MB per km²**, which is only possible with heavy reuse: heightmap terrain, tiling textures, a small kit of modular buildings and instanced vegetation, aggressive LOD and streaming, and lots of open space between points of interest. So the *size* is real, but the *density* (unique detail per metre) is low. The lesson for us is that **perceived size comes from reuse and streaming, not unique assets.** We'll use the same tricks (§8.3), but spend our budget on density instead of area.
+- **Toy scale lets us feel just as big at a fraction of the size.** Measured in vehicle lengths, a 1,000 km² map is about 31.6 km across, or roughly **7,000 car lengths** (4.5 m car). For a **9 cm toy**, 7,000 lengths is only about **630 m**. A toy-scale world of a few hundred metres (one city block, a bazaar lane, a house and garden) gives a tiny hero a journey that *feels* comparable, with far more detail per square metre and a fraction of the download.
+- **Report both numbers.** Stores show download size and players feel installed size, so we track both, and we'll avoid hidden post-install downloads where possible.
 - **"Chaos" moments are shareable:** knocking things over with physics (books toppling like dominoes, a marble avalanche) makes good short clips. We borrow that *feeling* in small doses.
 - **Few permissions:** we aim for 1–3 permissions (vibrate, plus internet only if we add ads). Parents and stores notice this.
 - **Language count matters:** we design the story to be **mostly wordless** (notes, objects, music), so localising is cheap.
@@ -246,7 +251,9 @@ cheap to render and charming, unlike photoreal PBR, which is heavy on phones.
 ### 8.1 Targets
 | Metric | Target | (Payback 3 for comparison) |
 |--------|--------|----------------------------|
-| Install size | **< 60 MB** (stretch goal: 40 MB) | 165 MB |
+| Download size | **< 60 MB** (stretch goal: 40 MB) | 165–200 MB |
+| Installed size on device | **< 120 MB**, with no mandatory extra download on first launch | ~250–370 MB (player reports) |
+| World size | One dense toy-scale area per chapter (a few hundred metres real-scale, about 3,000–7,000 hero lengths across the game) | ~1,000 km² claimed, low density |
 | RAM | < 400 MB | n/a |
 | Frame rate | 60 fps on mid-range (e.g. Galaxy A54 / iPhone 11), 30 fps on low-end (2 GB RAM) | n/a |
 | Load time per room | < 3 s | n/a |
