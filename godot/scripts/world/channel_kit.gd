@@ -360,3 +360,197 @@ static func vault_ring(parent: Node3D, r: WaterCourse.Reach, s: float, cy: float
 	mi.material_override = mat
 	parent.add_child(mi)
 	return mi
+
+
+# ---------------------------------------------------------------- the tunnel
+
+## Cross-section of the walk-through culvert, in (d, y above the water):
+## a channel in the middle, a stone walkway along each side, upright brick
+## walls and a semicircular brick arch.
+class TunnelSpec:
+	var chan_hw := 0.2      # half width of the water channel
+	var bed := -0.09        # channel bed, below the water
+	var ledge := 0.045      # walkway top, above the water
+	var wall := 0.42        # side walls, from the centre
+	var spring := 0.3       # where the arch springs from the walls
+	var arch_segs := 24
+
+	func crown() -> float:
+		return spring + wall
+
+	## y of the tunnel's inside top at offset d (arch or wall top)
+	func top(d: float) -> float:
+		var a := absf(d)
+		if a >= wall:
+			return spring
+		return spring + sqrt(maxf(wall * wall - a * a, 0.0))
+
+	## y of the floor at d: channel bed, or walkway
+	func floor_y(d: float) -> float:
+		return bed if absf(d) <= chan_hw else ledge
+
+	## the inner outline from left walkway foot round the arch to the right
+	func shell() -> PackedVector2Array:
+		var pts := PackedVector2Array([Vector2(-wall, ledge)])
+		for i in arch_segs + 1:
+			var a := PI - PI * i / arch_segs
+			pts.append(Vector2(cos(a) * wall, spring + sin(a) * wall))
+		pts.append(Vector2(wall, ledge))
+		return pts
+
+
+## Sweep a profile polyline (d, y above water) along a reach. Normals point
+## towards `inside` (a point in profile space) and are smoothed between
+## segments when `smooth`. UV is in metres (x along, y round the profile).
+## `colour(d, y)` gives the vertex colour (wet bands, grime).
+static func sweep(parent: Node3D, r: WaterCourse.Reach, prof: PackedVector2Array, inside: Vector2, mat: Material, s0: float, s1: float, steps: int, smooth := true, colour := Callable(), name_ := "Sweep") -> MeshInstance3D:
+	var sd := side(r)
+	var m := prof.size()
+	var seg_n: Array[Vector2] = []
+	for i in m - 1:
+		var t := (prof[i + 1] - prof[i]).normalized()
+		var n := Vector2(-t.y, t.x)
+		var mid := (prof[i] + prof[i + 1]) * 0.5
+		if n.dot(inside - mid) < 0.0:
+			n = -n
+		seg_n.append(n)
+	var vn: Array[Vector2] = []
+	var per: Array[float] = []
+	var acc := 0.0
+	for i in m:
+		if i > 0:
+			acc += prof[i].distance_to(prof[i - 1])
+		per.append(acc)
+		if not smooth:
+			vn.append(Vector2.ZERO)
+		elif i == 0:
+			vn.append(seg_n[0])
+		elif i == m - 1:
+			vn.append(seg_n[m - 2])
+		else:
+			vn.append((seg_n[i - 1] + seg_n[i]).normalized())
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var V := func(s: float, i: int, n2: Vector2) -> void:
+		var q := r.point(s, prof[i].x, prof[i].y)
+		var n := (sd * n2.x + Vector3.UP * n2.y).normalized()
+		st.set_normal(n)
+		st.set_uv(Vector2(s, per[i]))
+		st.set_color(colour.call(prof[i].x, prof[i].y) if colour.is_valid() else Color.WHITE)
+		st.add_vertex(q)
+	for j in steps:
+		var sa := lerpf(s0, s1, float(j) / steps)
+		var sb := lerpf(s0, s1, float(j + 1) / steps)
+		for i in m - 1:
+			var na := vn[i] if smooth else seg_n[i]
+			var nb := vn[i + 1] if smooth else seg_n[i]
+			# winding: faces must look along their normal
+			var p0 := r.point(sa, prof[i].x, prof[i].y)
+			var p1 := r.point(sb, prof[i].x, prof[i].y)
+			var p2 := r.point(sb, prof[i + 1].x, prof[i + 1].y)
+			var face_n := (p1 - p0).cross(p2 - p0)
+			var want := sd * seg_n[i].x + Vector3.UP * seg_n[i].y
+			var quad := [[sa, i, na], [sb, i, na], [sb, i + 1, nb], [sa, i + 1, nb]]
+			var order := [0, 2, 1, 0, 3, 2] if face_n.dot(want) > 0.0 else [0, 1, 2, 0, 2, 3]
+			for k: int in order:
+				var v: Array = quad[k]
+				V.call(v[0], v[1], v[2])
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.name = name_
+	parent.add_child(mi)
+	return mi
+
+
+## The whole tunnel shell between s0 and s1: bed, channel walls, walkways with
+## a rounded stone coping, brick walls and arch. mats: bed, chan, ledge, brick.
+static func tunnel(parent: Node3D, r: WaterCourse.Reach, t: TunnelSpec, mats: Dictionary, s0: float, s1: float, steps := 16) -> void:
+	var dark := func(_d: float, y: float) -> Color:
+		# wet and slimy low down, cleaner brick higher up
+		var k := clampf((y - t.ledge) / 0.12, 0.0, 1.0)
+		return Color(0.55, 0.52, 0.45).lerp(Color.WHITE, k)
+	var chan_col := func(_d: float, y: float) -> Color:
+		return Color(0.5, 0.5, 0.44).lerp(Color(0.8, 0.8, 0.76), clampf(y / 0.04, 0.0, 1.0))
+	sweep(parent, r, PackedVector2Array([Vector2(-t.chan_hw - 0.01, t.bed), Vector2(t.chan_hw + 0.01, t.bed)]), Vector2(0, 1), mats.bed, s0, s1, steps, false, Callable(), "TunnelBed")
+	for sx: float in [-1.0, 1.0]:
+		var c := t.chan_hw
+		sweep(parent, r, PackedVector2Array([Vector2(sx * c, t.bed - 0.01), Vector2(sx * c, t.ledge - 0.018)]), Vector2(0, 0), mats.chan, s0, s1, steps, false, chan_col, "ChannelWall")
+		# walkway flags, and the rounded coping stone along the channel edge
+		sweep(parent, r, PackedVector2Array([Vector2(sx * (t.wall + 0.01), t.ledge), Vector2(sx * (c + 0.045), t.ledge)]), Vector2(0, 1), mats.ledge, s0, s1, steps, false, Callable(), "Walkway")
+		var prof := PackedVector2Array([Vector2(sx * (c + 0.05), t.ledge + 0.004)])
+		for i in 7:
+			var a := PI * 0.5 * i / 6.0
+			prof.append(Vector2(sx * (c + 0.01 - sin(a) * 0.016), t.ledge + 0.004 - (1.0 - cos(a)) * 0.016))
+		prof.append(Vector2(sx * (c - 0.006), t.ledge - 0.03))
+		sweep(parent, r, prof, Vector2(0, t.ledge + 0.3), mats.get("cope", mats.ledge), s0, s1, steps, true, func(_d: float, y: float) -> Color: return Color(0.62, 0.6, 0.55).lerp(Color.WHITE, clampf((y - t.ledge + 0.02) / 0.025, 0.0, 1.0)), "Coping")
+	sweep(parent, r, t.shell(), Vector2(0, t.spring), mats.brick, s0, s1, steps, true, dark, "Vault")
+
+
+## A projecting brick arch ring inside the tunnel at s (and at the mouths):
+## a band of radial bricks following the shell.
+static func tunnel_ring(parent: Node3D, r: WaterCourse.Reach, t: TunnelSpec, s: float, mat: Material, w := 0.06, depth := 0.014) -> void:
+	var inner := t.shell()
+	var prof := PackedVector2Array()
+	# inset copy of the shell: the ring stands proud of the vault by `depth`
+	for i in inner.size():
+		var p := inner[i]
+		var c := Vector2(0, t.spring)
+		var dirv := (c - p)
+		if p.y <= t.spring + 1e-4:
+			dirv = Vector2(-signf(p.x), 0)
+		prof.append(p + dirv.normalized() * depth)
+	sweep(parent, r, prof, Vector2(0, t.spring), mat, s - w * 0.5, s + w * 0.5, 1, true, Callable(), "TunnelRing")
+	# its two faces
+	for e: float in [-1.0, 1.0]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var sw := s + e * w * 0.5
+		var nrm := fwd(r) * e
+		for i in inner.size() - 1:
+			var p2: Array[Vector2] = [inner[i], prof[i], prof[i + 1], inner[i + 1]]
+			var q: Array[Vector3] = []
+			for p in p2:
+				q.append(r.point(sw, p.x, p.y))
+			var fn := (q[1] - q[0]).cross(q[2] - q[0])
+			var order := [0, 2, 1, 0, 3, 2] if fn.dot(nrm) > 0.0 else [0, 1, 2, 0, 2, 3]
+			for k: int in order:
+				st.set_normal(nrm)
+				st.set_uv(p2[k])
+				st.add_vertex(q[k])
+		st.generate_tangents()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = mat
+		parent.add_child(mi)
+
+
+## The face of a headwall round the tunnel mouth at s: fills the square hole
+## [-half, half] x [y0, y1] (y above water) everywhere outside the tunnel's
+## opening, so the opening is exactly the tunnel's horseshoe.
+static func portal(b: WorldBuilder, r: WaterCourse.Reach, t: TunnelSpec, s: float, normal: Vector3, half: float, y0: float, y1: float, key: String) -> void:
+	var k := b.k(key)
+	var n := 28
+	var xs: Array[float] = []
+	for i in n + 1:
+		xs.append(lerpf(-half, half, float(i) / n))
+	for w in [-t.wall, -t.chan_hw, t.chan_hw, t.wall]:
+		xs.append(w)
+	xs.sort()
+	for i in xs.size() - 1:
+		var xa := xs[i]
+		var xb := xs[i + 1]
+		if xb - xa < 1e-4:
+			continue
+		var xm := (xa + xb) * 0.5
+		var inside := absf(xm) < t.wall
+		var ta := t.top(xa) if inside else y0
+		var tb := t.top(xb) if inside else y0
+		# above the opening
+		k.face([r.point(s, xa, maxf(ta, y0)), r.point(s, xb, maxf(tb, y0)), r.point(s, xb, y1), r.point(s, xa, y1)], normal)
+		if inside:
+			# below the floor of the opening
+			var fy := t.floor_y(xm)
+			if fy > y0 + 1e-3:
+				k.face([r.point(s, xa, y0), r.point(s, xb, y0), r.point(s, xb, fy), r.point(s, xa, fy)], normal)

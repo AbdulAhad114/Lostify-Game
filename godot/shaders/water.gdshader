@@ -20,6 +20,9 @@ uniform float rain = 1.0;
 uniform vec3 boat_pos = vec3(0.0, -100.0, 0.0);
 uniform float boat_speed = 0.0;
 uniform vec3 jet_pos = vec3(0.0, -100.0, 0.0);
+uniform float streaks = 0.5;                    // current lines drawn out along the flow
+// up to four other things stirring the water (ducks, boats, rats): xyz + strength
+uniform vec4 stir[4];
 
 varying vec3 wpos;
 
@@ -50,6 +53,13 @@ void fragment() {
 	float jr = length(jd);
 	s += (jd / max(jr, 1e-4)) * sin(jr * 170.0 - TIME * 24.0) * exp(-jr * 16.0) * 0.5;
 
+	// wakes: a V of ripples behind each stirrer
+	for (int i = 0; i < 4; i++) {
+		vec2 sd = p - stir[i].xz;
+		float sr = length(sd);
+		s += (sd / max(sr, 1e-4)) * sin(sr * 60.0 - TIME * 9.0) * exp(-sr * 3.5) * stir[i].w * 0.35;
+	}
+
 	vec3 n_world = normalize(vec3(-s.x, 1.0, -s.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
 
@@ -72,6 +82,14 @@ void fragment() {
 	float fn = texture(foam_noise, (p - flow * TIME) * 7.0).r;
 	float edge = 1.0 - smoothstep(0.0, 0.01, thick);
 	float foam = smoothstep(0.5, 0.8, fn * (edge * 1.1 + exp(-jr * 10.0) * 1.6 + exp(-br * 40.0) * boat_speed * 5.0));
+	// current lines: foam noise stretched along the flow, drifting with it
+	float fl = length(flow);
+	if (fl > 0.01 && streaks > 0.0) {
+		vec2 fd = flow / fl;
+		vec2 q = vec2(dot(p, fd), dot(p, vec2(-fd.y, fd.x)));
+		float ln = texture(foam_noise, vec2((q.x - fl * TIME * 1.1) * 1.2, q.y * 22.0)).r;
+		foam = max(foam, smoothstep(0.62, 0.9, ln) * 0.55 * streaks * clamp(thick * 60.0, 0.0, 1.0));
+	}
 
 	// the hull shades the water right under and beside it
 	float hull = 1.0 - 0.55 * exp(-br * br * 2200.0);

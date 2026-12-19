@@ -81,6 +81,7 @@ var input_dir := Vector3.ZERO   # world-space steering wish, length <= 1
 var rain_scale := 1.0           # chapter can calm the rain
 var time := 0.0
 var invulnerable := false       # cinematics, benchmark
+var sheltered := false          # set by the chapter: under a bridge, an arch
 var difficulty := "normal"
 var diff: Dictionary = DIFFICULTY["normal"]
 var ext_accel := Vector3.ZERO   # pushes from animals and wakes, cleared every step
@@ -304,7 +305,7 @@ func _float(dt: float) -> void:
 	where = course.locate(pos, hint)
 	pos.y = where.water_y
 	# rain, shelter and leaks
-	var covered := where.reach.covered
+	var covered := where.reach.covered or sheltered
 	if covered != _covered:
 		_covered = covered
 		cover_changed.emit(covered)

@@ -12,6 +12,12 @@ var _streams := {}
 var music: AudioStreamPlayer
 var _music_target := 0.0
 var _echo_target := 0.0
+## Zone music: two looping players crossfading (street, lane, tunnel, ...)
+var _zone_players: Array[AudioStreamPlayer] = []
+var _zone_names := ["", ""]
+var _zone_targets := [0.0, 0.0]
+var _zone_cur := 0
+var zone_level := 1.0     # the music setting scales this
 var enabled := true
 
 
@@ -34,6 +40,12 @@ func _ready() -> void:
 	music.bus = "Music"
 	music.volume_db = -80.0
 	add_child(music)
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Music"
+		p.volume_db = -80.0
+		add_child(p)
+		_zone_players.append(p)
 
 
 func _bus(name: String) -> int:
@@ -108,7 +120,31 @@ func sfx_at(name: String, pos: Vector3, vol_db := 0.0, unit_size := 1.0) -> void
 	p.finished.connect(p.queue_free)
 
 
+## Crossfade to a zone's looping track ("" for silence). Picks up where
+## the track left off if it was playing a moment ago.
+func zone_music(name: String, vol := 0.32) -> void:
+	if _zone_names[_zone_cur] == name:
+		_zone_targets[_zone_cur] = vol * zone_level if name != "" else 0.0
+		return
+	var nxt := 1 - _zone_cur
+	_zone_targets[_zone_cur] = 0.0
+	_zone_cur = nxt
+	_zone_names[nxt] = name
+	_zone_targets[nxt] = vol * zone_level if name != "" else 0.0
+	if name == "":
+		return
+	var p := _zone_players[nxt]
+	if not (p.stream and p.stream.resource_name == name and p.playing):
+		var s := stream("music_" + name).duplicate() as AudioStreamOggVorbis
+		s.loop = true
+		s.resource_name = name
+		p.stream = s
+		p.volume_db = -60.0
+		p.play()
+
+
 func play_music(name: String, vol := 0.8) -> void:
+	zone_music("")
 	music.stream = stream(name)
 	music.play()
 	_music_target = vol
@@ -129,6 +165,14 @@ func _process(dt: float) -> void:
 		var cur := db_to_linear(p.volume_db)
 		var nv := move_toward(cur, targets[name], dt * 0.8)
 		p.volume_db = linear_to_db(maxf(nv, 0.0001))
+	for i in 2:
+		var zp := _zone_players[i]
+		if not zp.playing:
+			continue
+		var zv := move_toward(db_to_linear(zp.volume_db), _zone_targets[i], dt * 0.12)
+		zp.volume_db = linear_to_db(maxf(zv, 0.0001))
+		if zv <= 0.0002 and _zone_targets[i] == 0.0:
+			zp.stop()
 	var mv := move_toward(db_to_linear(music.volume_db), _music_target, dt * 0.35)
 	music.volume_db = linear_to_db(maxf(mv, 0.0001))
 	if mv <= 0.0002 and music.playing and _music_target == 0.0:

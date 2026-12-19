@@ -28,6 +28,9 @@ func _ready() -> void:
 		elif a == "--controltest":
 			_controltest()
 			return
+		elif a.begins_with("--zoo="):
+			_zoo(a.substr(6))
+			return
 		elif a == "--camprobe":
 			_camprobe()
 			return
@@ -330,9 +333,17 @@ func _shots(dir: String) -> void:
 	await _snap(dir, "23_town_arrival")
 	await _at(9, 9.5, 0.4, 0.3)
 	await _snap(dir, "23b_town_dinghy")
+	await _at(9, 17.0, 0.85, -0.25)
+	await _snap(dir, "23b2_narrowboat")
+	chapter.cam.shot(Vector3(10.0, 0.2, -56.5), Vector3(20.0, -1.9, -58.6), 0.0, 55.0)
+	await _wait(1.0)
+	await _snap(dir, "23b3_narrowboat_quay")
+	chapter.cam.release(0.0)
+	await _at(9, 30.0, -0.3, 0.2)
+	await _snap(dir, "23b4_rower")
 	await _at(9, 13.5, 0.0, -0.4)
 	await _snap(dir, "23c_town_bridge")
-	await _at(9, 18.5, -0.3, 0.5)
+	await _at(9, 6.5, 0.1, -0.6)
 	await _snap(dir, "23d_town_ducks")
 	chapter.cam.shot(Vector3(21.5, 2.6, -57.0), Vector3(12.0, -0.6, -57.8), 0.0, 55.0)
 	await _wait(1.0)
@@ -366,16 +377,30 @@ func _shots(dir: String) -> void:
 	await _snap(dir, "26e_night_town_bridge")
 	chapter.cam.release(0.0)
 	chapter.set_night(false)
-	# the end of the canal and the harbour
-	await _at(9, chapter.course.reaches[9].length - 1.4, 0.0, 0.0, 0.3)
+	# the harbour fairway: fishing boats, the pier, the crossing launch
+	await _at(10, 4.0, 0.95, 0.0)
+	await _snap(dir, "27_harbour")
+	chapter.cam.shot(Vector3(38.0, 1.0, -55.0), Vector3(48.0, -1.9, -61.5), 0.0, 58.0)
+	await _wait(1.0)
+	await _snap(dir, "27b_harbour_boats")
+	chapter.cam.release(0.0)
+	await _at(10, 13.5, 0.6, 0.3, 2.0)
+	await _snap(dir, "27c_launch")
+	# the ending: Papa's mooring, Old Nell, the lighthouse lit
+	var hr: WaterCourse.Reach = chapter.course.reaches[10]
+	await _at(10, hr.length - 1.5, 0.0, 0.0, 0.3)
 	chapter.state = "play"
 	chapter.ctl.invulnerable = true
-	await _wait(5.5)
-	await _snap(dir, "27_harbour")
-	await _wait(6.0)
-	await _snap(dir, "28_lighthouse")
-	await _wait(7.0)
-	await _snap(dir, "29_end")
+	await _wait(3.6)
+	await _snap(dir, "28_mooring")
+	await _wait(5.0)
+	await _snap(dir, "28b_nell")
+	await _wait(6.5)
+	await _snap(dir, "28c_note")
+	await _wait(13.5)
+	await _snap(dir, "29_lighthouse_lit")
+	await _wait(12.0)
+	await _snap(dir, "29b_end")
 	get_tree().quit()
 
 
@@ -443,4 +468,54 @@ func _spot(spec: String) -> void:
 		for wn in chapter.find_children("Water_*", "", true, false):
 			wn.visible = true
 		i += 1
+	get_tree().quit()
+
+
+## --zoo=DIR  every animal model lined up on a grey card, close up, for review
+func _zoo(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	chapter.audio.set_enabled(false)
+	await _wait(0.5)
+	await _at(0, 2.0, 0.0, 0.0, 0.5)
+	chapter.hud.visible = false
+	chapter.env.fog_enabled = false
+	chapter.env.volumetric_fog_enabled = false
+	var base := Vector3(300, 50, 300)
+	var card := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(4, 4)
+	card.mesh = pm
+	card.material_override = Mats.std(Color(0.42, 0.42, 0.4), 0.8)
+	card.position = base
+	chapter.add_child(card)
+	var back := MeshInstance3D.new()
+	back.mesh = pm
+	back.material_override = Mats.std(Color(0.35, 0.36, 0.37), 0.9)
+	back.position = base + Vector3(0, 1, -1.0)
+	back.rotation = Vector3(PI * 0.5, 0, 0)
+	chapter.add_child(back)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-40, -35, 0)
+	key.light_energy = 1.4
+	key.shadow_enabled = true
+	chapter.add_child(key)
+	var sets := [
+		["birds", 1.3, [AnimalKit.mallard(true), AnimalKit.mallard(false), AnimalKit.duckling(), AnimalKit.gull()], [Vector3(-0.45, 0, 0), Vector3(0.05, 0, 0.05), Vector3(0.45, 0, 0.1), Vector3(-0.05, 0.14, -0.45)]],
+		["small", 0.32, [AnimalKit.rodent("rat"), AnimalKit.rodent("mouse"), AnimalKit.frog(), Critters.bat_model(3)], [Vector3(-0.1, 0, 0), Vector3(0.05, 0, 0.02), Vector3(0.13, 0, 0.0), Vector3(0.0, 0.06, -0.06)]],
+		["tiny", 0.09, [AnimalKit.roach(), AnimalKit.spider(), AnimalKit.moth()], [Vector3(-0.03, 0, 0.0), Vector3(0.005, 0, 0.012), Vector3(0.03, 0.008, -0.01)]],
+	]
+	for st: Array in sets:
+		var nodes: Array = st[2]
+		var pos: Array = st[3]
+		for i in nodes.size():
+			var n: Node3D = nodes[i]
+			chapter.add_child(n)
+			n.position = base + (pos[i] as Vector3)
+			n.rotation.y = 0.9 + i * 0.4
+		var dist: float = st[1]
+		chapter.cam.shot(base + Vector3(dist * 0.55, dist * 0.42, dist * 0.8), base + Vector3(0, dist * 0.08, 0), 0.0, 40.0)
+		await _wait(1.0)
+		await _snap(dir, "zoo_" + str(st[0]))
+		for n: Node3D in nodes:
+			n.queue_free()
 	get_tree().quit()

@@ -1,0 +1,302 @@
+"""Synthesises the zone music for Chapter 1: seamless loops that the audio
+director crossfades as the boat moves from street to lane, tunnel, town and
+harbour, and a storm cue for when the weather turns. Instruments are built
+from partials and noise like the rest of the sound set (no samples).
+
+    python3 godot/tools/gen_music.py      (needs numpy + ffmpeg)
+
+Writes godot/assets/audio/music_*.ogg"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+import gen_audio as ga
+
+SR = ga.SR
+rng = np.random.default_rng(77)
+
+
+def midi_f(m):
+    return 440 * 2 ** ((m - 69) / 12)
+
+
+def addw(x, at_s, sig, gain=1.0):
+    """Add sig into a loop buffer, wrapping the tail round to the start."""
+    n = len(x)
+    i0 = int(at_s * SR) % n
+    s = sig * gain
+    while len(s):
+        k = min(len(s), n - i0)
+        x[i0:i0 + k] += s[:k]
+        s = s[k:]
+        i0 = 0
+
+
+def env_adsr(n, a, d, s, r, dur):
+    t = np.arange(n) / SR
+    e = np.where(t < a, t / max(a, 1e-4), 1.0)
+    e = np.where((t >= a) & (t < a + d), 1 - (1 - s) * (t - a) / max(d, 1e-4), e)
+    e = np.where((t >= a + d) & (t < dur), s, e)
+    e = np.where(t >= dur, s * np.clip(1 - (t - dur) / max(r, 1e-4), 0, 1), e)
+    return e
+
+
+# ------------------------------------------------------------- instruments
+def pad(m, dur, vel=0.3, bright=1800):
+    """Warm string pad: detuned saws, low-passed, slow swell."""
+    f = midi_f(m)
+    n = int((dur + 2.5) * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for det in (-0.12, 0.0, 0.11):
+        ff = f * 2 ** (det / 12)
+        for k in range(1, 12):
+            if k * ff > 9000:
+                break
+            x += np.sin(2 * np.pi * k * ff * t + rng.uniform(0, 6.3)) / k
+    x = ga.band(x, 60, bright)
+    return x * env_adsr(n, 1.2, 0.5, 0.85, 2.3, dur) * vel * 0.12
+
+
+def bowed(m, dur, vel=0.4):
+    """Cello/viola line: harmonics with vibrato and bow noise."""
+    f = midi_f(m)
+    n = int((dur + 0.8) * SR)
+    t = np.arange(n) / SR
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * t) * np.clip(t / 0.4, 0, 1)
+    ph = 2 * np.pi * f * np.cumsum(vib) / SR
+    x = np.zeros(n)
+    for k in range(1, 14):
+        if k * f > 8000:
+            break
+        x += np.sin(k * ph) * (1 / k ** 1.1) * (1.0 if k % 2 else 0.7)
+    x += ga.band(rng.standard_normal(n), 800, 4000) * 0.04
+    return x * env_adsr(n, 0.12, 0.2, 0.8, 0.6, dur) * vel * 0.25
+
+
+def pluck(m, dur, vel=0.5, bright=1.0):
+    """Plucked string / harp: bright attack, partials dying high-first."""
+    f = midi_f(m)
+    n = int((dur + 1.5) * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for k in range(1, 16):
+        if k * f > 10000:
+            break
+        x += np.sin(2 * np.pi * k * f * t * (1 + 0.0002 * k * k)) * (bright ** k / k) * np.exp(-t * (1.6 + 0.9 * k))
+    return x * np.minimum(t / 0.002, 1) * vel * 0.5
+
+
+def musicbox(m, vel=0.4):
+    """Music-box tine: inharmonic sine partials, long ring."""
+    f = midi_f(m)
+    n = int(2.5 * SR)
+    t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * f * t) * np.exp(-t / 1.2)
+    x += 0.35 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t / 0.25)
+    x += 0.15 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / 0.5)
+    return x * np.minimum(t / 0.001, 1) * vel * 0.4
+
+
+def reed(m, dur, vel=0.4):
+    """Accordion: two slightly detuned reeds, a touch of bellows tremolo."""
+    f = midi_f(m)
+    n = int((dur + 0.4) * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for det in (0.0, 0.18):
+        ff = f * 2 ** (det / 12)
+        for k in range(1, 10):
+            x += np.sin(2 * np.pi * k * ff * t) * (1 / k) * (1 if k % 2 else 0.55)
+    x = ga.band(x, 150, 3500)
+    trem = 1 + 0.06 * np.sin(2 * np.pi * 5.5 * t)
+    return x * trem * env_adsr(n, 0.04, 0.1, 0.85, 0.15, dur) * vel * 0.15
+
+
+def whistle(m, dur, vel=0.4):
+    """Tin whistle: near-sine with breath and a little vibrato."""
+    f = midi_f(m)
+    n = int((dur + 0.3) * SR)
+    t = np.arange(n) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.8 * t) * np.clip((t - 0.25) / 0.3, 0, 1)
+    ph = 2 * np.pi * f * np.cumsum(vib) / SR
+    x = np.sin(ph) + 0.12 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)
+    x += ga.band(rng.standard_normal(n), 2000, 7000) * 0.05
+    return x * env_adsr(n, 0.03, 0.08, 0.8, 0.12, dur) * vel * 0.3
+
+
+def drone(m, seconds, vel=0.3):
+    f = midi_f(m)
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for k, a in ((1, 1.0), (2, 0.5), (3, 0.25), (4, 0.15)):
+        x += np.sin(2 * np.pi * k * f * t * (1 + 0.0015 * np.sin(2 * np.pi * 0.07 * t * k))) * a
+    return ga.band(x, 30, 900) * vel * 0.3
+
+
+def piano(m, dur, vel=0.5):
+    return ga.piano_note(m, dur, vel)
+
+
+def finish(x, rev=(2.2, 0.3, 5000), peak=0.75):
+    N = len(x)
+    y = ga.reverb(x, *rev)
+    x = y[:N].copy()
+    x[:len(y) - N] += y[N:]
+    # the reverb tail of the loop end belongs at the start
+    return ga.norm(x, peak)
+
+
+def loop_len(bars, beats_per_bar, bpm):
+    return bars * beats_per_bar * 60 / bpm
+
+
+# ------------------------------------------------------------- the tracks
+def chord(root, minor=False):
+    return [root, root + (3 if minor else 4), root + 7]
+
+
+def street():
+    """Wistful piano over a pad: Mira's street in the rain. D major, 76 bpm."""
+    bpm, bb = 76, 4
+    beat = 60 / bpm
+    prog = [(50, False), (57, False), (59, True), (55, False), (50, False), (55, False), (57, False), (57, False)]
+    T = loop_len(len(prog) * 2, bb, bpm)
+    x = np.zeros(int(T * SR))
+    for rep in range(2):
+        for i, (r, mi) in enumerate(prog):
+            t0 = (rep * len(prog) + i) * bb * beat
+            for m in chord(r, mi):
+                addw(x, t0, pad(m, bb * beat * 0.95, 0.35))
+            # broken chord in the left hand
+            for j, m in enumerate([r - 12, r - 5, r, r + (3 if mi else 4)]):
+                addw(x, t0 + j * beat, piano(m, beat * 1.5, 0.25))
+    mel = [74, 0, 76, 78, 0, 81, 79, 78, 76, 0, 74, 76, 78, 0, 0, 0,
+           74, 0, 76, 78, 0, 81, 83, 81, 79, 78, 76, 74, 76, 0, 0, 0]
+    for i, m in enumerate(mel):
+        if m:
+            addw(x, (i + 32) * beat * 0.5 * 2, piano(m, beat * 1.6, 0.45))
+    return finish(x)
+
+
+def lane():
+    """Playful: music box and plucks, the lane and Papa's shed. G major, 100 bpm."""
+    bpm, bb = 100, 4
+    beat = 60 / bpm
+    prog = [55, 60, 62, 55, 52, 60, 62, 62]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, r in enumerate(prog):
+        t0 = i * bb * beat
+        minor = r == 52
+        c = chord(r, minor)
+        for j in range(bb):
+            addw(x, t0 + j * beat, pluck(c[0] - 12 if j % 2 == 0 else c[2] - 12, beat, 0.45))
+            addw(x, t0 + (j + 0.5) * beat, pluck(c[1], beat * 0.5, 0.2, 0.8))
+    tune = [79, 81, 83, 86, 83, 81, 79, 76, 79, 81, 83, 79, 78, 76, 74, 0,
+            79, 81, 83, 86, 88, 86, 83, 81, 79, 76, 74, 76, 79, 0, 0, 0]
+    for i, m in enumerate(tune):
+        if m:
+            addw(x, i * beat, musicbox(m, 0.5))
+    return finish(x, (1.6, 0.25, 6000))
+
+
+def tunnel():
+    """Dark and dripping: a low drone, a slow bowed line, glassy notes. D minor."""
+    bpm, bb = 56, 4
+    beat = 60 / bpm
+    T = loop_len(8, bb, bpm)
+    n = int(T * SR)
+    x = np.zeros(n)
+    addw(x, 0, drone(38, T, 0.45))
+    addw(x, 0, drone(45, T, 0.2))
+    line = [(50, 6), (53, 2), (52, 4), (48, 4), (50, 6), (57, 2), (55, 4), (53, 4)]
+    t = 0.0
+    for m, b in line:
+        addw(x, t * beat, bowed(m - 12, b * beat * 0.95, 0.35))
+        t += b
+    for i in range(14):
+        m = int(rng.choice([74, 77, 81, 84, 86, 89]))
+        addw(x, rng.uniform(0, T), musicbox(m, 0.18))
+    for i, m in enumerate([62, 65, 69, 67]):
+        addw(x, (i * 8 + 4) * beat, piano(m, beat * 3, 0.2))
+    return finish(x, (3.5, 0.45, 3500), 0.7)
+
+
+def town():
+    """A canal-side waltz: accordion over plucked bass, F major, 3/4."""
+    bpm, bb = 132, 3
+    beat = 60 / bpm
+    prog = [53, 53, 60, 60, 58, 53, 60, 53, 53, 53, 58, 58, 53, 60, 53, 53]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, r in enumerate(prog):
+        t0 = i * bb * beat
+        c = chord(r)
+        addw(x, t0, pluck(r - 12, beat, 0.6, 0.7))
+        for j in (1, 2):
+            for m in c:
+                addw(x, t0 + j * beat, reed(m, beat * 0.6, 0.18))
+    tune = [(72, 2), (74, 1), (76, 2), (77, 1), (79, 3), (77, 2), (76, 1), (74, 3), (72, 3),
+            (79, 2), (77, 1), (76, 2), (74, 1), (72, 3), (74, 2), (76, 1), (77, 3), (72, 3),
+            (72, 2), (74, 1), (76, 2), (77, 1), (79, 3), (81, 2), (79, 1), (77, 3), (76, 3),
+            (74, 2), (76, 1), (77, 2), (74, 1), (72, 6), (0, 3)]
+    t = 0.0
+    for m, b in tune:
+        if m:
+            addw(x, t * beat, reed(m, b * beat * 0.92, 0.42))
+        t += b
+    return finish(x, (1.8, 0.25, 5000))
+
+
+def harbour():
+    """Open water and gulls: a tin whistle air over a slow pad. D mixolydian."""
+    bpm, bb = 84, 4
+    beat = 60 / bpm
+    prog = [(50, False), (48, False), (55, False), (50, False), (50, False), (48, False), (45, True), (50, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for m in chord(r, mi):
+            addw(x, t0, pad(m, bb * beat * 0.95, 0.4, 2400))
+        addw(x, t0, pluck(r - 12, bb * beat, 0.5, 0.6))
+        addw(x, t0 + 2 * beat, pluck(r - 5, bb * beat * 0.5, 0.3, 0.6))
+    air = [(74, 1.5), (76, 0.5), (78, 1), (81, 1), (79, 2), (78, 1), (76, 1), (74, 3), (72, 1),
+           (74, 1.5), (76, 0.5), (78, 1), (81, 1), (83, 2), (81, 1), (79, 1), (78, 3), (0, 1)]
+    t = 0.0
+    for m, b in air:
+        if m:
+            addw(x, t * beat, whistle(m, b * beat * 0.95, 0.5))
+        t += b
+    return finish(x, (2.6, 0.32, 5000))
+
+
+def storm():
+    """The storm: a driving low ostinato and swelling strings. D minor, 120 bpm."""
+    bpm, bb = 120, 4
+    beat = 60 / bpm
+    prog = [38, 38, 46, 45, 38, 38, 43, 45]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, r in enumerate(prog):
+        t0 = i * bb * beat
+        for j in range(bb * 2):
+            addw(x, t0 + j * beat * 0.5, bowed(r if j % 2 == 0 else r + 12, beat * 0.4, 0.5 if j % 4 == 0 else 0.35))
+        minor = r in (38, 43)
+        for m in chord(r + 24, minor):
+            addw(x, t0, pad(m, bb * beat, 0.3, 2600))
+    for i, m in enumerate([62, 65, 69, 70, 69, 65, 67, 69]):
+        addw(x, i * bb * beat + beat, bowed(m, beat * 2.8, 0.3))
+    return finish(x, (2.0, 0.3, 4500), 0.8)
+
+
+def main():
+    for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm)):
+        x = fn()
+        st = np.stack([x, np.roll(x, int(0.011 * SR))], 1)   # a little width
+        ga.write('music_' + name, st, 3)
+
+
+if __name__ == '__main__':
+    main()

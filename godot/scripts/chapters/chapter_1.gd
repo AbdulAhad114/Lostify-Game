@@ -11,9 +11,12 @@ extends Node3D
 
 signal quit_to_title
 
-const START := Vector3(0.28, -0.03, 1.2)
+const START := Vector3(0.28, -0.014, 1.2)
 const STREET_Z0 := 6.0
 const STREET_Z1 := -26.3
+## the storm has the gutter running full: about 5 cm deep at the kerb, the
+## flood spreading out over the edge of the road
+const STREET_WATER_Y := -0.014
 const END_Z := -28.0
 const GRATE := Rect2(0.03, -20.6, 0.22, 0.6)
 const LANE_LIP := 0.085
@@ -63,6 +66,7 @@ const PIPE_LAMPS := [1.4, 4.2, 7.0]
 const CANAL_END_X := 34.0   # the canal meets the harbour here
 const LIGHTHOUSE := Vector3(115, -1.9, -125)
 const BRIDGES_X := [9.0, 21.5]
+const HARBOUR_END := Vector2(52.0, -61.0)   # Papa's empty mooring
 var dinghies: Array[Node3D] = []
 var _base_sun := 1.5
 var _base_fog := 0.045
@@ -74,9 +78,14 @@ var checkpoints := [
 	{"idx": 5, "s": 0.6, "name": "Papa's shed"},
 	{"idx": 7, "s": 0.4, "name": "The culvert"},
 	{"idx": 9, "s": 6.5, "name": "The town canal"},
+	{"idx": 10, "s": 0.8, "name": "The harbour"},
 ]
 
-var crayons := []            # [{node, pos, got, name}]
+var crayons := []            # [{node, pos, got, name, kind}] - crayons and lucky stars
+var traffic: BoatTraffic
+var nell: Node3D             # the lighthouse keeper, on the pier end
+var _beam: Node3D            # the lighthouse beam, once it is lit
+var tun := ChannelKit.TunnelSpec.new()
 
 ## Where the autopilot steers (reach idx, s from, s to, target d).
 var _route := [
@@ -84,8 +93,9 @@ var _route := [
 	[0, 24.6, 25.65, 0.075], [0, 25.65, 27.2, -0.075],
 	[2, 1.0, 2.6, 0.04], [2, 3.6, 5.5, -0.04], [2, 5.6, 7.2, -0.04],
 	[7, 0.0, 3.0, 0.0],
-	[8, 1.5, 3.6, -0.07], [8, 4.2, 6.2, 0.06],
-	[9, 6.0, 14.0, 0.35], [9, 15.5, 23.5, -0.35], [9, 25.0, 40.0, 0.4],
+	[8, 1.5, 3.6, -0.06], [8, 4.2, 6.2, 0.06],
+	[9, 6.0, 11.0, 0.35], [9, 11.5, 25.5, 0.85], [9, 26.0, 40.0, -0.3],
+	[10, 0.0, 15.0, 0.95], [10, 16.0, 30.0, 0.0],
 ]
 
 
@@ -109,10 +119,10 @@ func _ready() -> void:
 
 func _build_course() -> void:
 	var c := course
-	var street := c.add("street", Vector2(0.28, 2.0), Vector2(0.28, STREET_Z1), -0.03, -0.03, 0.12, 0.26)
+	var street := c.add("street", Vector2(0.28, 2.0), Vector2(0.28, STREET_Z1), STREET_WATER_Y, STREET_WATER_Y, 0.12, 0.26)
 	street.cam_right = 0.105
 	street.cam_left = 2.5
-	var slot := c.add("slot", Vector2(0.28, STREET_Z1), Vector2(0.28, END_Z), -0.03, -0.035, 0.12, 0.3)
+	var slot := c.add("slot", Vector2(0.28, STREET_Z1), Vector2(0.28, END_Z), STREET_WATER_Y, -0.035, 0.12, 0.3)
 	slot.half_w_end = 0.08
 	slot.covered = true
 	slot.ceiling = 0.122
@@ -148,12 +158,15 @@ func _build_course() -> void:
 	lane2.cam_left = 1.6
 	lane2.cam_right = 1.7
 	lane2.bank = 0.1
-	var pipe := c.add("pipe", Vector2(0.9, -48.0), Vector2(0.9, -56.3), -0.11, -0.12, 0.15, 0.45)
+	# the culvert: a brick tunnel with a deep channel down the middle and a
+	# stone walkway along each side
+	var pipe := c.add("pipe", Vector2(0.9, -48.0), Vector2(0.9, -56.3), -0.11, -0.12, 0.175, 0.42)
 	pipe.covered = true
-	pipe.pipe_r = 0.3
-	pipe.pipe_cy = 0.14
-	pipe.cam_left = 0.2
-	pipe.cam_right = 0.2
+	pipe.pipe_r = tun.wall
+	pipe.pipe_cy = -0.115 + tun.spring
+	pipe.cam_left = 0.3
+	pipe.cam_right = 0.3
+	pipe.bank = 0.07
 	pipe.drop = true
 	# the town canal: out of the culvert, between the quays, under the bridges,
 	# to the harbour mouth
@@ -162,6 +175,13 @@ func _build_course() -> void:
 	canal.cam_right = 1.45
 	canal.bank = 2.9
 	canal.cam_scale = 2.2
+	# out through the canal mouth into the harbour, between the stone pier and
+	# the fishermen's pontoon, to Papa's mooring
+	var harb := c.add("harbour", Vector2(CANAL_END_X, -57.8), HARBOUR_END, -1.9, -1.9, 2.4, 0.2)
+	harb.cam_left = 2.3
+	harb.cam_right = 2.3
+	harb.bank = 3.0
+	harb.cam_scale = 2.4
 	# how open each stretch is to the wind, and how unsettled its water
 	for r: WaterCourse.Reach in c.reaches:
 		match r.name:
@@ -172,6 +192,9 @@ func _build_course() -> void:
 			"canal":
 				r.wind = 1.0
 				r.eddy = 0.7
+			"harbour":
+				r.wind = 1.0
+				r.eddy = 0.9
 			"pipe": r.eddy = 0.6
 	# the downpipe outlet shoves the boat towards the road
 	c.add_force(Vector2(0.33, -4.0), 0.12, Vector2(-0.35, 0.0))
@@ -235,6 +258,11 @@ func _build_world() -> void:
 	wildlife.name = "Wildlife"
 	wildlife.course = course
 	add_child(wildlife)
+	traffic = BoatTraffic.new()
+	traffic.name = "Boats"
+	traffic.colliders = colliders
+	traffic.wildlife = wildlife
+	add_child(traffic)
 	var b := WorldBuilder.new()
 	Buildings.define_materials(b)
 	StreetKit.define_materials(b)
@@ -460,26 +488,24 @@ func _tufts(xfs: Array[Transform3D], mesh: Mesh, name_: String) -> MultiMeshInst
 	return mmi
 
 
-## The culvert is lit like an old storm drain: separate caged lamps on the
-## crown, each throwing a warm pool on the walls and a glint on the water,
-## with darkness between them and daylight at the far mouth. A conduit runs
-## along the upper wall between the fittings.
+## The culvert is lit like an old storm drain: caged lamps hang from the
+## crown of the arch, each throwing a warm pool down and ahead on the water,
+## the walkways and the brick, with darkness between them and daylight at
+## the far mouth. A conduit runs along the upper wall between the fittings.
+## Things live here: moths and midges at the lamps, spiders in the corners,
+## roaches on the walls, a mouse, a frog and a rat on the walkways - and
+## some of them come for the boat.
 func _culvert_lamps(b: WorldBuilder, world: Node3D, r: WaterCourse.Reach) -> void:
-	var cy := r.pipe_cy
-	var rad := r.pipe_r
-	var crown := cy + rad - 0.002
+	var t := tun
 	var sd := ChannelKit.side(r)
 	var fw := ChannelKit.fwd(r)
 	var P := func(s: float, d: float, y: float) -> Vector3:
-		var q := r.point(s, d, 0)
-		q.y = y
-		return q
-	var wl := r.water_y(SHAFT_S)
-	# conduit along the upper right wall, with a drop to each fitting
+		return r.point(s, d, y)
+	var crown := t.crown() - 0.003
 	var mk := b.k("metal_paint")
-	var cd := 0.085
-	var cyy := cy + sqrt(rad * rad - cd * cd) - 0.022
-	mk.cylinder(P.call(-0.05, cd, cyy), P.call(r.length + 0.05, cd, cyy), 0.007, 6)
+	var cd := 0.24
+	var cyy := t.top(cd) - 0.022
+	mk.cylinder(P.call(-0.05, cd, cyy), P.call(r.length + 0.05, cd, cyy), 0.008, 6)
 	var bulb_mat := StandardMaterial3D.new()
 	bulb_mat.albedo_color = Color(1.0, 0.86, 0.62)
 	bulb_mat.emission_enabled = true
@@ -494,53 +520,55 @@ func _culvert_lamps(b: WorldBuilder, world: Node3D, r: WaterCourse.Reach) -> voi
 	halo_mat.albedo_color = Color(1.0, 0.66, 0.34, 0.5)
 	halo_mat.disable_fog = true
 	for ls: float in PIPE_LAMPS:
-		var top: Vector3 = P.call(ls, 0, crown)
-		# back plate, a short drop from the conduit, glass dome, wire cage
-		mk.box(top + Vector3(-0.026, -0.01, -0.026), top + Vector3(0.026, 0.004, 0.026), Color.WHITE, false)
-		mk.cylinder(P.call(ls, cd, cyy), top + Vector3(0, -0.004, 0) + sd * 0.02, 0.005, 5)
+		var mount: Vector3 = P.call(ls, 0, crown)
+		# a short drop rod from the crown, so the lamp hangs into the tunnel
+		var top: Vector3 = mount + Vector3(0, -0.08, 0)
+		mk.cylinder(mount, top, 0.004, 5)
+		mk.cylinder(P.call(ls, cd, cyy), mount + Vector3(0, -0.01, 0), 0.004, 5)
+		mk.box(top + Vector3(-0.03, -0.008, -0.03), top + Vector3(0.03, 0.006, 0.03), Color.WHITE, false)
 		var dome := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.019
-		sm.height = 0.038
+		sm.radius = 0.022
+		sm.height = 0.044
 		sm.is_hemisphere = true
 		sm.radial_segments = 12
 		sm.rings = 4
 		dome.mesh = sm
 		dome.rotation = Vector3(PI, 0, 0)
-		dome.position = top + Vector3(0, -0.01, 0)
+		dome.position = top + Vector3(0, -0.008, 0)
 		dome.material_override = bulb_mat
 		dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(dome)
-		var ring_y := top.y - 0.022
+		var ring_y := top.y - 0.024
 		var prev := Vector3.ZERO
 		for i in 9:
 			var a := TAU * i / 8.0
-			var p := Vector3(top.x + cos(a) * 0.022, ring_y, top.z + sin(a) * 0.022)
+			var p := Vector3(top.x + cos(a) * 0.025, ring_y, top.z + sin(a) * 0.025)
 			if i > 0:
 				mk.cylinder(prev, p, 0.0015, 3, Color.WHITE, false)
 			if i % 2 == 0 and i < 8:
-				mk.cylinder(p, top + Vector3(cos(a) * 0.024, -0.006, sin(a) * 0.024), 0.0015, 3, Color.WHITE, false)
-				mk.cylinder(p, top + Vector3(0, -0.034, 0), 0.0015, 3, Color.WHITE, false)
+				mk.cylinder(p, top + Vector3(cos(a) * 0.027, -0.004, sin(a) * 0.027), 0.0015, 3, Color.WHITE, false)
+				mk.cylinder(p, top + Vector3(0, -0.038, 0), 0.0015, 3, Color.WHITE, false)
 			prev = p
 		var halo := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(0.2, 0.2)
+		q.size = Vector2(0.24, 0.24)
 		halo.mesh = q
 		halo.material_override = halo_mat
 		halo.position = top + Vector3(0, -0.025, 0)
 		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(halo)
 		# the lamp throws its light one way: down and ahead, a raking pool on
-		# the water and the far wall, with the brick between lamps left dark
+		# the water, the walkways and the far wall, the brick between left dark
 		var light := SpotLight3D.new()
-		var aim := (fw * 0.75 + Vector3.DOWN).normalized()
+		var aim := (fw * 0.7 + Vector3.DOWN).normalized()
 		light.transform = Transform3D(Basis.looking_at(aim, fw), top + Vector3(0, -0.03, 0))
 		light.light_color = Color(1.0, 0.68, 0.38)
-		light.light_energy = 4.2
-		light.spot_range = 2.4
-		light.spot_angle = 50.0
-		light.spot_angle_attenuation = 1.6
-		light.spot_attenuation = 1.2
+		light.light_energy = 5.0
+		light.spot_range = 2.6
+		light.spot_angle = 58.0
+		light.spot_angle_attenuation = 1.5
+		light.spot_attenuation = 1.15
 		light.light_specular = 1.4
 		light.shadow_bias = 0.02
 		light.shadow_normal_bias = 0.5
@@ -549,22 +577,21 @@ func _culvert_lamps(b: WorldBuilder, world: Node3D, r: WaterCourse.Reach) -> voi
 		light.set_meta("energy", light.light_energy)
 		world.add_child(light)
 		pipe_lamps.append(light)
-		# a faint glow round the fitting itself
 		var glow := OmniLight3D.new()
 		glow.position = top + Vector3(0, -0.03, 0)
 		glow.light_color = Color(1.0, 0.7, 0.42)
-		glow.light_energy = 0.35
-		glow.omni_range = 0.6
+		glow.light_energy = 0.4
+		glow.omni_range = 0.7
 		glow.omni_attenuation = 1.5
 		world.add_child(glow)
 		# moths round the lamp, midges in its light
 		for m in 3:
-			wildlife.add_moth(top + Vector3(0, -0.07, 0) + fw * 0.03, 0.06)
-		wildlife.add_flies(top + Vector3(0, -0.16, 0) + fw * 0.15, Vector3(0.08, 0.05, 0.12), 24)
+			wildlife.add_moth(top + Vector3(0, -0.07, 0) + fw * 0.03, 0.07)
+		wildlife.add_flies(top + Vector3(0, -0.2, 0) + fw * 0.15, Vector3(0.1, 0.07, 0.14), 26)
 	# water drips from the crown by the middle lamp, caught in its light
 	var drips := GPUParticles3D.new()
 	drips.amount = 10
-	drips.lifetime = 0.6
+	drips.lifetime = 0.8
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(0.05, 0.002, 0.25)
@@ -575,68 +602,72 @@ func _culvert_lamps(b: WorldBuilder, world: Node3D, r: WaterCourse.Reach) -> voi
 	pm.gravity = Vector3(0, -9.8, 0)
 	drips.process_material = pm
 	drips.draw_pass_1 = Props.drop_mesh(0.005)
-	drips.position = P.call(SHAFT_S + 0.25, -0.04, crown - 0.01)
-	drips.visibility_aabb = AABB(Vector3(-0.3, -0.6, -0.4), Vector3(0.6, 0.7, 0.8))
+	drips.position = P.call(SHAFT_S + 0.25, -0.06, crown - 0.01)
+	drips.visibility_aabb = AABB(Vector3(-0.3, -0.9, -0.4), Vector3(0.6, 1.0, 0.8))
 	world.add_child(drips)
-	var yt := crown
-	# a mouse on a broken brick in the pool of light; it bolts for a side
-	# inlet when the boat comes
-	var brick_at: Vector3 = P.call(SHAFT_S + 0.14, -0.125, wl - 0.03)
+	var ly := t.ledge
+	# a broken brick fallen into the channel under the middle lamp
+	var brick_at: Vector3 = P.call(SHAFT_S + 0.14, -0.12, -0.03)
 	world.add_child(Props.mi(Props.brick_chunk(), brick_at, Vector3(0, 0.35, 0.12)))
 	colliders.circle(Vector2(brick_at.x, brick_at.z), 0.045, 1.0, "stone")
+	# side drains in the walls at walkway level, where small things bolt
+	for inl: Array in [[SHAFT_S + 0.95, -1.0], [2.1, 1.0], [6.5, -1.0]]:
+		var ip: Vector3 = P.call(inl[0], (t.wall - 0.002) * float(inl[1]), ly + 0.045)
+		var inn: Vector3 = -sd * float(inl[1])
+		for ring: Array in [[0.045, Color(0.3, 0.29, 0.27)], [0.034, Color(0.015, 0.015, 0.015)]]:
+			var disc := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = ring[0]
+			cm.bottom_radius = ring[0]
+			cm.height = 0.004
+			cm.radial_segments = 16
+			disc.mesh = cm
+			disc.material_override = Mats.std(ring[1], 0.6)
+			disc.transform = Transform3D(Basis.looking_at(fw, inn), ip + inn * (0.001 if ring[0] > 0.04 else 0.003))
+			world.add_child(disc)
+	# a mouse on the left walkway in the pool of light: it bolts along the
+	# walkway and into the side drain when the boat comes
 	var inlet_s := SHAFT_S + 0.95
-	var iy := wl + 0.07
-	var ix := sqrt(maxf(rad * rad - pow(iy - cy, 2.0), 0.0)) - 0.004
-	var inlet_n := (-sd * ix + Vector3.UP * (iy - cy)).normalized()
-	for ring: Array in [[0.04, Color(0.32, 0.32, 0.3)], [0.03, Color(0.02, 0.02, 0.02)]]:
-		var disc := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = ring[0]
-		cm.bottom_radius = ring[0]
-		cm.height = 0.004
-		cm.radial_segments = 16
-		disc.mesh = cm
-		disc.material_override = Mats.std(ring[1], 0.6)
-		var pos: Vector3 = P.call(inlet_s, -ix, iy) - inlet_n * (0.002 if ring[0] > 0.035 else 0.004)
-		disc.transform = Transform3D(Basis.looking_at(inlet_n.cross(fw), inlet_n), pos)
-		world.add_child(disc)
-	critters.add_mouse(brick_at + Vector3.UP * 0.066, PI * 0.8, [
-		P.call(SHAFT_S + 0.4, -0.172, wl + 0.03),
-		P.call(inlet_s - 0.08, -0.19, wl + 0.055),
-		P.call(inlet_s, -ix + 0.01, iy - 0.015),
-		P.call(inlet_s, -ix - 0.05, iy - 0.015)], 0.55)
-	# bats roosting under the grate and on the crown further down; the boat
-	# disturbs them and they stream out of the culvert mouth
-	var out := r.point(r.length + 0.6, 0, 0.2)
+	critters.add_mouse(P.call(SHAFT_S + 0.1, -0.3, ly), PI * 0.8, [
+		P.call(SHAFT_S + 0.4, -0.32, ly),
+		P.call(inlet_s - 0.1, -0.38, ly),
+		P.call(inlet_s, -t.wall + 0.02, ly + 0.02),
+		P.call(inlet_s, -t.wall - 0.06, ly + 0.02)], 0.55)
+	# bats roosting on the crown; the boat disturbs them and they stream out
+	var out := r.point(r.length + 0.6, 0, 0.3)
 	var away := r.point(r.length + 3.0, 1.0, 2.2)
 	var trig := r.point(SHAFT_S - 0.3, 0, 0)
-	critters.add_bat(P.call(SHAFT_S - 0.07, 0.03, yt - 0.004), [P.call(SHAFT_S + 0.35, 0.0, cy + 0.12), P.call(r.length - 0.5, 0.02, cy + 0.15), out, away], 0.6, trig)
-	critters.add_bat(P.call(SHAFT_S + 0.08, -0.04, yt - 0.006), [P.call(SHAFT_S + 0.45, -0.03, cy + 0.1), P.call(r.length - 0.4, -0.04, cy + 0.12), out + Vector3(0.2, 0.1, 0), away + Vector3(-1.5, 0.5, 0)], 0.6, trig, 0.35)
-	# spiders in the crown between the lamps
-	for ws: float in [2.8, 5.75, 7.7]:
-		var dd := 0.12 if ws != 5.75 else -0.12
-		var yy := cy + sqrt(rad * rad - dd * dd) - 0.035
-		var wpos: Vector3 = P.call(ws, dd, yy)
-		var axis: Vector3 = P.call(ws, 0.0, cy)
-		wildlife.add_web(wpos, (axis - wpos).normalized(), 0.1)
-	# cockroaches working along the walls above the waterline
-	for rr: Array in [[0.7, -1.0, 0.09], [2.9, 1.0, 0.12], [5.0, -1.0, 0.16], [6.8, 1.0, 0.1]]:
-		var y0: float = wl + rr[2]
-		var dw: float = sqrt(maxf(rad * rad - pow(y0 - cy, 2.0), 0.0)) - 0.002
+	critters.add_bat(P.call(SHAFT_S - 0.12, 0.05, crown - 0.004), [P.call(SHAFT_S + 0.35, 0.0, t.spring + 0.15), P.call(r.length - 0.5, 0.02, t.spring + 0.2), out, away], 0.6, trig)
+	critters.add_bat(P.call(SHAFT_S + 0.12, -0.06, crown - 0.006), [P.call(SHAFT_S + 0.45, -0.03, t.spring + 0.1), P.call(r.length - 0.4, -0.04, t.spring + 0.18), out + Vector3(0.2, 0.1, 0), away + Vector3(-1.5, 0.5, 0)], 0.6, trig, 0.35)
+	# spider webs: low in the corners where walkway meets wall, high where
+	# the arch springs, and across the lamp drops
+	var wi := 0
+	for ws: float in [0.5, 1.15, 2.4, 2.9, 3.7, 4.6, 5.3, 5.9, 6.9, 7.6, 8.0]:
+		var sx := 1.0 if wi % 2 == 0 else -1.0
+		var high := wi % 3 == 1
+		var wpos: Vector3 = P.call(ws, sx * (t.wall - 0.05), (t.spring + 0.06) if high else (ly + 0.05))
+		var nrm: Vector3 = (fw * 0.55 - sd * sx * 0.8 + (Vector3.DOWN * 0.3 if high else Vector3.UP * 0.2)).normalized()
+		wildlife.add_web(wpos, nrm, 0.13 if high else 0.1)
+		wi += 1
+	# cockroaches working the walls and walkways
+	for rr: Array in [[0.7, -1.0, 0.09], [2.9, 1.0, 0.16], [5.0, -1.0, 0.22], [6.8, 1.0, 0.12], [3.3, -1.0, 0.0], [7.3, 1.0, 0.0]]:
 		var pts: Array = []
+		var on_wall: bool = float(rr[2]) > 0.0
 		for j in 5:
-			var ss: float = rr[0] + j * 0.14
-			var yj: float = y0 + sin(j * 1.3) * 0.02
-			var dj: float = sqrt(maxf(rad * rad - pow(yj - cy, 2.0), 0.0)) - 0.002
-			pts.append(P.call(ss, dj * rr[1], yj))
-		var nrm: Vector3 = -(sd * dw * rr[1] + Vector3.UP * (y0 - cy)).normalized()
-		wildlife.add_roach(pts, nrm)
-	# a rat on the silt by the last lamp: it slips in and swims across ahead
-	wildlife.add_rat(P.call(6.1, -0.135, wl + 0.004), atan2(-sd.x, -sd.z), [
-		P.call(6.25, -0.06, wl - 0.006), P.call(6.5, 0.06, wl - 0.006), P.call(6.9, 0.13, wl - 0.006), P.call(7.3, 0.14, wl - 0.03)],
-		P.call(5.3, 0.0, wl), 0.55)
-	var roost: Vector3 = P.call(6.5, 0.0, yt - 0.004)
-	critters.add_bat(roost, [P.call(6.7, 0.02, cy + 0.12), P.call(r.length - 0.3, 0.0, cy + 0.14), out + Vector3(-0.2, 0.2, 0), away + Vector3(1.0, -0.4, 0)], 0.75, r.point(5.6, 0, 0))
+			var ss: float = rr[0] + j * 0.15
+			if on_wall:
+				pts.append(P.call(ss, (t.wall - 0.002) * float(rr[1]), ly + float(rr[2]) + sin(j * 1.3) * 0.03))
+			else:
+				pts.append(P.call(ss, (t.chan_hw + 0.08 + sin(j * 1.7) * 0.06) * float(rr[1]), ly + 0.001))
+		wildlife.add_roach(pts, (-sd * float(rr[1])) if on_wall else Vector3.UP)
+	# the rat: it runs along the right walkway beside the boat, then leaps at
+	# it, swims across and scrambles out on the far side
+	wildlife.add_ledge_rat(r, 5.0, 1.0, tun, 5.1, 6.4)
+	# a spider lets itself down on a thread from the arch; if the boat passes
+	# beneath, it lands aboard and rides for a while
+	wildlife.add_dropper(r, 2.3, 0.0, tun, 1.6)
+	# a frog on the left walkway jumps in ahead of the boat
+	wildlife.add_frog(r, 7.15, -1.0, tun, 6.4)
 
 
 ## The town along the canal: terraces on both quays, two stone footbridges,
@@ -666,39 +697,50 @@ func _build_town(b: WorldBuilder, world: Node3D, top: float) -> void:
 	# steps down to the water on the north quay
 	TownKit.quay_steps(b, 26.0, -56.3, -1.0, top, wy - 0.05, 0.7)
 	colliders.capsule(Vector2(26.0, -56.65), Vector2(26.0 + 14 * 0.28, -56.65), 0.36, 1.0, "steps")
-	# dinghies on their moorings: the boat has to pick a way between them
+	# boats on their moorings: the paper boat has to pick a way between them
 	var moored := [[6.0, -1.0, Color(0.16, 0.3, 0.52), Color(0.92, 0.9, 0.84), 0.06],
-		[15.5, 0.95, Color(0.82, 0.8, 0.74), Color(0.62, 0.12, 0.1), -0.08],
-		[24.8, -0.9, Color(0.18, 0.4, 0.3), Color(0.9, 0.76, 0.3), 0.1]]
+		[30.5, -1.0, Color(0.18, 0.4, 0.3), Color(0.9, 0.76, 0.3), 0.1]]
 	for m: Array in moored:
 		var p := cr.point(m[0] - (-4.0), m[1], 0)
-		var hull := MeshInstance3D.new()
-		hull.mesh = TownKit.dinghy_mesh(m[2], m[3])
-		hull.position = p + Vector3(0, 0.08, 0)
-		hull.rotation = Vector3(0, PI * 0.5 + m[4], 0.03)
+		var hull := Node3D.new()
+		var hm := MeshInstance3D.new()
+		hm.mesh = TownKit.dinghy_mesh(m[2], m[3])
+		hm.rotation.y = PI
+		hull.add_child(hm)
 		hull.name = "Dinghy"
-		world.add_child(hull)
+		hull.set_meta("length", 2.8)
+		hull.set_meta("beam", 1.15)
+		traffic.add_moored(hull, p + Vector3(0, 0.08, 0), PI * 0.5 + m[4], 0.6)
 		dinghies.append(hull)
-		var ax := Vector2(cos(m[4]), -sin(m[4])) * 1.25
-		colliders.capsule(Vector2(p.x, p.z) - ax, Vector2(p.x, p.z) + ax, 0.5, 1.0, "dinghy")
 		# painter rope to a ring on the quay
 		var qz := -56.3 if m[1] > 0 else -59.3
 		b.k("rust").cylinder(Vector3(p.x + 1.3, wy + 0.25, p.z), Vector3(p.x + 1.9, wy + 1.4, qz), 0.012, 4)
+	# a narrowboat moored against the south quay between the bridges, its
+	# fenders on the stones: the way past is the narrow water on the north side
+	var nb := BoatKit.narrowboat(9.0, Color(0.12, 0.3, 0.2), Color(0.58, 0.1, 0.08), 5)
+	traffic.add_moored(nb, cr.point(15.8 + 4.0, -0.42, 0.0), -PI * 0.5, 0.25)
+	for mx: float in [12.2, 19.6]:
+		b.k("rust").cylinder(Vector3(mx, wy + 0.4, -59.15), Vector3(mx - 0.3 * signf(mx - 16.0), top, -59.45), 0.015, 4)
+	# a rower who goes down to the harbour mouth and back, keeping to the
+	# north side; their wash rocks the paper boat
+	var rower := BoatKit.rowing_boat(Color(0.62, 0.16, 0.1), Color(0.92, 0.88, 0.76), 7)
+	traffic.add_shuttle(rower, [cr.point(27.5 + 4.0, 0.55, 0.0), cr.point(CANAL_END_X + 4.0 + 1.5, 0.55, 0.0)], 0.55, 5.0, 2.0)
 	# a mallard and her ducklings, another pair further down
 	var loop1: Array = []
 	for a in 8:
 		var t := TAU * a / 8.0
-		loop1.append(cr.point(16.0 + cos(t) * 3.2, -0.2 + sin(t) * 0.75, 0.0))
-	var mum := wildlife.add_duck(loop1, -1, 0.0)
+		loop1.append(cr.point(7.5 + cos(t) * 1.2, -0.6 + sin(t) * 0.28, 0.0))
+	var mum := wildlife.add_duck(loop1, -1, 0.0, "hen")
 	for dl in 3:
 		wildlife.add_duck([], mum, dl * 0.22)
 	var loop2: Array = []
 	for a in 8:
 		var t := TAU * a / 8.0
-		loop2.append(cr.point(29.0 - cos(t) * 2.5, 0.15 + sin(t) * 0.8, 0.0))
-	wildlife.add_duck(loop2, -1, 3.0)
+		loop2.append(course.reaches[10].point(3.0 - cos(t) * 1.5, -1.5 + sin(t) * 0.4, 0.0))
+	var drake := wildlife.add_duck(loop2, -1, 3.0, "drake")
+	wildlife.add_duck([], drake, 0.15, "hen")
 	# gulls on the bridge parapets and a bollard
-	wildlife.add_gull(Vector3(BRIDGES_X[0] - 1.06, top + 1.07, -57.2), PI * 0.5, Vector3(BRIDGES_X[0] + 7.0, top + 4.5, -52.0), 2.6)
+	wildlife.add_gull(Vector3(BRIDGES_X[0] - 1.06, top + 1.07, -56.55), PI * 0.5, Vector3(BRIDGES_X[0] + 7.0, top + 4.5, -52.0), 2.6)
 	wildlife.add_gull(Vector3(BRIDGES_X[1] + 1.06, top + 1.07, -58.6), -PI * 0.4, Vector3(BRIDGES_X[1] + 9.0, top + 5.0, -64.0), 2.4)
 	wildlife.add_gull(Vector3(BRIDGES_X[1] - 1.06, top + 1.07, -57.0), PI * 0.6, Vector3(BRIDGES_X[1] + 6.0, top + 6.0, -66.0), 3.2)
 	# bunting across the canal by the first bridge and the steps
@@ -741,6 +783,179 @@ func _town_row(b: WorldBuilder, world: Node3D, x0: float, x1: float, z: float, s
 
 
 ## A small step down where one channel spills into the next.
+## A slab of stone or timber along a reach: s0..s1 along, d0..d1 across,
+## y0..y1 high (water-relative); top and all four sides.
+func _reach_slab(k: MeshKit, r: WaterCourse.Reach, s0: float, s1: float, d0: float, d1: float, y0: float, y1: float, col := Color.WHITE) -> void:
+	var c := [r.point(s0, d0, y0), r.point(s1, d0, y0), r.point(s1, d1, y0), r.point(s0, d1, y0)]
+	var up := Vector3(0, y1 - y0, 0)
+	var fw := Vector3(r.dir.x, 0, r.dir.y)
+	var rt := Vector3(r.right.x, 0, r.right.y)
+	k.face([c[0] + up, c[1] + up, c[2] + up, c[3] + up], Vector3.UP, col)
+	k.face([c[0], c[1], c[1] + up, c[0] + up], -rt, col)
+	k.face([c[3], c[2], c[2] + up, c[3] + up], rt, col)
+	k.face([c[0], c[3], c[3] + up, c[0] + up], -fw, col)
+	k.face([c[1], c[2], c[2] + up, c[1] + up], fw, col)
+
+
+## The harbour finale: a stone pier on the south side of the fairway, the
+## fishermen's pontoon on the north, fishing boats moored on both, a launch
+## crossing the fairway, Papa's empty mooring buoy at the end and Old Nell
+## waiting on the pier end with her lantern.
+func _build_harbour_finale(b: WorldBuilder, world: Node3D) -> void:
+	var hr: WaterCourse.Reach = course.reaches[10]
+	var L := hr.length
+	b.zone = "harbour_finale"
+	b.xf = Transform3D.IDENTITY
+	# the stone pier: wall faces down into the water, a coping and iron rings
+	_reach_slab(b.k("quay"), hr, -0.6, L - 3.6, -4.2, -2.45, -2.5, 1.25)
+	_reach_slab(b.k("coping"), hr, -0.6, L - 3.5, -2.5, -2.4, 1.15, 1.32, Color(0.85, 0.85, 0.83))
+	var s := 1.5
+	while s < L - 4.0:
+		var bp := hr.point(s, -2.62, 1.25)
+		TownKit.bollard(b, bp)
+		b.k("rust").cylinder(hr.point(s + 0.6, -2.41, 0.55), hr.point(s + 0.6, -2.38, 0.42), 0.07, 8)
+		s += 3.0
+	# a ladder down the pier face
+	for dz: float in [-0.2, 0.2]:
+		b.k("rust").cylinder(hr.point(6.0 + dz, -2.42, -0.6), hr.point(6.0 + dz, -2.42, 1.25), 0.02, 6)
+	var ry := -0.5
+	while ry < 1.2:
+		b.k("rust").cylinder(hr.point(5.8, -2.4, ry), hr.point(6.2, -2.4, ry), 0.015, 6)
+		ry += 0.3
+	# the pontoon: timber deck on floats, held by piles
+	_reach_slab(b.k("wood_wet"), hr, 0.8, L - 5.0, 2.45, 3.4, -0.05, 0.22, Color(0.75, 0.7, 0.62))
+	_reach_slab(b.k("float"), hr, 0.9, L - 5.1, 2.5, 3.35, -0.2, -0.05, Color(0.3, 0.3, 0.32))
+	s = 1.5
+	while s < L - 5.0:
+		b.k("wood_wet").cylinder(hr.point(s, 3.55, -2.4), hr.point(s, 3.55, 1.8), 0.14, 8, Color(0.5, 0.42, 0.32))
+		b.k("wood_wet").cylinder(hr.point(s, 2.42, 0.22), hr.point(s, 2.42, 0.55), 0.04, 6, Color(0.55, 0.46, 0.36))
+		s += 3.2
+	# fishing boats: one alongside the pier, narrowing the fairway; the rest
+	# on the far sides of the pier and pontoon, and out at anchor
+	var yaw := atan2(-hr.dir.x, -hr.dir.y) + PI
+	traffic.add_moored(BoatKit.fishing_boat(7.5, Color(0.12, 0.28, 0.5), 3), hr.point(9.0, -1.15, 0.0), yaw, 1.0)
+	traffic.add_moored(BoatKit.fishing_boat(8.5, Color(0.55, 0.12, 0.1), 4), hr.point(5.0, 4.95, 0.0), yaw + 0.05, 1.0)
+	traffic.add_moored(BoatKit.fishing_boat(7.0, Color(0.15, 0.35, 0.25), 6), hr.point(12.5, 4.9, 0.0), yaw - PI, 1.0)
+	traffic.add_moored(BoatKit.fishing_boat(8.0, Color(0.2, 0.22, 0.25), 8), hr.point(7.0, -6.0, 0.0), yaw + 0.1, 1.2)
+	traffic.add_moored(BoatKit.launch(Color(0.85, 0.82, 0.74), Color(0.4, 0.2, 0.1), 9), hr.point(14.5, -5.6, 0.0), yaw - 0.3, 1.2)
+	traffic.add_moored(BoatKit.fishing_boat(9.0, Color(0.5, 0.45, 0.2), 10), hr.point(26.0, 8.0, 0.0), yaw + 0.8, 1.4)
+	traffic.add_moored(BoatKit.fishing_boat(7.5, Color(0.12, 0.2, 0.4), 11), hr.point(30.0, -9.0, 0.0), yaw - 0.5, 1.4)
+	# the harbour launch crosses the fairway between the pier end and the mooring
+	var ln := BoatKit.launch(Color(0.82, 0.8, 0.72), Color(0.12, 0.25, 0.45), 12)
+	traffic.add_shuttle(ln, [hr.point(L - 2.6, -14.0, 0.0), hr.point(L - 2.6, 14.0, 0.0)], 2.0, 3.5, 4.0)
+	# Papa's mooring buoy - the Kestrel isn't on it
+	var buoy := Node3D.new()
+	buoy.name = "MooringBuoy"
+	world.add_child(buoy)
+	buoy.position = hr.point(L - 0.35, 0.0, 0.0)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.75, 0.12, 0.08)
+	red.roughness = 0.4
+	var sp := SphereMesh.new()
+	sp.radius = 0.32
+	sp.height = 0.55
+	var bm := MeshInstance3D.new()
+	bm.mesh = sp
+	bm.material_override = red
+	bm.position.y = 0.08
+	buoy.add_child(bm)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.05
+	tm.outer_radius = 0.08
+	ring.mesh = tm
+	ring.material_override = Mats.pbr("metal", 0.3, {"wetness": 0.8})
+	ring.position.y = 0.38
+	ring.rotation.x = PI * 0.5
+	buoy.add_child(ring)
+	var lbl := Label3D.new()
+	lbl.text = "KESTREL"
+	lbl.font_size = 40
+	lbl.pixel_size = 0.0022
+	lbl.modulate = Color(0.95, 0.93, 0.88)
+	lbl.outline_size = 0
+	lbl.position = Vector3(0, 0.62, 0)
+	lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	lbl.no_depth_test = false
+	buoy.add_child(lbl)
+	colliders.circle(Vector2(buoy.position.x, buoy.position.z), 0.3, 0.3, "buoy")
+	# Old Nell on the pier end, lantern in hand
+	nell = BoatKit.keeper()
+	world.add_child(nell)
+	nell.position = hr.point(L - 4.0, -3.0, 1.25)
+	var to := hr.point(L - 0.35, 0.0, 1.32) - nell.position
+	nell.rotation.y = atan2(-to.x, -to.z)
+	# the far shore across the bay: low hills and a headland, softened by the
+	# rain haze, with a scatter of cottages along the water
+	b.zone = "far_shore"
+	var ks := b.k("silhouette")
+	var o := Vector3(70.0, -2.6, -70.0)
+	var steps := 48
+	var prev := Vector3.ZERO
+	var prev_h := 0.0
+	for i in steps + 1:
+		var a := deg_to_rad(lerpf(-75.0, 35.0, float(i) / steps))
+		var rad := 165.0 + 20.0 * sin(i * 0.7)
+		var p := o + Vector3(cos(a) * rad, 0, sin(a) * rad)
+		var h := 6.0 + 4.0 * sin(i * 0.37 + 1.0) + 2.5 * sin(i * 1.3) + (6.0 if i > 30 and i < 38 else 0.0)
+		if i > 0:
+			ks.face([prev, p, p + Vector3(0, h, 0), prev + Vector3(0, prev_h, 0)], o - p, Color(0.55, 0.58, 0.6))
+			if i % 3 == 0 and i < 28:
+				var c := prev.lerp(p, 0.5) + (o - p).normalized() * 6.0
+				ks.box(c + Vector3(-3, 0, -2), c + Vector3(3, 4.5, 2), Color(0.75, 0.74, 0.72))
+		prev = p
+		prev_h = h
+	b.zone = "harbour"
+
+
+## Lucky stars: little folded paper stars Mira made, lost along the way.
+func _lucky_star(parent: Node3D, p: Vector3, col: Color, name_: String) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.6
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 0.35
+	m.rim_enabled = true
+	m.rim = 0.4
+	var mi := MeshInstance3D.new()
+	mi.mesh = _star_mesh()
+	mi.material_override = m
+	mi.position = p + Vector3(0, 0.004, 0)
+	mi.rotation = Vector3(0, rng.randf() * TAU, 0)
+	mi.name = "Star_" + name_
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	crayons.append({"node": mi, "pos": p, "got": false, "name": name_, "base_y": p.y + 0.004, "kind": "star"})
+
+
+static var _star: ArrayMesh
+static func _star_mesh() -> ArrayMesh:
+	if _star:
+		return _star
+	# a puffed five-point star, 2 cm across, creased along each point
+	var k := MeshKit.new()
+	var ro := 0.011
+	var ri := 0.0048
+	var h := 0.0042
+	var pts: Array = []
+	for i in 10:
+		var a := TAU * i / 10.0 - PI * 0.5
+		var rr := ro if i % 2 == 0 else ri
+		pts.append(Vector3(cos(a) * rr, 0, sin(a) * rr))
+	for sy: float in [1.0, -1.0]:
+		var c := Vector3(0, h * sy, 0)
+		for i in 10:
+			var a: Vector3 = pts[i]
+			var bb: Vector3 = pts[(i + 1) % 10]
+			var n := (a - c).cross(bb - c)
+			if n.y * sy < 0.0:
+				n = -n
+			k.face([c, a, bb], n)
+	_star = k.build()
+	return _star
+
+
 func _weir(b: WorldBuilder, r: WaterCourse.Reach, s: float, y_top: float, y_bot: float) -> void:
 	var hw := r.hw(s) + 0.005
 	var p0 := r.point(s, -hw, 0)
@@ -753,24 +968,32 @@ func _build_harbour(b: WorldBuilder, world: Node3D) -> void:
 	b.xf = Transform3D.IDENTITY
 	var pipe := course.reaches[8]
 	var top := 0.9
-	# culvert: an old brick barrel vault, smooth and true, with stone-faced
-	# arch rings at every lamp and at both mouths
-	var brick := Mats.pbr("brick", 0.9, {"wetness": 0.85, "streaks": 0.9, "rough_scale": 0.9, "tint": Color(0.78, 0.6, 0.48)})
-	var ring_mat := Mats.pbr("brick2", 0.7, {"wetness": 0.8, "streaks": 0.6, "tint": Color(0.7, 0.62, 0.55)})
-	ChannelKit.vault(world, pipe, pipe.pipe_cy, pipe.pipe_r, brick, 48)
-	for rs: float in [0.06] + PIPE_LAMPS + [pipe.length - 0.06]:
-		ChannelKit.vault_ring(world, pipe, rs, pipe.pipe_cy, pipe.pipe_r, ring_mat, 0.11 if rs < 0.1 or rs > pipe.length - 0.1 else 0.075)
-	for i in 4:
-		var a := pipe.length * i / 4.0
-		ChannelKit.pipe_algae(b, pipe, pipe.pipe_cy, pipe.pipe_r, a, a + pipe.length / 4.0, 0.08 if absf(a + pipe.length / 8.0 - SHAFT_S) < 1.2 else 0.05, "algae", 48)
+	# culvert: a brick tunnel - lighter, finer brick than the street walls -
+	# with a channel down the middle, stone walkways and a brick arch, and
+	# projecting brick rings at every lamp and at both mouths
+	var brick := Mats.pbr("brick2", 1.3, {"wetness": 0.7, "streaks": 0.7, "rough_scale": 0.95, "normal_depth": 0.55, "tint": Color(0.9, 0.78, 0.68)})
+	var ring_mat := Mats.pbr("brick2", 0.9, {"wetness": 0.7, "streaks": 0.5, "normal_depth": 0.6, "tint": Color(0.78, 0.66, 0.58)})
+	var flags := Mats.pbr("paver", 0.7, {"wetness": 0.9, "puddles": 0.5, "puddle_scale": 3.0, "tint": Color(0.72, 0.7, 0.66)})
+	var silt := Mats.pbr("soil", 0.8, {"wetness": 1.0, "tint": Color(0.35, 0.32, 0.26)})
+	var cope := Mats.pbr("curb", 0.5, {"wetness": 0.9, "streaks": 0.4, "tint": Color(0.7, 0.68, 0.63)})
+	ChannelKit.tunnel(world, pipe, tun, {"bed": silt, "chan": ring_mat, "ledge": flags, "brick": brick, "cope": cope}, -0.02, pipe.length + 0.02, 24)
+	for rs: float in [0.04] + PIPE_LAMPS + [pipe.length - 0.04]:
+		ChannelKit.tunnel_ring(world, pipe, tun, rs, ring_mat, 0.09 if rs < 0.1 or rs > pipe.length - 0.1 else 0.06)
+	# slime on the channel walls at the waterline
+	ChannelKit.algae_band(b, pipe, 0.0, pipe.length, tun.chan_hw, -1.0, -0.03, 0.035, "algae", 0.5)
+	ChannelKit.algae_band(b, pipe, 0.0, pipe.length, -tun.chan_hw, 1.0, -0.03, 0.03, "algae", 0.6)
 	_culvert_lamps(b, world, pipe)
 	# slime at the canal waterline along both quays
 	var cl: float = course.reaches[9].length
 	ChannelKit.algae_band(b, course.reaches[9], -8.0, cl + 1.0, 1.5, -1.0, -0.06, 0.13, "algae", 0.9)
 	ChannelKit.algae_band(b, course.reaches[9], -8.0, cl + 1.0, -1.5, 1.0, -0.06, 0.11, "algae", 0.8)
 	var XE := CANAL_END_X
-	HarbourKit.headwall(b, Vector3(0.9, pipe.pipe_cy, -48.0), Vector3(0, 0, 1), pipe.pipe_r, -12.9, 13.1, -0.3, top, "stone_wall")
-	HarbourKit.headwall(b, Vector3(0.9, pipe.pipe_cy, -56.3), Vector3(0, 0, -1), pipe.pipe_r, -12.9, 13.1, -2.6, top, "quay")
+	HarbourKit.headwall(b, Vector3(0.9, pipe.pipe_cy, -48.0), Vector3(0, 0, 1), pipe.pipe_r, -12.9, 13.1, -0.3, top, "stone_wall", false)
+	HarbourKit.headwall(b, Vector3(0.9, pipe.pipe_cy, -56.3), Vector3(0, 0, -1), pipe.pipe_r, -12.9, 13.1, -2.6, top, "quay", false)
+	# the faces round the horseshoe mouths
+	var hh := pipe.pipe_r + 0.08
+	ChannelKit.portal(b, pipe, tun, 0.0, Vector3(0, 0, 1), hh, pipe.pipe_cy - hh - pipe.water_y(0.0), pipe.pipe_cy + hh - pipe.water_y(0.0), "stone_wall")
+	ChannelKit.portal(b, pipe, tun, pipe.length, Vector3(0, 0, -1), hh, pipe.pipe_cy - hh - pipe.water_y(pipe.length), pipe.pipe_cy + hh - pipe.water_y(pipe.length), "quay")
 	b.k("quay").face([Vector3(13.1, -2.6, -56.3), Vector3(XE, -2.6, -56.3), Vector3(XE, top, -56.3), Vector3(13.1, top, -56.3)], Vector3(0, 0, -1))
 	# harbour road on the embankment
 	b.k("cobble").face([Vector3(-12, top, -48.0), Vector3(XE, top, -48.0), Vector3(XE, top, -56.3), Vector3(-12, top, -56.3)], Vector3.UP)
@@ -805,6 +1028,7 @@ func _build_harbour(b: WorldBuilder, world: Node3D) -> void:
 	_build_town(b, world, top)
 	# the harbour opens to the east; the lighthouse stands on the breakwater
 	lighthouse_lamp = HarbourKit.lighthouse(b, world, LIGHTHOUSE)
+	_build_harbour_finale(b, world)
 
 
 func _build_water(world: Node3D) -> void:
@@ -812,7 +1036,7 @@ func _build_water(world: Node3D) -> void:
 	for i in R.size():
 		var r: WaterCourse.Reach = R[i]
 		var rain_k := 0.0 if r.covered else 1.0
-		var murk := Color(0.26, 0.23, 0.17)
+		var murk := Color(0.3, 0.26, 0.19)
 		if r.name == "canal":
 			murk = Color(0.1, 0.13, 0.12)
 		elif r.name == "pipe":
@@ -822,11 +1046,15 @@ func _build_water(world: Node3D) -> void:
 			m.set_shader_parameter("absorb", Vector3(22.0, 26.0, 34.0))
 		match r.name:
 			"street":
-				ChannelKit.water(world, r, -0.19, 0.124, m, -(STREET_Z0 - 2.0), r.length)
+				m.set_shader_parameter("absorb", Vector3(30.0, 36.0, 50.0))
+				m.set_shader_parameter("streaks", 0.9)
+				ChannelKit.water(world, r, -0.55, 0.124, m, -(STREET_Z0 - 2.0), r.length)
 			"canal":
 				ChannelKit.water(world, r, -1.52, 1.52, m, -8.0, r.length + 0.5)
+			"harbour":
+				pass    # the open harbour plane below
 			"pipe":
-				ChannelKit.water(world, r, -0.165, 0.165, m, -0.02, r.length)
+				ChannelKit.water(world, r, -tun.chan_hw - 0.004, tun.chan_hw + 0.004, m, -0.02, r.length)
 			_:
 				var e := 0.0 if r.drop else 0.02
 				ChannelKit.water(world, r, -r.half_w - 0.006, r.half_w + 0.006, m, -0.02, r.length + e, -r.hw(r.length) - 0.006, r.hw(r.length) + 0.006)
@@ -834,8 +1062,8 @@ func _build_water(world: Node3D) -> void:
 	var hm := Mats.water(1.0, Vector2(0.05, 0.0), Color(0.09, 0.12, 0.12))
 	hm.set_shader_parameter("wave_tile", 1.2)
 	var k := MeshKit.new()
-	k.face([Vector3(CANAL_END_X, -1.92, -59.3), Vector3(400, -1.92, -59.3), Vector3(400, -1.92, -400), Vector3(CANAL_END_X, -1.92, -400)], Vector3.UP)
-	k.face([Vector3(CANAL_END_X, -1.92, -40), Vector3(400, -1.92, -40), Vector3(400, -1.92, -59.3), Vector3(CANAL_END_X, -1.92, -59.3)], Vector3.UP)
+	k.face([Vector3(CANAL_END_X, -1.9, -59.3), Vector3(400, -1.9, -59.3), Vector3(400, -1.9, -400), Vector3(CANAL_END_X, -1.9, -400)], Vector3.UP)
+	k.face([Vector3(CANAL_END_X, -1.9, -40), Vector3(400, -1.9, -40), Vector3(400, -1.9, -59.3), Vector3(CANAL_END_X, -1.9, -59.3)], Vector3.UP)
 	var mi := MeshInstance3D.new()
 	mi.mesh = k.build()
 	mi.material_override = hm
@@ -843,12 +1071,12 @@ func _build_water(world: Node3D) -> void:
 	world.add_child(mi)
 	# the culvert pours into the canal
 	var pipe: WaterCourse.Reach = R[8]
-	HarbourKit.waterfall(world, pipe.point(pipe.length, 0, 0.002), Vector3(0, 0, -1), 0.26, pipe.speed + 0.1, R[9].y0)
+	HarbourKit.waterfall(world, pipe.point(pipe.length, 0, 0.002), Vector3(0, 0, -1), tun.chan_hw * 2.0 - 0.02, pipe.speed + 0.1, R[9].y0)
 
 
 ## Dark interiors: the slot and the culvert don't see the sky.
 func _build_light_volumes(world: Node3D) -> void:
-	for spec: Array in [[Vector3(0.28, 0.05, -27.15), Vector3(0.5, 0.35, 1.8)], [Vector3(0.9, 0.14, -52.15), Vector3(0.75, 0.75, 8.4)]]:
+	for spec: Array in [[Vector3(0.28, 0.05, -27.15), Vector3(0.5, 0.35, 1.8)], [Vector3(0.9, 0.24, -52.15), Vector3(0.95, 0.9, 8.4)]]:
 		var p := ReflectionProbe.new()
 		p.position = spec[0]
 		p.size = spec[1]
@@ -919,6 +1147,14 @@ func _build_gameplay() -> void:
 	_crayon(props, Vector3(0.36, R[0].y0, -12.5), Color(0.12, 0.3, 0.75), "blue")
 	_crayon(props, R[2].point(3.5, -0.045, 0), Color(0.75, 0.12, 0.1), "red")
 	_crayon(props, Vector3(1.0, R[5].y0, -43.6), Color(0.9, 0.7, 0.1), "yellow")
+	# lucky stars, folded from coloured paper; one or two on every stretch
+	var star_cols := [Color(1.0, 0.45, 0.55), Color(0.35, 0.65, 1.0), Color(1.0, 0.8, 0.2), Color(0.5, 0.9, 0.5), Color(0.8, 0.55, 1.0), Color(1.0, 0.6, 0.25)]
+	var spots := [[0, 5.0, 0.0], [0, 16.0, -0.06], [0, 22.5, 0.06], [2, 5.5, 0.02], [5, 2.6, 0.03], [7, 1.6, 0.0],
+		[8, 3.0, 0.0], [8, 6.6, -0.05], [9, 11.0, 0.35], [9, 21.0, 0.85], [9, 31.0, -0.3], [10, 7.5, 1.1]]
+	for i in spots.size():
+		var sp: Array = spots[i]
+		var rr: WaterCourse.Reach = R[sp[0]]
+		_lucky_star(props, rr.point(sp[1], sp[2], 0.0), star_cols[i % star_cols.size()], "star%d" % (i + 1))
 	# floating things
 	debris = DebrisField.new()
 	debris.name = "Debris"
@@ -989,7 +1225,7 @@ func _crayon(parent: Node3D, p: Vector3, col: Color, name_: String) -> void:
 	m.set_shader_parameter("glow", 0.35)
 	var mi := Props.mi(Props.crayon_mesh(col), p + Vector3(0, -0.002, 0), Vector3(0, rng.randf() * TAU, PI * 0.5), Vector3.ONE, m)
 	parent.add_child(mi)
-	crayons.append({"node": mi, "pos": p, "got": false, "name": name_, "base_y": p.y})
+	crayons.append({"node": mi, "pos": p, "got": false, "name": name_, "base_y": p.y, "kind": "crayon"})
 
 
 # ---------------------------------------------------------------- systems
@@ -1009,6 +1245,8 @@ func _build_systems() -> void:
 	critters.boat = boat
 	if wildlife:
 		wildlife.ctl = ctl
+		wildlife.boarded.connect(_on_boarded)
+	traffic.ctl = ctl
 	ctl.bumped.connect(_on_bumped)
 	ctl.went_over.connect(_on_went_over)
 	ctl.landed.connect(_on_landed)
@@ -1025,6 +1263,7 @@ func _build_systems() -> void:
 	critters.audio = audio
 	if wildlife:
 		wildlife.audio = audio
+	traffic.audio = audio
 	for bed in ["amb_rain_open", "amb_rain_roof", "amb_gutter", "amb_channel", "amb_waterfall", "amb_pipe"]:
 		audio.add_bed(bed)
 	hud = GameHUD.new()
@@ -1136,7 +1375,7 @@ func continue_journey() -> void:
 
 
 ## Story beats already behind the player at each checkpoint.
-const CP_BEATS := {1: ["outlet", "paper", "grate", "slot"], 2: ["lane", "shed", "dry_tip"], 3: ["shed2"], 4: ["pipe", "falls"]}
+const CP_BEATS := {1: ["outlet", "paper", "grate", "slot"], 2: ["lane", "shed", "dry_tip"], 3: ["shed2"], 4: ["pipe", "falls"], 5: ["bridge", "mouth"]}
 
 
 func start_intro() -> void:
@@ -1216,6 +1455,16 @@ func _respawn(from_menu := false) -> void:
 
 # ----------------------------------------------------------------- events
 
+func _on_boarded(kind: String) -> void:
+	var lines := {
+		"rat": "A rat! It leapt right at the boat — keep to the middle of the channel.",
+		"spider": "A spider dropped aboard. It's only hitching a ride.",
+		"frog": "Plop! A frog — the ripple rocks the boat.",
+	}
+	if hud and lines.has(kind):
+		hud.say(String(lines[kind]), 3.5)
+
+
 func _on_bumped(strength: float, tag: String) -> void:
 	var name_ := "sfx_bump"
 	if tag == "fall":
@@ -1248,7 +1497,7 @@ func _on_landed(height: float) -> void:
 			return
 		# a look up from the first bridge: the houses stand right on the quay
 		# tops, too high to see from down on the water
-		cam.shot(Vector3(BRIDGES_X[0] + 0.3, 2.9, -57.7), Vector3(ctl.pos.x + 3.0, ctl.pos.y + 0.2, -57.8), 1.2, 58.0)
+		cam.shot(Vector3(BRIDGES_X[0] - 1.6, 0.1, -57.1), Vector3(ctl.pos.x + 0.5, ctl.pos.y + 0.6, -57.4), 1.2, 58.0)
 		hud.title("The Town Canal", "", 2.6)
 		hud.say("Out into the town. The harbour is past the bridges — keep off the quay walls.", 5.0)
 		await get_tree().create_timer(3.2).timeout
@@ -1385,6 +1634,9 @@ func _process(dt: float) -> void:
 	Mats.set_water_param("boat_pos", boat.global_position if boat.visible else Vector3(0, -100, 0))
 	Mats.set_water_param("boat_speed", ctl.speed_through_water() + ctl.vel.length() * 0.3)
 	Mats.set_water_param("jet_pos", Vector3(StreetKit.CURB_X - 0.11, -0.03, -4.0))
+	Mats.set_water_param("stir", PackedVector4Array(wildlife.stirrers()))
+	if _beam:
+		_beam.rotation.y += dt * 0.9
 	for c: Dictionary in crayons:
 		if not c.got:
 			var n: Node3D = c.node
@@ -1407,13 +1659,17 @@ func _check_world_events(dt: float) -> void:
 		ctl.wet = minf(ctl.wet + 0.18 * dt, 1.0) if not ctl.invulnerable else ctl.wet
 	# crayons
 	for c: Dictionary in crayons:
-		if not c.got and Vector2(ctl.pos.x, ctl.pos.z).distance_to(Vector2(c.pos.x, c.pos.z)) < 0.065:
+		var grab := 0.065 if c.kind == "crayon" else 0.075 + (0.07 if w.idx >= 9 else 0.0)
+		if not c.got and Vector2(ctl.pos.x, ctl.pos.z).distance_to(Vector2(c.pos.x, c.pos.z)) < grab:
 			c.got = true
 			c.node.visible = false
-			audio.sfx("sfx_pickup", -4.0, 0.02)
+			audio.sfx("sfx_pickup", -4.0 if c.kind == "crayon" else -7.0, 0.02)
 			_update_crayon_label()
 			if not benchmark:
-				hud.flash("Mira's %s crayon — %d of 3" % [c.name, _crayon_count()], 2.5)
+				if c.kind == "crayon":
+					hud.flash("Mira's %s crayon — %d of 3" % [c.name, _crayon_count()], 2.5)
+				else:
+					hud.flash("A lucky star — %d of %d" % [_star_count(), _star_total()], 2.0)
 	# story beats by distance down the course
 	var prog := w.progress
 	_beat("outlet", prog > 4.5, "")
@@ -1428,7 +1684,16 @@ func _check_world_events(dt: float) -> void:
 	_beat("pipe", w.idx == 8 and w.s > 0.8, "")
 	_beat("bridge", w.idx == 9 and w.s > 13.0, "Gulls on the bridge. Papa says they'll take anything that floats.")
 	_beat("mouth", w.idx == 9 and w.s > 28.0, "The harbour mouth — I can smell the sea.")
-	if w.idx == 9 and w.s > w.reach.length - 1.2 and state == "play":
+	# the bridge arches keep the rain off: a moment to dry out
+	var under := false
+	if w.idx == 9:
+		for bx: float in BRIDGES_X:
+			if absf(ctl.pos.x - bx) < 1.25:
+				under = true
+	ctl.sheltered = under
+	_beat("harbour", w.idx == 10 and w.s > 1.0, "The open harbour. Keep clear of the big boats and their wash.")
+	_beat("launch", w.idx == 10 and w.s > 10.5, "A launch crossing — let it pass, then ride its wake.")
+	if w.idx == 10 and w.s > w.reach.length - 1.3 and state == "play":
 		_begin_outro()
 	if w.idx == 5 and not _beats_done.has("dry_tip") and not benchmark:
 		_beats_done["dry_tip"] = true
@@ -1475,13 +1740,29 @@ func _beat(id: String, cond: bool, line: String) -> void:
 func _crayon_count() -> int:
 	var n := 0
 	for c: Dictionary in crayons:
-		if c.got:
+		if c.got and c.kind == "crayon":
+			n += 1
+	return n
+
+
+func _star_count() -> int:
+	var n := 0
+	for c: Dictionary in crayons:
+		if c.got and c.kind == "star":
+			n += 1
+	return n
+
+
+func _star_total() -> int:
+	var n := 0
+	for c: Dictionary in crayons:
+		if c.kind == "star":
 			n += 1
 	return n
 
 
 func _update_crayon_label() -> void:
-	hud.crayon_label.text = "Crayons  %d / 3" % _crayon_count()
+	hud.crayon_label.text = "Crayons  %d / 3     Stars  %d / %d" % [_crayon_count(), _star_count(), _star_total()]
 
 
 func _autopilot_dir() -> Vector3:
@@ -1523,7 +1804,26 @@ func _audio_zones() -> void:
 			v = {"amb_pipe": 1.0, "amb_waterfall": 0.35 + 0.5 * ctl.where.t if ctl.where else 0.4}
 		"canal":
 			v = {"amb_rain_open": 1.0, "amb_waterfall": 0.9}
+		"harbour":
+			v = {"amb_rain_open": 0.9, "amb_channel": 0.3}
 	_set_beds(v)
+	# music follows the journey; the storm takes over when it's raging
+	if state == "play" and not benchmark:
+		var track := ""
+		match n:
+			"street", "slot":
+				track = "street"
+			"lane", "bend", "flare", "shed", "narrow", "lane2":
+				track = "lane"
+			"pipe":
+				track = "tunnel"
+			"canal":
+				track = "town"
+			"harbour":
+				track = "harbour"
+		if weather.storminess > 0.75 and n != "pipe" and n != "shed":
+			track = "storm"
+		audio.zone_music(track, 0.3 if track != "tunnel" else 0.38)
 	audio.echo(n == "pipe" or n == "slot")
 	# underground the haze only shows where the lamps light it: keep it dark
 	var inside := n == "pipe" or n == "slot"
@@ -1612,6 +1912,8 @@ func set_night(on: bool) -> void:
 		if is_instance_valid(l):
 			l.light_energy = l.get_meta("day_energy", l.light_energy) * (l.get_meta("night_k", 2.2) if on else 1.0)
 	Buildings.set_night(on)
+	if traffic:
+		traffic.set_night(on)
 	_light_shadows()
 
 
@@ -1632,25 +1934,109 @@ func _begin_outro() -> void:
 	ctl.invulnerable = true
 	hud.set_play_ui(false)
 	SaveGame.clear_progress()
-	# rise from the water to the harbour
+	var hr: WaterCourse.Reach = course.reaches[10]
+	var buoy := hr.point(hr.length - 0.35, 0.0, 0.0)
 	audio.play_music("music_mira", 0.7)
 	var tw := create_tween()
 	tw.tween_property(env, "fog_density", 0.012, 6.0)
-	cam.shot(Vector3(ctl.pos.x - 1.2, -1.75, -57.5), ctl.pos + Vector3(1.0, 0.0, 0.0), 2.0, 50.0)
+	# the boat comes to rest by Papa's empty mooring
+	cam.shot(buoy + Vector3(-1.6, 0.35, 1.4), buoy + Vector3(0, 0.1, 0), 2.0, 45.0)
+	await get_tree().create_timer(2.2).timeout
+	hud.say("Papa's mooring. The Kestrel's buoy — and no Kestrel.", 4.0)
+	await get_tree().create_timer(4.2).timeout
+	# a lantern on the pier end
+	var lant := nell.get_node("Lantern") as Node3D
+	(lant.get_node("LanternLight") as OmniLight3D).light_energy = 3.0
+	var fw3 := Vector3(hr.dir.x, 0, hr.dir.y)
+	var rt3 := Vector3(hr.right.x, 0, hr.right.y)
+	cam.shot(buoy - fw3 * 2.5 + rt3 * 1.2 + Vector3(0, 0.25, 0), nell.position + Vector3(0, 1.0, 0), 2.5, 40.0)
+	hud.say("A lantern on the pier. Old Nell, the lighthouse keeper, has seen the little yellow boat.", 4.5)
+	await get_tree().create_timer(4.8).timeout
+	# she fishes it out with her boathook and reads what is written inside
+	ctl.state = "frozen"
+	var lift := create_tween()
+	lift.tween_property(boat, "global_position", nell.position + Vector3(0, 1.15, 0) + (buoy - nell.position).normalized() * 0.35, 2.2).set_trans(Tween.TRANS_SINE)
+	cam.shot(buoy - fw3 * 4.5 + rt3 * 2.5 + Vector3(0, 0.6, 0), nell.position + Vector3(0, 1.1, 0), 2.0, 34.0)
+	await get_tree().create_timer(2.4).timeout
+	hud.say("Inside, in crayon: \"PAPA — COME HOME. THE LIGHT IS FOR YOU.\"", 5.0)
+	await get_tree().create_timer(5.2).timeout
+	hud.say("Nell looks out at the dark tower on the breakwater, and buttons her coat.", 4.0)
 	await get_tree().create_timer(3.0).timeout
-	hud.say("The harbour. Somewhere past the breakwater is the Kestrel.", 4.5)
-	cam.shot(Vector3(CANAL_END_X + 22.0, 2.4, -55.5), LIGHTHOUSE + Vector3(0, 8.0, 0), 6.0, 40.0)
+	# the lighthouse, lit at last
+	cam.shot(Vector3(CANAL_END_X + 22.0, 2.4, -55.5), LIGHTHOUSE + Vector3(0, 8.0, 0), 4.0, 40.0)
+	await get_tree().create_timer(4.5).timeout
+	_light_lighthouse()
+	audio.sfx("sfx_pickup", -2.0, 0.0)
+	hud.say("For the first time in weeks, the lighthouse is lit.", 4.5)
 	await get_tree().create_timer(5.0).timeout
-	hud.say("But the lighthouse is dark. How will Papa find his way home?", 5.0)
+	hud.say("Somewhere out past the breakwater, a boat called the Kestrel turns for home.", 5.0)
 	await get_tree().create_timer(5.5).timeout
 	hud.fade_to(0.7, 1.5)
 	await get_tree().create_timer(1.5).timeout
 	state = "end"
 	var mins := int(play_time) / 60
 	var secs := int(play_time) % 60
-	hud.show_end("Mira's boat reached the harbour.\n\nTime  %d:%02d     Paper  %d%%     Crayons  %d / 3\n\nNext: Chapter 2 — The Storm Canal (in development)" % [mins, secs, int((1.0 - ctl.wet) * 100.0), _crayon_count()])
+	var best: float = SaveGame.get_value("record", "best_time", 0.0)
+	var new_best := best <= 0.0 or play_time < best
+	if new_best and not benchmark:
+		SaveGame.set_value("record", "best_time", play_time, false)
+	SaveGame.set_value("record", "chapters", maxi(int(SaveGame.get_value("record", "chapters", 0)), 1), false)
+	SaveGame.set_value("record", "stars_best", maxi(int(SaveGame.get_value("record", "stars_best", 0)), _star_count()))
+	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
+	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nCrayons  %d / 3     Lucky stars  %d / %d\n\nNext: Chapter 2 — The Kestrel (in development)" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _crayon_count(), _star_count(), _star_total()])
 	if benchmark:
 		_show_bench()
+
+
+## Light the lighthouse: a lamp in the lantern room and a turning beam.
+func _light_lighthouse() -> void:
+	if _beam or lighthouse_lamp == null:
+		return
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.92, 0.75)
+	l.light_energy = 6.0
+	l.omni_range = 30.0
+	lighthouse_lamp.add_child(l)
+	var glow := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.7
+	sm.height = 1.4
+	glow.mesh = sm
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.albedo_color = Color(1.0, 0.95, 0.8)
+	gm.emission_enabled = true
+	gm.emission = Color(1.0, 0.9, 0.7)
+	gm.emission_energy_multiplier = 6.0
+	glow.material_override = gm
+	lighthouse_lamp.add_child(glow)
+	_beam = Node3D.new()
+	lighthouse_lamp.add_child(_beam)
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.albedo_color = Color(1.0, 0.92, 0.7, 0.16)
+	bm.proximity_fade_enabled = true
+	bm.proximity_fade_distance = 2.0
+	bm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	bm.distance_fade_min_distance = 2.0
+	bm.distance_fade_max_distance = 12.0
+	for sx: float in [-1.0, 1.0]:
+		var cone := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.4
+		cm.bottom_radius = 7.0
+		cm.height = 70.0
+		cm.cap_top = false
+		cm.cap_bottom = false
+		cone.mesh = cm
+		cone.material_override = bm
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cone.rotation = Vector3(0, 0, sx * PI * 0.5)
+		cone.position = Vector3(sx * 35.0, 0, 0)
+		_beam.add_child(cone)
 
 
 func _show_bench() -> void:

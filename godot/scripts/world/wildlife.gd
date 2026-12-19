@@ -16,6 +16,9 @@ extends Node3D
 ## Forces go through BoatController.ext_accel / impulse(), so everything an
 ## animal does to the boat is physics, not a script.
 
+## Something climbed aboard or jumped at the boat: "spider", "rat", "frog".
+signal boarded(kind: String)
+
 var ctl: BoatController
 var audio: AudioDirector
 var course: WaterCourse
@@ -25,6 +28,7 @@ var _rng := RandomNumberGenerator.new()
 var _fish_t := 4.0
 var _ripples: Array[Dictionary] = []
 var _ripple_mat: StandardMaterial3D
+var extra_stirrers: Array = []   # Vector4s fed by moving boats
 
 
 func _ready() -> void:
@@ -91,79 +95,19 @@ static func _wing(parent: Node3D, name_: String, sx: float, span: float, chord: 
 # ---------------------------------------------------------------- models (facing -z)
 
 static func moth_model() -> Node3D:
-	var root := Node3D.new()
-	var wing := _mat(Color(0.78, 0.7, 0.55), 0.8, true)
-	_blob(root, Vector3.ZERO, Vector3(0.004, 0.004, 0.014), _mat(Color(0.45, 0.38, 0.3), 0.9))
-	for sx: float in [-1.0, 1.0]:
-		var w := _wing(root, "WingR" if sx > 0 else "WingL", sx, 0.016, 0.012, wing)
-		w.position = Vector3(sx * 0.0015, 0.001, -0.002)
-	return root
+	return AnimalKit.moth()
 
 
 static func roach_model() -> Node3D:
-	var root := Node3D.new()
-	var shell := _mat(Color(0.28, 0.13, 0.06), 0.25)
-	var leg := _mat(Color(0.2, 0.1, 0.05), 0.5)
-	_blob(root, Vector3(0, 0.004, 0.003), Vector3(0.012, 0.006, 0.03), shell)
-	_blob(root, Vector3(0, 0.004, -0.014), Vector3(0.009, 0.005, 0.008), _mat(Color(0.35, 0.22, 0.12), 0.35))
-	for sx: float in [-1.0, 1.0]:
-		_stick(root, Vector3(sx * 0.002, 0.005, -0.018), Vector3(sx * 0.012, 0.008, -0.045), 0.0004, leg)
-		for z: float in [-0.008, 0.0, 0.01]:
-			_stick(root, Vector3(sx * 0.004, 0.003, z), Vector3(sx * 0.013, 0.0, z + 0.006 + z * 0.4), 0.0006, leg)
-	return root
+	return AnimalKit.roach()
 
 
-static func duck_model(duckling := false) -> Node3D:
-	var root := Node3D.new()
-	if duckling:
-		var down := _mat(Color(0.55, 0.45, 0.22), 0.9)
-		_blob(root, Vector3(0, 0.04, 0.0), Vector3(0.09, 0.07, 0.13), down)
-		var hd := Node3D.new()
-		hd.name = "Head"
-		hd.position = Vector3(0, 0.1, -0.06)
-		root.add_child(hd)
-		_blob(hd, Vector3.ZERO, Vector3(0.055, 0.055, 0.06), _mat(Color(0.75, 0.62, 0.25), 0.9))
-		_blob(hd, Vector3(0, -0.008, -0.04), Vector3(0.022, 0.01, 0.035), _mat(Color(0.25, 0.2, 0.12), 0.5))
-		for sx: float in [-1.0, 1.0]:
-			_blob(hd, Vector3(sx * 0.024, 0.01, -0.012), Vector3(0.008, 0.008, 0.008), _mat(Color(0.02, 0.02, 0.02), 0.1))
-		return root
-	# a mallard drake: grey body, brown breast, green head, white collar
-	var body := _mat(Color(0.55, 0.55, 0.52), 0.8)
-	_blob(root, Vector3(0, 0.08, 0.02), Vector3(0.2, 0.15, 0.42), body)
-	_blob(root, Vector3(0, 0.1, -0.14), Vector3(0.18, 0.15, 0.16), _mat(Color(0.38, 0.22, 0.14), 0.7))
-	_blob(root, Vector3(0, 0.13, 0.2), Vector3(0.12, 0.08, 0.14), _mat(Color(0.12, 0.12, 0.12), 0.5), Vector3(0.5, 0, 0))
-	for sx: float in [-1.0, 1.0]:
-		_blob(root, Vector3(sx * 0.07, 0.13, 0.05), Vector3(0.07, 0.07, 0.3), _mat(Color(0.42, 0.38, 0.33), 0.7), Vector3(0.1, 0, 0))
-		_blob(root, Vector3(sx * 0.075, 0.12, 0.02), Vector3(0.03, 0.03, 0.08), _mat(Color(0.2, 0.25, 0.75), 0.3))
-	var head := Node3D.new()
-	head.name = "Head"
-	head.position = Vector3(0, 0.24, -0.2)
-	root.add_child(head)
-	_blob(head, Vector3(0, -0.06, 0.02), Vector3(0.07, 0.11, 0.07), _mat(Color(0.12, 0.3, 0.18), 0.35))
-	_blob(head, Vector3(0, -0.11, 0.03), Vector3(0.075, 0.018, 0.075), _mat(Color(0.92, 0.92, 0.9), 0.6))
-	_blob(head, Vector3(0, 0.0, 0.0), Vector3(0.085, 0.085, 0.1), _mat(Color(0.08, 0.32, 0.2), 0.25))
-	_blob(head, Vector3(0, -0.01, -0.08), Vector3(0.04, 0.018, 0.075), _mat(Color(0.85, 0.75, 0.2), 0.45))
-	for sx: float in [-1.0, 1.0]:
-		_blob(head, Vector3(sx * 0.036, 0.015, -0.02), Vector3(0.012, 0.012, 0.012), _mat(Color(0.02, 0.02, 0.02), 0.1))
-	return root
+static func duck_model(duckling := false, drake := true) -> Node3D:
+	return AnimalKit.duckling() if duckling else AnimalKit.mallard(drake)
 
 
 static func gull_model() -> Node3D:
-	var root := Node3D.new()
-	var white := _mat(Color(0.93, 0.93, 0.9), 0.7)
-	var grey := _mat(Color(0.62, 0.66, 0.7), 0.6, true)
-	_blob(root, Vector3(0, 0, 0), Vector3(0.14, 0.13, 0.42), white)
-	_blob(root, Vector3(0, 0.07, -0.2), Vector3(0.1, 0.1, 0.12), white)
-	_blob(root, Vector3(0, 0.06, -0.29), Vector3(0.022, 0.024, 0.08), _mat(Color(0.95, 0.8, 0.25), 0.4))
-	_blob(root, Vector3(0, -0.01, 0.24), Vector3(0.09, 0.03, 0.14), grey)
-	for sx: float in [-1.0, 1.0]:
-		_blob(root, Vector3(sx * 0.04, 0.09, -0.23), Vector3(0.012, 0.012, 0.012), _mat(Color(0.02, 0.02, 0.02), 0.1))
-		var w := _wing(root, "WingR" if sx > 0 else "WingL", sx, 0.62, 0.24, grey)
-		w.position = Vector3(sx * 0.05, 0.04, -0.03)
-		# black wing tips
-		var tip := _blob(w, Vector3(sx * 0.56, 0.0, -0.01), Vector3(0.12, 0.01, 0.08), _mat(Color(0.08, 0.08, 0.08), 0.5))
-		tip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return root
+	return AnimalKit.gull()
 
 
 static func web_texture() -> ImageTexture:
@@ -239,28 +183,15 @@ func add_web(pos: Vector3, normal: Vector3, size := 0.12) -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
 	web.mesh = q
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = web_texture()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1, 1, 1, 0.55)
-	web.material_override = m
+	web.material_override = AnimalKit.web_mat(1 + _rng.randi() % 4)
 	web.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(web)
 	web.global_transform = Transform3D(Basis.looking_at(-normal, Vector3.UP if absf(normal.y) < 0.9 else Vector3.FORWARD), pos)
-	var sp := Node3D.new()
+	var sp := AnimalKit.spider()
 	add_child(sp)
-	sp.position = pos + normal * 0.002
-	var body := _mat(Color(0.12, 0.09, 0.06), 0.4)
-	_blob(sp, Vector3.ZERO, Vector3(0.007, 0.007, 0.009), body)
-	_blob(sp, Vector3(0, 0.0, -0.007), Vector3(0.004, 0.004, 0.005), body)
-	for i in 8:
-		var a := PI * (i % 4) / 3.0 - PI * 0.5
-		var sx := 1.0 if i < 4 else -1.0
-		var tip := Vector3(sx * 0.012, 0.0, sin(a) * 0.012)
-		_stick(sp, Vector3.ZERO, tip + Vector3(0, 0.003, 0), 0.0004, body)
-	sp.look_at(sp.position + normal, Vector3.UP if absf(normal.y) < 0.9 else Vector3.FORWARD)
+	sp.position = pos + normal * 0.002 + Vector3(0, size * 0.04, 0)
+	sp.look_at(sp.position - normal, Vector3.UP if absf(normal.y) < 0.9 else Vector3.FORWARD)
+	sp.rotate_object_local(Vector3.RIGHT, -PI * 0.5)
 	_list.append({"kind": "spider", "node": sp, "home": sp.position, "ph": _rng.randf() * 10.0})
 
 
@@ -274,23 +205,19 @@ func add_roach(path: Array, wall_normal: Vector3) -> void:
 ## A brown rat on a ledge; when the boat comes near it drops in and swims
 ## across `path` ahead of the boat, pushing a bow wave.
 func add_rat(pos: Vector3, yaw: float, path: Array, trigger: Vector3, trigger_r: float) -> void:
-	var n := Critters.mouse_model(41)
-	n.scale = Vector3.ONE * 2.6
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
-		if m and m.albedo_color.r < 0.5:
-			var m2 := m.duplicate() as StandardMaterial3D
-			m2.albedo_color = Color(0.24, 0.2, 0.16)
-			(mi as MeshInstance3D).material_override = m2
+	var n := AnimalKit.rodent("rat", 41)
 	add_child(n)
 	_list.append({"kind": "rat", "node": n, "home": pos, "yaw": yaw, "path": [pos] + path, "trigger": trigger, "r": trigger_r, "state": "idle", "dist": 0.0, "ph": _rng.randf() * 10.0})
 
 
 ## A duck swimming round a loop; ducklings follow the leader.
-func add_duck(loop: Array, duckling_of := -1, offset := 0.0) -> int:
-	var d := duck_model(duckling_of >= 0)
+## `model`: "drake", "hen" or "duckling" ("" = drake leading, duckling following).
+func add_duck(loop: Array, duckling_of := -1, offset := 0.0, model := "") -> int:
+	if model == "":
+		model = "duckling" if duckling_of >= 0 else "drake"
+	var d := duck_model(model == "duckling", model == "drake")
 	add_child(d)
-	_list.append({"kind": "duck", "node": d, "loop": loop, "u": offset, "speed": 0.12, "leader": duckling_of, "flee": 0.0, "ph": _rng.randf() * 10.0, "quack": _rng.randf_range(3.0, 9.0), "prev": Vector3.ZERO})
+	_list.append({"kind": "duck", "node": d, "loop": loop, "u": offset, "speed": 0.12, "leader": duckling_of, "adult": model != "duckling", "flee": 0.0, "ph": _rng.randf() * 10.0, "quack": _rng.randf_range(3.0, 9.0), "prev": Vector3.ZERO})
 	if duckling_of >= 0:
 		d.position = (_list[duckling_of].node as Node3D).position + Vector3(0.3 + offset, 0, 0)
 	else:
@@ -311,6 +238,14 @@ func reset() -> void:
 		var n: Node3D = c.node
 		n.visible = true
 		match c.kind:
+			"ledge_rat", "dropper", "frog":
+				c.state = "idle"
+				c.t = 0.0
+				n.position = c.home
+				n.basis = c.home_basis
+				n.scale = Vector3.ONE * float(c.get("scale", 1.0))
+				if c.has("thread"):
+					(c.thread as Node3D).visible = false
 			"rat":
 				c.state = "idle"
 				c.dist = 0.0
@@ -351,6 +286,12 @@ func _physics_process(dt: float) -> void:
 				_duck(c, dt, bp, floating)
 			"gull":
 				_gull(c, dt, bp, floating)
+			"ledge_rat":
+				_ledge_rat(c, dt, bp, floating)
+			"dropper":
+				_dropper(c, dt, bp, floating)
+			"frog":
+				_frog(c, dt, bp, floating)
 	_fish(dt, bp, floating)
 
 
@@ -484,18 +425,18 @@ func _duck(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
 	c.quack -= dt
 	if c.quack <= 0.0:
 		c.quack = _rng.randf_range(5.0, 12.0)
-		if audio and c.leader < 0 and bp.distance_to(n.position) < 6.0:
+		if audio and c.adult and bp.distance_to(n.position) < 6.0:
 			audio.sfx_at("sfx_quack", n.global_position, -6.0)
 	if not floating:
 		return
 	# the wake: a V of water spreading behind the duck pushes the boat
 	var off := Vector3(bp.x - p.x, 0, bp.z - p.z)
 	var dist := off.length()
-	var size := 0.18 if c.leader < 0 else 0.07
+	var size := 0.18 if c.adult else 0.07
 	var reach := size * 4.0 + vel.length() * 1.5
 	if dist < reach and dist > 0.001:
 		var k := (1.0 - dist / reach)
-		ctl.ext_accel += off / dist * k * (0.25 + vel.length() * 1.6) * (1.0 if c.leader < 0 else 0.4)
+		ctl.ext_accel += off / dist * k * (0.25 + vel.length() * 1.6) * (1.0 if c.adult else 0.4)
 		ctl.heel_v += sin(_t * 7.0 + c.ph) * k * 0.6 * dt * 10.0
 	# bumping into a duck
 	if dist < size + BoatController.R and dist > 0.001:
@@ -504,7 +445,7 @@ func _duck(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
 		if into > 0.0:
 			ctl.impulse(nrm * into * 1.2, nrm.x * 2.0)
 			ctl.pos += nrm * (size + BoatController.R - dist)
-			if c.leader < 0:
+			if c.adult:
 				c.flee = 2.5
 				if audio:
 					audio.sfx_at("sfx_quack", n.global_position, -2.0)
@@ -571,14 +512,14 @@ func _fish(dt: float, bp: Vector3, floating: bool) -> void:
 		var r: Dictionary = _ripples[i]
 		r.t += dt
 		var mi: MeshInstance3D = r.node
-		var s: float = 0.05 + r.t * 0.35
+		var s: float = 0.05 + r.t * float(r.grow)
 		mi.scale = Vector3(s, 1, s)
 		mi.transparency = clampf(r.t / 1.6, 0.0, 1.0)
 		if floating and r.t < 0.6:
 			var off := Vector3(bp.x - mi.position.x, 0, bp.z - mi.position.z)
 			var d := off.length()
 			if absf(d - s * 0.5) < 0.06 and d > 0.001:
-				ctl.ext_accel += off / d * 0.5
+				ctl.ext_accel += off / d * float(r.push)
 		if r.t > 1.6:
 			mi.queue_free()
 			_ripples.remove_at(i)
@@ -590,6 +531,13 @@ func _fish(dt: float, bp: Vector3, floating: bool) -> void:
 	_fish_t = _rng.randf_range(3.0, 7.0)
 	var w := ctl.where
 	var p := w.reach.point(w.s + _rng.randf_range(0.4, 1.6), clampf(w.d + _rng.randf_range(-0.5, 0.5), -1.3, 1.3), 0.003)
+	_spawn_ripple(p, 0.5, 0.35)
+	if audio:
+		audio.sfx_at("sfx_splash_small", p, -16.0)
+
+
+## A spreading ring on the water at p; it pushes the boat as it passes.
+func _spawn_ripple(p: Vector3, push: float, grow := 0.35) -> void:
 	if _ripple_mat == null:
 		_ripple_mat = StandardMaterial3D.new()
 		var g := GradientTexture2D.new()
@@ -612,6 +560,302 @@ func _fish(dt: float, bp: Vector3, floating: bool) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = p
 	add_child(mi)
-	_ripples.append({"node": mi, "t": 0.0})
-	if audio:
-		audio.sfx_at("sfx_splash_small", p, -16.0)
+	_ripples.append({"node": mi, "t": 0.0, "push": push, "grow": grow})
+
+
+# ---------------------------------------------------------------- the culvert's bolder residents
+
+func _on_reach(r: WaterCourse.Reach) -> bool:
+	return ctl != null and ctl.where != null and ctl.where.reach == r
+
+
+## [position, direction, finished] at distance d along a polyline
+func _path_at(pts: Array, d: float) -> Array:
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var l := a.distance_to(b)
+		if d <= l:
+			return [a.lerp(b, d / maxf(l, 1e-4)), (b - a).normalized(), false]
+		d -= l
+	var n := pts.size()
+	return [pts[n - 1], ((pts[n - 1] as Vector3) - (pts[n - 2] as Vector3)).normalized(), true]
+
+
+func _s_on(r: WaterCourse.Reach, p: Vector3) -> float:
+	return (Vector2(p.x, p.z) - r.a).dot(r.dir)
+
+
+## A rat on the walkway on `side` (+1 right, -1 left) at s_home. Once the boat
+## passes trigger_s it runs along the walkway to keep up, then leaps at it;
+## a hit rocks and wets the boat. It swims across and climbs out the far side.
+func add_ledge_rat(r: WaterCourse.Reach, s_home: float, side: float, t: ChannelKit.TunnelSpec, trigger_s: float, leap_s: float) -> void:
+	var n := AnimalKit.rodent("rat", 77)
+	add_child(n)
+	var home := r.point(s_home, side * (t.chan_hw + 0.1), t.ledge)
+	n.position = home
+	Critters._face(n, -Vector3(r.right.x, 0, r.right.y) * side, Vector3.UP)
+	_list.append({"kind": "ledge_rat", "node": n, "home": home, "home_basis": n.basis, "reach": r, "side": side, "tun": t,
+		"trigger": trigger_s, "leap_s": leap_s, "state": "idle", "t": 0.0, "s": s_home, "s_home": s_home, "from": home, "to": home, "path": [], "dist": 0.0, "ph": _rng.randf() * 10.0})
+
+
+func _ledge_rat(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
+	var n: Node3D = c.node
+	var r: WaterCourse.Reach = c.reach
+	var t: ChannelKit.TunnelSpec = c.tun
+	var side: float = c.side
+	c.t += dt
+	match c.state:
+		"idle":
+			c.s = c.s_home
+			var h := n.get_node("Head") as Node3D
+			h.rotation = Vector3(sin(_t * 2.0 + c.ph) * 0.12, sin(_t * 0.9 + c.ph) * 0.45, 0)
+			(n.get_node("Tail") as Node3D).rotation.y = sin(_t * 1.3 + c.ph) * 0.3
+			if floating and _on_reach(r) and ctl.where.s > c.trigger:
+				c.state = "run"
+				c.t = 0.0
+				if audio:
+					audio.sfx_at("sfx_squeak", n.global_position, -3.0)
+		"run":
+			# keep pace with the boat, a little ahead of it
+			var bs: float = ctl.where.s if _on_reach(r) else float(c.s) + 1.0
+			var want: float = bs + 0.12
+			var sp: float = clampf((want - float(c.s)) * 3.0, 0.15, 0.7)
+			c.s = float(c.s) + sp * dt
+			var p := r.point(c.s, side * (t.chan_hw + 0.07), t.ledge)
+			n.position = p + Vector3.UP * absf(sin(c.t * 30.0)) * 0.012
+			Critters._face(n, Vector3(r.dir.x, 0, r.dir.y), Vector3.UP)
+			(n.get_node("Tail") as Node3D).rotation.y = sin(c.t * 15.0) * 0.25
+			(n.get_node("Head") as Node3D).rotation = Vector3(0.1, -side * 0.35, 0)
+			var close: bool = absf(float(c.s) - bs) < 0.2 and c.t > 0.8
+			if floating and _on_reach(r) and (close or c.s > c.leap_s):
+				c.state = "leap"
+				c.t = 0.0
+				c.from = n.position
+				c.to = bp + Vector3(ctl.vel.x, 0, ctl.vel.z) * 0.35 + Vector3(r.right.x, 0, r.right.y) * side * 0.03
+				if audio:
+					audio.sfx_at("sfx_squeak", n.global_position, 0.0)
+			elif c.s > r.length - 0.3:
+				c.state = "gone"
+				n.visible = false
+		"leap":
+			var u: float = clampf(c.t / 0.38, 0.0, 1.0)
+			var a: Vector3 = c.from
+			var b: Vector3 = c.to
+			n.position = a.lerp(b, u) + Vector3.UP * sin(u * PI) * 0.09
+			Critters._face(n, b - a, Vector3.UP)
+			if u >= 1.0:
+				_spawn_ripple(Vector3(b.x, b.y + 0.003, b.z), 0.5, 0.5)
+				if audio:
+					audio.sfx_at("sfx_splash_small", b, -2.0)
+				var off := Vector3(bp.x - b.x, 0, bp.z - b.z)
+				if floating and off.length() < 0.09:
+					# it landed on the boat: a hard rock, a soaking, a shove
+					var away := -Vector3(r.right.x, 0, r.right.y) * side
+					ctl.impulse(away * 0.22, -side * 1.2)
+					ctl.heel_v += -side * 1.6
+					ctl.wet = minf(ctl.wet + 0.05, 0.98)
+					boarded.emit("rat")
+				var sb := _s_on(r, b)
+				var far := r.point(sb + 0.45, -side * (t.chan_hw - 0.03), -0.006)
+				var out := r.point(sb + 0.55, -side * (t.chan_hw + 0.08), t.ledge)
+				var run := r.point(sb + 1.6, -side * (t.chan_hw + 0.12), t.ledge)
+				c.path = [Vector3(b.x, b.y - 0.006, b.z), far, out, run]
+				c.dist = 0.0
+				c.state = "swim"
+				c.t = 0.0
+		"swim":
+			c.dist = float(c.dist) + (0.22 if c.dist < 0.5 else 0.5) * dt
+			var at := _path_at(c.path, c.dist)
+			var p: Vector3 = at[0]
+			var dir: Vector3 = at[1]
+			n.position = p + Vector3(0, sin(_t * 9.0) * 0.002, 0)
+			Critters._face(n, Vector3(dir.x, 0, dir.z), Vector3.UP)
+			if floating and c.dist < 0.5:
+				var off := Vector3(bp.x - p.x, 0, bp.z - p.z)
+				var dist := off.length()
+				if dist < 0.3 and dist > 0.001:
+					ctl.ext_accel += off / dist * 0.8 * (1.0 - dist / 0.3)
+			if at[2]:
+				c.state = "gone"
+				n.visible = false
+
+
+## A house spider at the crown above (s, d). When the boat passes trigger_s
+## it lets itself down on a silk thread; if the boat runs under it, it drops
+## aboard and rides on the deck, then leaps off to a walkway.
+func add_dropper(r: WaterCourse.Reach, s: float, d: float, t: ChannelKit.TunnelSpec, trigger_s: float) -> void:
+	var sp := AnimalKit.spider()
+	sp.scale = Vector3.ONE * 1.2
+	add_child(sp)
+	var home := r.point(s, d, t.top(d) - 0.01)
+	sp.position = home
+	sp.rotation = Vector3(PI * 0.5, 0, 0)
+	var th := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0003
+	cm.bottom_radius = 0.0003
+	cm.height = 1.0
+	cm.radial_segments = 3
+	th.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.9, 0.9, 0.88, 0.6)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	th.material_override = m
+	th.visible = false
+	th.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(th)
+	_list.append({"kind": "dropper", "node": sp, "thread": th, "home": home, "home_basis": sp.basis, "scale": 1.2, "reach": r, "tun": t, "trigger": trigger_s,
+		"s": s, "state": "idle", "t": 0.0, "y": home.y, "ride": Vector3.ZERO, "from": home, "to": home})
+
+
+func _dropper(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
+	var sp: Node3D = c.node
+	var th: MeshInstance3D = c.thread
+	var r: WaterCourse.Reach = c.reach
+	var home: Vector3 = c.home
+	c.t += dt
+	match c.state:
+		"idle":
+			c.y = home.y
+			if floating and _on_reach(r) and ctl.where.s > c.trigger:
+				c.state = "drop"
+				c.t = 0.0
+		"drop", "hang", "climb":
+			var low: float = r.water_y(c.s) + 0.07
+			if c.state == "drop":
+				c.y = lerpf(home.y, low, 1.0 - exp(-c.t * 1.6))
+				if c.t > 2.5:
+					c.state = "hang"
+			elif c.state == "climb":
+				c.y = minf(float(c.y) + 0.08 * dt, home.y)
+				if c.y >= home.y - 0.001:
+					c.state = "done"
+			var hang_k: float = 1.0 - (float(c.y) - low) / maxf(home.y - low, 0.01)
+			var sway := Vector3(sin(_t * 1.3) * 0.008, 0, cos(_t * 1.1) * 0.006) * hang_k
+			var p := Vector3(home.x, c.y, home.z) + sway
+			sp.position = p
+			sp.rotation = Vector3(PI * 0.5, _t * 0.4, 0)
+			th.visible = true
+			var len := home.y - p.y
+			th.scale = Vector3(1, maxf(len, 0.001), 1)
+			th.position = Vector3(home.x + sway.x * 0.5, p.y + len * 0.5, home.z + sway.z * 0.5)
+			var off := Vector3(bp.x - p.x, 0, bp.z - p.z)
+			if floating and c.state != "climb" and off.length() < 0.07 and p.y - bp.y < 0.1:
+				c.state = "ride"
+				c.t = 0.0
+				th.visible = false
+				c.ride = Vector3(_rng.randf_range(-0.008, 0.008), 0.012, _rng.randf_range(0.005, 0.02))
+				ctl.heel_v += 0.8
+				boarded.emit("spider")
+			elif c.state == "hang" and _on_reach(r) and ctl.where.s > c.s + 0.6:
+				c.state = "climb"
+		"ride":
+			# sitting on the deck, legs braced, turning with the boat
+			var hb := Basis(Vector3.UP, ctl.heading)
+			sp.position = ctl.pos + hb * (c.ride as Vector3)
+			sp.basis = (hb * Basis(Vector3.UP, PI * 0.5 + sin(_t * 0.7) * 0.3)).scaled(Vector3.ONE * 1.2)
+			if c.t > 6.0 or not _on_reach(r):
+				c.state = "leap"
+				c.t = 0.0
+				c.from = sp.position
+				var t: ChannelKit.TunnelSpec = c.tun
+				var sx := 1.0 if ctl.where.d > 0.0 else -1.0
+				c.to = r.point(_s_on(r, ctl.pos) + 0.15, sx * (t.chan_hw + 0.12), t.ledge)
+		"leap":
+			var u: float = clampf(c.t / 0.5, 0.0, 1.0)
+			var a: Vector3 = c.from
+			var b: Vector3 = c.to
+			sp.position = a.lerp(b, u) + Vector3.UP * sin(u * PI) * 0.06
+			if u >= 1.0:
+				c.state = "done"
+		"done":
+			pass
+
+
+## A common frog sitting on the walkway on `side`; when the boat passes
+## trigger_s it jumps into the channel just ahead of it - the splash ring
+## shoves the boat - and swims off underwater.
+func add_frog(r: WaterCourse.Reach, s: float, side: float, t: ChannelKit.TunnelSpec, trigger_s: float) -> void:
+	var f := AnimalKit.frog()
+	add_child(f)
+	var home := r.point(s, side * (t.chan_hw + 0.05), t.ledge)
+	f.position = home
+	Critters._face(f, -Vector3(r.right.x, 0, r.right.y) * side + Vector3(r.dir.x, 0, r.dir.y) * -0.4, Vector3.UP)
+	_list.append({"kind": "frog", "node": f, "home": home, "home_basis": f.basis, "reach": r, "side": side, "tun": t, "trigger": trigger_s,
+		"s": s, "state": "idle", "t": 0.0, "from": home, "to": home})
+
+
+func _frog(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
+	var f: Node3D = c.node
+	var r: WaterCourse.Reach = c.reach
+	c.t += dt
+	match c.state:
+		"idle":
+			# throat pumping
+			f.scale = Vector3(1.0, 1.0 + absf(sin(_t * 5.0)) * 0.04, 1.0)
+			if floating and _on_reach(r) and ctl.where.s > c.trigger:
+				c.state = "jump"
+				c.t = 0.0
+				c.from = f.position
+				var land := _s_on(r, bp) + 0.25 + ctl.vel.length() * 0.3
+				c.to = r.point(land, float(c.side) * 0.02, 0.0)
+				f.scale = Vector3.ONE
+		"jump":
+			var u: float = clampf(c.t / 0.42, 0.0, 1.0)
+			var a: Vector3 = c.from
+			var b: Vector3 = c.to
+			f.position = a.lerp(b, u) + Vector3.UP * sin(u * PI) * 0.1
+			Critters._face(f, b - a, Vector3.UP)
+			for ln: String in ["Leg0", "Leg1"]:
+				var leg := f.get_node_or_null(ln) as Node3D
+				if leg:
+					leg.rotation.x = -0.8 * sin(u * PI)
+			if u >= 1.0:
+				_spawn_ripple(b + Vector3(0, 0.003, 0), 0.6, 0.6)
+				if audio:
+					audio.sfx_at("sfx_splash_small", b, 0.0)
+				if floating and Vector3(bp.x - b.x, 0, bp.z - b.z).length() < 0.12:
+					ctl.heel_v += 1.2
+					ctl.wet = minf(ctl.wet + 0.03, 0.98)
+					boarded.emit("frog")
+				c.state = "swim"
+				c.t = 0.0
+		"swim":
+			var dir := Vector3(r.dir.x, 0, r.dir.y)
+			f.position += (dir * 0.25 + Vector3(r.right.x, 0, r.right.y) * float(c.side) * -0.1) * dt
+			f.position.y = r.water_y(c.s) - 0.03
+			if c.t > 2.0:
+				c.state = "gone"
+				f.visible = false
+
+
+## Up to four things stirring the water near the boat, for the water shader's
+## wakes: xyz position, w strength.
+func stirrers() -> Array:
+	var out: Array = []
+	var bp := ctl.pos if ctl else Vector3.ZERO
+	var cand: Array = []
+	for c: Dictionary in _list:
+		var n: Node3D = c.node
+		if not n.visible:
+			continue
+		var w := 0.0
+		match c.kind:
+			"duck":
+				w = 1.0 if c.adult else 0.4
+			"rat":
+				w = 0.6 if c.state == "swim" else 0.0
+			"ledge_rat":
+				w = 0.6 if c.state == "swim" else 0.0
+			"frog":
+				w = 0.5 if c.state == "swim" else 0.0
+		if w > 0.0:
+			cand.append([n.global_position.distance_squared_to(bp), Vector4(n.global_position.x, n.global_position.y, n.global_position.z, w)])
+	for x in extra_stirrers:
+		cand.append([(Vector3(x.x, x.y, x.z)).distance_squared_to(bp), x])
+	cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in 4:
+		out.append(cand[i][1] if i < cand.size() else Vector4(0, -100, 0, 0))
+	return out

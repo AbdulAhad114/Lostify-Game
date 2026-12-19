@@ -17,7 +17,7 @@ static func define_materials(b: WorldBuilder) -> void:
 
 
 ## Headwall (facing -dir of the pipe) around a round pipe mouth.
-static func headwall(b: WorldBuilder, centre: Vector3, normal: Vector3, radius: float, x0: float, x1: float, y0: float, y1: float, key: String) -> void:
+static func headwall(b: WorldBuilder, centre: Vector3, normal: Vector3, radius: float, x0: float, x1: float, y0: float, y1: float, key: String, collar := true) -> void:
 	b.xf = Transform3D.IDENTITY
 	var u := normal.cross(Vector3.UP).normalized()
 	var half := radius + 0.08
@@ -36,7 +36,8 @@ static func headwall(b: WorldBuilder, centre: Vector3, normal: Vector3, radius: 
 	plane.call(half, hi - cu, y0, y1)
 	plane.call(-half, half, y0, centre.y - half)
 	plane.call(-half, half, centre.y + half, y1)
-	ChannelKit.pipe_collar(b.k("culvert"), centre, normal, radius, half, 20, Color(0.85, 0.85, 0.83))
+	if collar:
+		ChannelKit.pipe_collar(b.k("culvert"), centre, normal, radius, half, 20, Color(0.85, 0.85, 0.83))
 
 
 ## Thin pouring sheet from `lip` curving down to `y_end`, `w` wide.

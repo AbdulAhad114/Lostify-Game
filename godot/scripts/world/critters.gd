@@ -65,53 +65,7 @@ static func _ellipsoid(parent: Node3D, pos: Vector3, size: Vector3, mat: Materia
 
 ## A house mouse facing -z, sitting on its belly, origin under its middle.
 static func mouse_model(seed_value := 1) -> Node3D:
-	var root := Node3D.new()
-	var fur := _fur(Color(0.4, 0.35, 0.3), seed_value)
-	var pink := _skin(Color(0.78, 0.55, 0.52))
-	_ellipsoid(root, Vector3(0, 0.014, 0.004), Vector3(0.033, 0.028, 0.062), fur, "Body")
-	var head := Node3D.new()
-	head.name = "Head"
-	head.position = Vector3(0, 0.02, -0.028)
-	root.add_child(head)
-	_ellipsoid(head, Vector3(0, 0, -0.006), Vector3(0.022, 0.019, 0.028), fur)
-	var snout := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.0025
-	cm.bottom_radius = 0.008
-	cm.height = 0.016
-	cm.radial_segments = 10
-	snout.mesh = cm
-	snout.rotation = Vector3(-PI * 0.5, 0, 0)
-	snout.position = Vector3(0, -0.003, -0.022)
-	snout.material_override = fur
-	head.add_child(snout)
-	_ellipsoid(head, Vector3(0, -0.003, -0.031), Vector3(0.0045, 0.0042, 0.0045), pink)
-	for sx: float in [-1.0, 1.0]:
-		_ellipsoid(head, Vector3(sx * 0.0085, 0.004, -0.014), Vector3(0.0055, 0.0055, 0.005), _eye())
-		var ear := MeshInstance3D.new()
-		var em := CylinderMesh.new()
-		em.top_radius = 0.0075
-		em.bottom_radius = 0.0075
-		em.height = 0.0012
-		em.radial_segments = 12
-		ear.mesh = em
-		ear.rotation = Vector3(PI * 0.5 - 0.3, sx * 0.5, 0)
-		ear.position = Vector3(sx * 0.0095, 0.0125, -0.002)
-		ear.material_override = pink
-		head.add_child(ear)
-	# tail: a tapering curl behind
-	var k := MeshKit.new()
-	var prev := Vector3(0, 0.008, 0.034)
-	for i in range(1, 9):
-		var t := i / 8.0
-		var p := Vector3(sin(t * 2.2) * 0.022, 0.003 + 0.004 * (1.0 - t), 0.034 + t * 0.058)
-		k.cylinder(prev, p, 0.0018 * (1.0 - t * 0.55), 5, Color.WHITE, false)
-		prev = p
-	var tail := MeshInstance3D.new()
-	tail.mesh = k.build()
-	tail.material_override = pink
-	root.add_child(tail)
-	return root
+	return AnimalKit.rodent("mouse", seed_value)
 
 
 ## A pipistrelle bat in flight pose, facing -z; wings hinge at the shoulders.
@@ -124,8 +78,7 @@ static func bat_model(seed_value := 1) -> Node3D:
 	wing_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	wing_mat.backlight_enabled = true
 	wing_mat.backlight = Color(0.45, 0.2, 0.12)
-	_ellipsoid(root, Vector3.ZERO, Vector3(0.02, 0.018, 0.045), fur)
-	_ellipsoid(root, Vector3(0, 0.003, -0.027), Vector3(0.015, 0.014, 0.016), fur)
+	AnimalKit.bat_body(root)
 	for sx: float in [-1.0, 1.0]:
 		var ear := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
