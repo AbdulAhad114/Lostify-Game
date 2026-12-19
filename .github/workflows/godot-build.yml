@@ -1,0 +1,103 @@
+name: Paper Sea (Godot)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: godot-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  android:
+    name: Godot assets, screenshots and Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch CC0 materials and sky (Poly Haven)
+        run: |
+          pip install --quiet pillow
+          python3 -I godot/tools/fetch_assets.py
+          python3 -I godot/tools/set_import.py
+
+      - name: Commit newly fetched assets to the branch
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/assets
+          if ! git diff --cached --quiet; then
+            git commit -m "Add CC0 materials and sky from Poly Haven"
+            git push origin HEAD:${GITHUB_REF_NAME}
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache Godot and export templates
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-stable
+
+      - name: Install Godot
+        run: |
+          set -e
+          C=~/godot-cache
+          mkdir -p $C
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          if [ ! -f $C/godot ]; then
+            curl -sSL -o $C/g.zip $base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+            unzip -oq $C/g.zip -d $C && mv $C/Godot_v${GODOT_VERSION}-stable_linux.x86_64 $C/godot && rm $C/g.zip
+          fi
+          if [ ! -d $C/templates ]; then
+            curl -sSL -o $C/t.tpz $base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+            unzip -oq $C/t.tpz -d $C && rm $C/t.tpz
+          fi
+          sudo ln -sf $C/godot /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates
+          ln -sfn $C/templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          godot --version
+
+      - name: Import project
+        run: godot --headless --path godot --import
+
+      - name: Point Godot at the Android SDK and JDK
+        run: |
+          godot --headless --editor --quit --path godot || true
+          S=$(ls ~/.config/godot/editor_settings-*.tres | head -1)
+          sed -i "s|^export/android/android_sdk_path = .*|export/android/android_sdk_path = \"$ANDROID_HOME\"|" $S
+          sed -i "s|^export/android/java_sdk_path = .*|export/android/java_sdk_path = \"$JAVA_HOME\"|" $S
+          grep -E "android_sdk_path|java_sdk_path|debug_keystore " $S
+
+      - name: Export debug APK
+        run: |
+          mkdir -p godot/build
+          godot --headless --path godot --export-debug "Android" build/paper-sea-debug.apk
+          ls -la godot/build
+
+      - name: Render screenshots (software Vulkan)
+        run: |
+          sudo apt-get install -y -q mesa-vulkan-drivers xvfb > /dev/null
+          mkdir -p shots
+          xvfb-run -a -s "-screen 0 1280x720x24" godot --path godot --resolution 1280x720 -- --shots=$PWD/shots
+          ls shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-sea-android-debug-apk
+          path: godot/build/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-sea-screenshots
+          path: shots

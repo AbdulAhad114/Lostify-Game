@@ -1,0 +1,115 @@
+"""Downloads the CC0 photo-scanned materials and sky the realism scene uses,
+from Poly Haven (https://polyhaven.com, all assets CC0).
+
+    python3 -I godot/tools/fetch_assets.py
+
+Writes godot/assets/pbr/<slot>/{diff,nor,arm}.jpg, godot/assets/hdri/sky.hdr
+and godot/assets/CREDITS.md. Slots already downloaded are skipped.
+Each slot lists preferred asset ids first, then search words as a fallback,
+so a renamed asset doesn't break the build."""
+import io, json, os, sys, urllib.request
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
+API = 'https://api.polyhaven.com'
+UA = {'User-Agent': 'PaperSea-asset-fetch/1.0'}
+
+SLOTS = {
+    # slot: (preferred ids, fallback words, resolution)
+    'asphalt': (['asphalt_02', 'asphalt_04', 'asphalt_track', 'rough_asphalt'], ['asphalt'], '2k'),
+    'concrete': (['concrete_floor_worn_001', 'concrete_floor_02', 'concrete_floor_01'], ['concrete floor', 'concrete'], '1k'),
+    'curb': (['concrete_wall_008', 'concrete_wall_006', 'concrete_wall_004', 'concrete_wall_003'], ['concrete wall', 'concrete'], '1k'),
+    'paver': (['concrete_pavers', 'paving_stones', 'concrete_tiles', 'patterned_paving'], ['paving', 'pavers', 'tiles'], '1k'),
+    'brick': (['red_brick_03', 'red_brick', 'brick_wall_006', 'brick_wall_02'], ['brick'], '1k'),
+    'metal': (['rusty_metal_02', 'rusty_metal_03', 'rusty_metal', 'rust_coarse_01'], ['rust'], '1k'),
+    'soil': (['brown_mud_02', 'brown_mud', 'forest_ground_04', 'dirt_floor'], ['mud', 'dirt', 'soil'], '1k'),
+    'rock': (['rock_face', 'rock_04', 'rock_wall_08', 'gray_rocks'], ['rock'], '1k'),
+}
+HDRI = (['overcast_soil_puresky', 'kloofendal_overcast_puresky', 'cloudy_vondelpark', 'overcast_sky'], ['overcast'], '2k')
+
+
+def get(url):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def get_json(url):
+    return json.loads(get(url))
+
+
+def pick(kind, prefs, words):
+    catalogue = get_json(f'{API}/assets?t={kind}')
+    for pid in prefs:
+        if pid in catalogue:
+            return pid, catalogue[pid]
+    best = None
+    for aid, info in catalogue.items():
+        hay = ' '.join([aid, info.get('name', '')] + info.get('tags', []) + info.get('categories', [])).lower()
+        if any(w in hay for w in words):
+            if best is None or info.get('download_count', 0) > best[1].get('download_count', 0):
+                best = (aid, info)
+    if best is None:
+        raise SystemExit(f'no {kind} asset matches {words}')
+    return best
+
+
+def file_url(tree, keys, res, fmt):
+    for k in keys:
+        if k in tree:
+            node = tree[k]
+            for r in (res, '1k', '2k'):
+                if r in node and fmt in node[r]:
+                    return node[r][fmt]['url']
+    return None
+
+
+def main():
+    credits = []
+    for slot, (prefs, words, res) in SLOTS.items():
+        out = os.path.join(ROOT, 'pbr', slot)
+        aid, info = pick('textures', prefs, words)
+        credits.append((slot, aid, info.get('name', aid)))
+        if os.path.exists(os.path.join(out, 'diff.jpg')):
+            print(f'{slot}: have it ({aid})')
+            continue
+        os.makedirs(out, exist_ok=True)
+        tree = get_json(f'{API}/files/{aid}')
+        diff = file_url(tree, ['Diffuse', 'diff'], res, 'jpg')
+        nor = file_url(tree, ['nor_gl'], res, 'jpg')
+        arm = file_url(tree, ['arm'], res, 'jpg')
+        if not (diff and nor):
+            raise SystemExit(f'{aid}: missing maps')
+        open(os.path.join(out, 'diff.jpg'), 'wb').write(get(diff))
+        open(os.path.join(out, 'nor.jpg'), 'wb').write(get(nor))
+        if arm:
+            open(os.path.join(out, 'arm.jpg'), 'wb').write(get(arm))
+        else:  # pack AO / roughness / metal ourselves
+            from PIL import Image
+            ao_u = file_url(tree, ['AO'], res, 'jpg')
+            ro_u = file_url(tree, ['Rough'], res, 'jpg')
+            ro = Image.open(io.BytesIO(get(ro_u))).convert('L')
+            ao = Image.open(io.BytesIO(get(ao_u))).convert('L').resize(ro.size) if ao_u else Image.new('L', ro.size, 255)
+            Image.merge('RGB', (ao, ro, Image.new('L', ro.size, 0))).save(os.path.join(out, 'arm.jpg'), quality=92)
+        print(f'{slot}: {aid} ({res})')
+
+    prefs, words, res = HDRI
+    aid, info = pick('hdris', prefs, words)
+    credits.append(('sky', aid, info.get('name', aid)))
+    sky = os.path.join(ROOT, 'hdri', 'sky.hdr')
+    if not os.path.exists(sky):
+        os.makedirs(os.path.dirname(sky), exist_ok=True)
+        url = file_url(get_json(f'{API}/files/{aid}'), ['hdri'], res, 'hdr')
+        open(sky, 'wb').write(get(url))
+        print(f'sky: {aid} ({res})')
+
+    with open(os.path.join(ROOT, 'CREDITS.md'), 'w') as f:
+        f.write('# Asset credits\n\nPhoto-scanned materials and sky from [Poly Haven](https://polyhaven.com), '
+                'released under CC0 (public domain). Thank you, Poly Haven.\n\n| Slot | Asset |\n|---|---|\n')
+        for slot, aid, name in credits:
+            kind = 'hdris' if slot == 'sky' else 'textures'
+            f.write(f'| {slot} | [{name}](https://polyhaven.com/a/{aid}) |\n')
+        f.write('\n`assets/gen/` (notebook page, leaves, cigarette paper) is generated by `tools/gen_textures.py`.\n')
+
+
+if __name__ == '__main__':
+    main()
