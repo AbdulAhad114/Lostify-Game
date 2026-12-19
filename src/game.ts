@@ -31,6 +31,8 @@ export const C = {
   DRAUGHT_FORCE: 430,
   INVULN: 1.2,
   RESPAWN_GLOW: 85,
+  /** Lumi's flight height above the floor (game units; 40 = one tile) */
+  HOVER: 22,
 };
 
 export type GameEvent =
@@ -78,6 +80,9 @@ export interface Drip extends Vec {
 export interface Particle {
   x: number;
   y: number;
+  /** height above the floor (game units), used by the 3D renderer */
+  z: number;
+  vz: number;
   vx: number;
   vy: number;
   life: number;
@@ -496,16 +501,16 @@ export class Game {
     this.events.push(e);
   }
 
-  spawnParticle(x: number, y: number, vx: number, vy: number, life: number, color: string, size: number) {
+  spawnParticle(x: number, y: number, vx: number, vy: number, life: number, color: string, size: number, z = C.HOVER, vz = 0) {
     if (this.particles.length > 400) return;
-    this.particles.push({ x, y, vx, vy, life, max: life, color, size });
+    this.particles.push({ x, y, z, vz, vx, vy, life, max: life, color, size });
   }
 
   burst(x: number, y: number, n: number, color: string) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = 30 + Math.random() * 120;
-      this.spawnParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.5 + Math.random() * 0.7, color, 1.5 + Math.random() * 2);
+      this.spawnParticle(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.5 + Math.random() * 0.7, color, 1.5 + Math.random() * 2, C.HOVER, (Math.random() - 0.3) * 120);
     }
   }
 
@@ -514,6 +519,8 @@ export class Game {
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      p.z = Math.max(1, p.z + p.vz * dt);
+      p.vz *= 1 - Math.min(1, dt * 2);
       p.vx *= 1 - Math.min(1, dt * 2);
       p.vy *= 1 - Math.min(1, dt * 2);
     }

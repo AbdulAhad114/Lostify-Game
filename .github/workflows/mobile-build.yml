@@ -61,17 +61,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync ios
-      - name: Ensure capacitor-swift-pm version exists
-        # capacitor-swift-pm sometimes lags the npm release; fall back to the newest published tag of the same major
-        run: |
-          CAP=$(node -p "require('@capacitor/ios/package.json').version")
-          TAGS=$(git ls-remote --tags --refs https://github.com/ionic-team/capacitor-swift-pm.git | awk -F/ '{print $3}' | sort -V)
-          echo "Recent capacitor-swift-pm tags:"; echo "$TAGS" | tail -8
-          if ! echo "$TAGS" | grep -qx "$CAP"; then
-            FALLBACK=$(echo "$TAGS" | grep -E "^${CAP%%.*}\.[0-9]+\.[0-9]+$" | tail -1)
-            echo "::warning::capacitor-swift-pm $CAP not published, using $FALLBACK"
-            sed -i '' "s/exact: \"$CAP\"/exact: \"$FALLBACK\"/" ios/App/CapApp-SPM/Package.swift
-          fi
       - name: xcodebuild
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App \

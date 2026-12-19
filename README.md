@@ -7,7 +7,8 @@ Lostify is a portrait, one-thumb light-exploration puzzle game for **iOS and And
 Your glow is your health, your vision, and the thing that attracts danger.
 
 - `docs/01-REFERENCE-ANALYSIS.md`: in-depth breakdown of the reference game footage (Lost Host)
-- `docs/02-GAME-DESIGN.md`: full design document for Lostify
+- `docs/02-GAME-DESIGN.md`: design document for the 2D prototype
+- `docs/03-STORY-AND-PRODUCTION-PLAN.md`: **3D game plan**: storyline, characters, design, lightweight tech plan, checklist and roadmap (includes the Payback 3 reference)
 
 ## How to play
 | Action | Touch | Keyboard |
