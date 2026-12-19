@@ -23,6 +23,14 @@ SLOTS = {
     'metal': (['rusty_metal_02', 'rusty_metal_03', 'rusty_metal', 'rust_coarse_01'], ['rust'], '1k'),
     'soil': (['brown_mud_02', 'brown_mud', 'forest_ground_04', 'dirt_floor'], ['mud', 'dirt', 'soil'], '1k'),
     'rock': (['rock_face', 'rock_04', 'rock_wall_08', 'gray_rocks'], ['rock'], '1k'),
+    # Chapter 1: houses, lane, shed, culvert
+    'brick2': (['brick_wall_006', 'brick_wall_02', 'red_brick', 'brick_wall_005'], ['brick wall'], '1k'),
+    'plaster': (['painted_plaster_wall', 'plastered_wall', 'beige_wall_001', 'plastered_wall_02'], ['plaster', 'stucco'], '1k'),
+    'roof': (['roof_tiles_14', 'clay_roof_tiles', 'roof_tiles', 'slate_roof_tiles'], ['roof'], '1k'),
+    'wood': (['weathered_planks', 'wood_planks', 'old_planks_02', 'wood_planks_grey'], ['planks', 'wood'], '1k'),
+    'corrugated': (['corrugated_iron', 'corrugated_iron_02', 'corrugated_iron_03'], ['corrugated'], '1k'),
+    'cobble': (['cobblestone_floor_001', 'cobblestone_05', 'cobblestone_floor_03', 'cobblestone_pavement'], ['cobble', 'sett'], '1k'),
+    'stone_wall': (['stone_wall', 'stone_brick_wall_001', 'castle_wall_slates', 'stone_wall_04'], ['stone wall', 'masonry'], '1k'),
 }
 HDRI = (['overcast_soil_puresky', 'kloofendal_overcast_puresky', 'cloudy_vondelpark', 'overcast_sky'], ['overcast'], '2k')
 
