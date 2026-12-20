@@ -164,7 +164,9 @@ func _shuttle(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
 				o.rotation = Vector3(0.1, sx * 0.3, 0)
 		var sailor := n.get_node_or_null("Sailor") as Node3D
 		if sailor:
-			sailor.rotation.x = (sin(ph * TAU) * 0.18 if moving else 0.0)
+			# lean back through the pull, forward on the recovery
+			var t := 0.5 - 0.5 * cos(ph * TAU) if moving else 0.4
+			PersonKit.blend(sailor, "row_catch", "row_finish", t)
 		if moving and audio and ph < 0.05 and float(c.get("last_ph", 1.0)) > 0.5 and n.position.distance_to(bp) < 8.0:
 			audio.sfx_at("sfx_splash_small", n.position, -14.0)
 		c.last_ph = ph

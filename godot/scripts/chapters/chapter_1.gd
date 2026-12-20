@@ -833,11 +833,11 @@ func _build_harbour_finale(b: WorldBuilder, world: Node3D) -> void:
 	# fishing boats: one alongside the pier, narrowing the fairway; the rest
 	# on the far sides of the pier and pontoon, and out at anchor
 	var yaw := atan2(-hr.dir.x, -hr.dir.y) + PI
-	traffic.add_moored(BoatKit.fishing_boat(7.5, Color(0.12, 0.28, 0.5), 3), hr.point(9.0, -1.15, 0.0), yaw, 1.0)
+	traffic.add_moored(BoatKit.fishing_boat(7.5, Color(0.12, 0.28, 0.5), 3, true), hr.point(9.0, -1.15, 0.0), yaw, 1.0)
 	traffic.add_moored(BoatKit.fishing_boat(8.5, Color(0.55, 0.12, 0.1), 4), hr.point(5.0, 4.95, 0.0), yaw + 0.05, 1.0)
 	traffic.add_moored(BoatKit.fishing_boat(7.0, Color(0.15, 0.35, 0.25), 6), hr.point(12.5, 4.9, 0.0), yaw - PI, 1.0)
 	traffic.add_moored(BoatKit.fishing_boat(8.0, Color(0.2, 0.22, 0.25), 8), hr.point(7.0, -6.0, 0.0), yaw + 0.1, 1.2)
-	traffic.add_moored(BoatKit.launch(Color(0.85, 0.82, 0.74), Color(0.4, 0.2, 0.1), 9), hr.point(14.5, -5.6, 0.0), yaw - 0.3, 1.2)
+	traffic.add_moored(BoatKit.launch(Color(0.85, 0.82, 0.74), Color(0.4, 0.2, 0.1), 9, false), hr.point(14.5, -5.6, 0.0), yaw - 0.3, 1.2)
 	traffic.add_moored(BoatKit.fishing_boat(9.0, Color(0.5, 0.45, 0.2), 10), hr.point(26.0, 8.0, 0.0), yaw + 0.8, 1.4)
 	traffic.add_moored(BoatKit.fishing_boat(7.5, Color(0.12, 0.2, 0.4), 11), hr.point(30.0, -9.0, 0.0), yaw - 0.5, 1.4)
 	# the harbour launch crosses the fairway between the pier end and the mooring
@@ -1945,7 +1945,7 @@ func _begin_outro() -> void:
 	hud.say("Papa's mooring. The Kestrel's buoy — and no Kestrel.", 4.0)
 	await get_tree().create_timer(4.2).timeout
 	# a lantern on the pier end
-	var lant := nell.get_node("Lantern") as Node3D
+	var lant := nell.find_child("Lantern", true, false) as Node3D
 	(lant.get_node("LanternLight") as OmniLight3D).light_energy = 3.0
 	var fw3 := Vector3(hr.dir.x, 0, hr.dir.y)
 	var rt3 := Vector3(hr.right.x, 0, hr.right.y)

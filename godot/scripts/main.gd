@@ -31,6 +31,9 @@ func _ready() -> void:
 		elif a.begins_with("--zoo="):
 			_zoo(a.substr(6))
 			return
+		elif a.begins_with("--people="):
+			_people(a.substr(9))
+			return
 		elif a == "--camprobe":
 			_camprobe()
 			return
@@ -472,6 +475,12 @@ func _spot(spec: String) -> void:
 
 
 ## --zoo=DIR  every animal model lined up on a grey card, close up, for review
+var people_mode := false
+func _people(dir: String) -> void:
+	people_mode = true
+	await _zoo(dir)
+
+
 func _zoo(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	chapter.audio.set_enabled(false)
@@ -504,6 +513,23 @@ func _zoo(dir: String) -> void:
 		["small", 0.32, [AnimalKit.rodent("rat"), AnimalKit.rodent("mouse"), AnimalKit.frog(), Critters.bat_model(3)], [Vector3(-0.1, 0, 0), Vector3(0.05, 0, 0.02), Vector3(0.13, 0, 0.0), Vector3(0.0, 0.06, -0.06)]],
 		["tiny", 0.09, [AnimalKit.roach(), AnimalKit.spider(), AnimalKit.moth()], [Vector3(-0.03, 0, 0.0), Vector3(0.005, 0, 0.012), Vector3(0.03, 0.008, -0.01)]],
 	]
+	if people_mode:
+		var who := ["nell", "rower", "skipper", "deckhand"]
+		var poses := ["lantern", "row_catch", "helm", "work"]
+		var ns: Array = []
+		for i in who.size():
+			var pp := PersonKit.make(who[i])
+			PersonKit.pose(pp, poses[i])
+			ns.append(pp)
+		sets = [["people", 4.2, ns, [Vector3(-1.2, 0, 0), Vector3(-0.4, 0.45, 0), Vector3(0.4, 0.45, 0), Vector3(1.2, 0, 0)]]]
+		var faces: Array = []
+		for i in who.size():
+			faces.append(PersonKit.make(who[i]))
+		sets.append(["faces", 0.9, faces, [Vector3(-0.6, -1.2, 0), Vector3(-0.2, -1.2, 0), Vector3(0.2, -1.2, 0), Vector3(0.6, -1.2, 0)]])
+		sets.append(["rowing", 6.0, [BoatKit.rowing_boat(Color(0.62, 0.16, 0.1), Color(0.92, 0.88, 0.76), 7)], [Vector3.ZERO]])
+		sets.append(["launch", 9.0, [BoatKit.launch(Color(0.82, 0.8, 0.72), Color(0.12, 0.25, 0.45), 12)], [Vector3.ZERO]])
+		sets.append(["fishing", 13.0, [BoatKit.fishing_boat(7.5, Color(0.12, 0.28, 0.5), 3, true)], [Vector3.ZERO]])
+		pm.size = Vector2(30, 30)
 	for st: Array in sets:
 		var nodes: Array = st[2]
 		var pos: Array = st[3]
@@ -511,9 +537,12 @@ func _zoo(dir: String) -> void:
 			var n: Node3D = nodes[i]
 			chapter.add_child(n)
 			n.position = base + (pos[i] as Vector3)
-			n.rotation.y = 0.9 + i * 0.4
+			n.rotation.y = 0.9 + i * 0.4 if not people_mode else (0.35 if st[1] < 5.0 else 2.3)
 		var dist: float = st[1]
-		chapter.cam.shot(base + Vector3(dist * 0.55, dist * 0.42, dist * 0.8), base + Vector3(0, dist * 0.08, 0), 0.0, 40.0)
+		var look := base + Vector3(0, dist * 0.08, 0)
+		if people_mode:
+			look = base + Vector3(0, 0.85, 0) if st[0] == "people" else base + Vector3(0, 0.3 if st[1] < 5.0 else 0.8, 0)
+		chapter.cam.shot(base + Vector3(dist * 0.55, dist * 0.42, dist * 0.8) * (Vector3(0.3, 0.5, 1.0) if people_mode else Vector3.ONE) + (Vector3(0, 0.6, 0) if people_mode else Vector3.ZERO), look, 0.0, 40.0)
 		await _wait(1.0)
 		await _snap(dir, "zoo_" + str(st[0]))
 		for n: Node3D in nodes:

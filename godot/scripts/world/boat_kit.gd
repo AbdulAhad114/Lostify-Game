@@ -259,7 +259,7 @@ static func narrowboat(length := 9.0, cabin_col := Color(0.12, 0.3, 0.2), trim :
 
 ## A harbour fishing boat: a beamy V hull, a wheelhouse aft, a mast and boom,
 ## a net drum, fish boxes and orange buoys.
-static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ := 3) -> Node3D:
+static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ := 3, hand := false) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var root := Node3D.new()
@@ -312,7 +312,32 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 		var sx := -1.0 if i % 2 == 0 else 1.0
 		k.cylinder(Vector3(sx * beam * 0.5 * 0.95, 0.85, bz), Vector3(sx * beam * 0.5 * 1.02, 0.35, bz), 0.012, 3, Color(0.3, 0.3, 0.3))
 		k.cylinder(Vector3(sx * beam * 0.5 * 1.04, 0.33, bz - 0.15), Vector3(sx * beam * 0.5 * 1.04, 0.33, bz + 0.15), 0.15, 10, Color(0.95, 0.42, 0.08))
+	# wheelhouse kit: radar scanner, whip aerial, searchlight, horn, life ring
+	var top := 2.1
+	var wzc := (wz0 + wz1) * 0.5
+	k.cylinder(Vector3(0, top, wzc + 0.3), Vector3(0, top + 0.35, wzc + 0.3), 0.05, 8, white)
+	k.box(Vector3(-0.55, top + 0.35, wzc + 0.24), Vector3(0.55, top + 0.42, wzc + 0.36), Color(0.92, 0.92, 0.9))
+	k.cylinder(Vector3(0.55, top, wzc - 0.4), Vector3(0.6, top + 1.6, wzc - 0.4), 0.012, 4, Color(0.2, 0.2, 0.2))
+	k.cylinder(Vector3(-0.45, top, wz1 + 0.2), Vector3(-0.45, top + 0.18, wz1 + 0.2), 0.03, 6, Color(0.15, 0.15, 0.15))
+	k.cylinder(Vector3(-0.45, top + 0.24, wz1 + 0.28), Vector3(-0.45, top + 0.24, wz1 + 0.06), 0.09, 10, Color(0.15, 0.15, 0.15))
+	k.cylinder(Vector3(0.3, top, wz1 + 0.15), Vector3(0.3, top + 0.12, wz1 + 0.15), 0.025, 6, Color(0.7, 0.7, 0.72))
+	_ring(k, Vector3(0, 1.4, wz0 + 0.04), 0.3, 0.05, Color(0.95, 0.45, 0.08), Color(0.95, 0.95, 0.92))
+	# window frames: dark mullions over the glass
+	for x: float in [-0.62, -0.2, 0.2, 0.62]:
+		k.box(Vector3(x - 0.03, 1.42, wz1 - 0.03), Vector3(x + 0.03, 1.88, wz1 - 0.012), Color(0.2, 0.22, 0.24))
+	k.box(Vector3(-0.66, 1.86, wz1 - 0.03), Vector3(0.66, 1.9, wz1 - 0.012), Color(0.2, 0.22, 0.24))
+	k.box(Vector3(-0.66, 1.4, wz1 - 0.03), Vector3(0.66, 1.45, wz1 - 0.012), Color(0.2, 0.22, 0.24))
+	# bollards and coiled mooring line on the deck
+	for zb: float in [-length * 0.32, length * 0.38]:
+		for sx: float in [-1.0, 1.0]:
+			k.cylinder(Vector3(sx * beam * 0.36, 0.74, zb), Vector3(sx * beam * 0.36, 0.96, zb), 0.06, 8, Color(0.12, 0.12, 0.12))
+			k.cylinder(Vector3(sx * beam * 0.36, 0.96, zb), Vector3(sx * beam * 0.36, 0.99, zb), 0.08, 8, Color(0.12, 0.12, 0.12))
+	for i in 4:
+		_ring(k, Vector3(0.55, 0.77 + i * 0.03, length * 0.38 - 0.9), 0.2 - i * 0.015, 0.018, Color(0.75, 0.68, 0.45), Color(0.6, 0.52, 0.32), true)
 	_mi(root, k.build(paint_mat(0.5, 0.5)), "Fittings")
+	if hand:
+		# a deckhand bent over the fish boxes
+		root.add_child(crew("deckhand", "work", Vector3(-0.55, 0.74, -0.15), PI + 0.3))
 	var g := MeshKit.new()
 	g.box(Vector3(-0.62, 1.45, wz1 - 0.012), Vector3(0.62, 1.85, wz1 - 0.005), Color.WHITE)
 	for sx: float in [-1.0, 1.0]:
@@ -331,86 +356,38 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	return root
 
 
+## A ring of short cylinders (life ring, rope coil). Upright in the xy plane,
+## or lying flat when flat is set; colours alternate in quarters.
+static func _ring(k: MeshKit, c: Vector3, R: float, r: float, c1: Color, c2: Color, flat := false) -> void:
+	var n := 16
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var p0 := Vector3(cos(a0) * R, sin(a0) * R, 0)
+		var p1 := Vector3(cos(a1) * R, sin(a1) * R, 0)
+		if flat:
+			p0 = Vector3(p0.x, 0, p0.y)
+			p1 = Vector3(p1.x, 0, p1.y)
+		k.cylinder(c + p0, c + p1, r, 6, c1 if (i / 2) % 2 == 0 else c2)
+
+
 # ---------------------------------------------------------------- people
 
-## Someone sitting in a boat: oilskin coat, wool hat, arms reaching to the
-## oars or the tiller (named ArmL/ArmR so a mover can swing them).
-static func sailor(coat := Color(0.1, 0.16, 0.3), hat := Color(0.55, 0.1, 0.08), seed_ := 1) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Sailor"
-	var coat_m := StandardMaterial3D.new()
-	coat_m.albedo_color = coat
-	coat_m.roughness = 0.55
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.78, 0.58, 0.46)
-	skin.roughness = 0.6
-	skin.subsurf_scatter_enabled = true
-	skin.subsurf_scatter_strength = 0.3
-	var wool := StandardMaterial3D.new()
-	wool.albedo_color = hat
-	wool.roughness = 0.95
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.08, 0.08, 0.09)
-	dark.roughness = 0.8
-	var body := CapsuleMesh.new()
-	body.radius = 0.2
-	body.height = 0.72
-	var b := _mi(root, body, "Body", coat_m)
-	b.position = Vector3(0, 0.42, 0)
-	b.rotation.x = -0.12
-	var head := SphereMesh.new()
-	head.radius = 0.11
-	head.height = 0.24
-	var h := _mi(root, head, "Head", skin)
-	h.position = Vector3(0, 0.9, -0.04)
-	var cap := SphereMesh.new()
-	cap.radius = 0.122
-	cap.height = 0.16
-	var c := _mi(root, cap, "Hat", wool)
-	c.position = Vector3(0, 0.96, -0.035)
-	var greybeard := StandardMaterial3D.new()
-	greybeard.albedo_color = Color(0.5, 0.46, 0.42)
-	greybeard.roughness = 1.0
-	var beard := SphereMesh.new()
-	beard.radius = 0.07
-	beard.height = 0.09
-	var bd := _mi(root, beard, "Beard", greybeard)
-	bd.position = Vector3(0, 0.83, -0.095)
-	var collar := TorusMesh.new()
-	collar.inner_radius = 0.07
-	collar.outer_radius = 0.15
-	_mi(root, collar, "Collar", coat_m).position = Vector3(0, 0.77, -0.02)
-	bd.visible = seed_ % 2 == 0
-	# thighs forward, boots
-	for sx: float in [-1.0, 1.0]:
-		var leg := CapsuleMesh.new()
-		leg.radius = 0.075
-		leg.height = 0.5
-		var lm := _mi(root, leg, "", dark)
-		lm.position = Vector3(sx * 0.1, 0.12, -0.2)
-		lm.rotation.x = PI * 0.5
-		var arm := Node3D.new()
-		arm.name = "ArmL" if sx < 0 else "ArmR"
-		arm.position = Vector3(sx * 0.2, 0.68, -0.02)
-		root.add_child(arm)
-		var am := CapsuleMesh.new()
-		am.radius = 0.06
-		am.height = 0.5
-		var a := _mi(arm, am, "", coat_m)
-		a.position = Vector3(0, -0.05, -0.2)
-		a.rotation.x = PI * 0.4
-		var hand := SphereMesh.new()
-		hand.radius = 0.045
-		hand.height = 0.09
-		var hm := _mi(arm, hand, "", skin)
-		hm.position = Vector3(0, -0.12, -0.42)
-	return root
+## A crew member (PersonKit) named "Sailor" so traffic can animate them.
+## seat_y: height of the seat top in the boat; the person's hips rest on it.
+static func crew(who: String, pose: String, at: Vector3, yaw := 0.0) -> Node3D:
+	var p := PersonKit.make(who)
+	p.name = "Sailor"
+	PersonKit.pose(p, pose)
+	p.position = at - Vector3(0, PersonKit.HIP_Y if PersonKit.POSES.get(pose, {}).get("seat", false) else 0.0, 0)
+	p.rotation.y = yaw
+	return p
 
 
 # ------------------------------------------------------------- small boats
 
 ## A clinker rowing boat with a rower and a pair of oars (OarL/OarR pivots).
-static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86, 0.74), seed_ := 2) -> Node3D:
+static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86, 0.74), _seed := 2) -> Node3D:
 	var root := Node3D.new()
 	root.name = "RowingBoat"
 	var length := 3.2
@@ -433,10 +410,8 @@ static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86,
 	for zt: float in [-0.9, 0.05, 0.95]:
 		k.box(Vector3(-beam * 0.42, 0.16, zt - 0.11), Vector3(beam * 0.42, 0.2, zt + 0.11), Color(0.6, 0.44, 0.26))
 	_mi(root, k.build(paint_mat(0.45, 0.4)), "Thwarts")
-	var r := sailor(Color(0.75, 0.5, 0.05), Color(0.15, 0.2, 0.45), seed_)
-	r.position = Vector3(0, 0.12, 0.05)
-	r.rotation.y = PI   # rowers face the stern
-	root.add_child(r)
+	# the rower sits on the middle thwart facing the stern (+z)
+	root.add_child(crew("rower", "row_catch", Vector3(0, 0.2, 0.02)))
 	var oar_m := MeshKit.new()
 	oar_m.cylinder(Vector3(0, 0, 0.5), Vector3(0, 0, -1.6), 0.022, 6, Color(0.72, 0.58, 0.38))
 	oar_m.box(Vector3(-0.01, -0.07, -2.05), Vector3(0.01, 0.07, -1.5), Color(0.72, 0.58, 0.38))
@@ -455,7 +430,7 @@ static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86,
 
 ## A wooden motor launch with a cuddy cabin, a windscreen, an outboard and
 ## someone at the wheel.
-static func launch(paint := Color(0.82, 0.8, 0.72), trim := Color(0.45, 0.22, 0.1), seed_ := 4) -> Node3D:
+static func launch(paint := Color(0.82, 0.8, 0.72), trim := Color(0.45, 0.22, 0.1), _seed := 4, crewed := true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Launch"
 	var length := 5.6
@@ -472,20 +447,50 @@ static func launch(paint := Color(0.82, 0.8, 0.72), trim := Color(0.45, 0.22, 0.
 	_mi(root, hull(length, shape, col, 26, 16, Color(0.5, 0.36, 0.22), 0.0), "Hull")
 	var k := MeshKit.new()
 	# foredeck, cuddy, windscreen frame, seats, outboard motor
-	_cabin(k, Vector3(-0.62, 0.45, -length * 0.5 + 0.6), Vector3(0.62, 0.95, -0.4), paint, trim, 0.08)
-	k.box(Vector3(-0.66, 0.95, -0.45), Vector3(-0.6, 1.3, -0.38), trim)
-	k.box(Vector3(0.6, 0.95, -0.45), Vector3(0.66, 1.3, -0.38), trim)
-	k.box(Vector3(-0.66, 1.28, -0.45), Vector3(0.66, 1.32, -0.38), trim)
-	k.box(Vector3(-0.7, 0.2, 0.9), Vector3(0.7, 0.42, 1.4), trim.lightened(0.15))
+	# a low varnished cuddy with a cambered white roof and brass portholes
+	var wood := Color(0.42, 0.2, 0.09)
+	var brass := Color(0.75, 0.58, 0.25)
+	var cz0 := -length * 0.5 + 1.1
+	var prof := PackedVector2Array([Vector2(0.6, 0.42), Vector2(0.6, 0.7), Vector2(0.56, 0.76),
+		Vector2(0.3, 0.81), Vector2(0.0, 0.83), Vector2(-0.3, 0.81), Vector2(-0.56, 0.76), Vector2(-0.6, 0.7), Vector2(-0.6, 0.42)])
+	k.extrude(prof, cz0, -0.4, wood)
+	var roofp := PackedVector2Array([Vector2(0.62, 0.74), Vector2(0.3, 0.83), Vector2(0.0, 0.855), Vector2(-0.3, 0.83), Vector2(-0.62, 0.74), Vector2(-0.3, 0.8), Vector2(0.0, 0.825), Vector2(0.3, 0.8)])
+	k.extrude(roofp, cz0 - 0.04, -0.37, Color(0.92, 0.9, 0.84))
+	for sx: float in [-1.0, 1.0]:
+		for zp: float in [cz0 + 0.35, cz0 + 0.9, cz0 + 1.45]:
+			k.cylinder(Vector3(sx * 0.59, 0.6, zp), Vector3(sx * 0.625, 0.6, zp), 0.055, 10, brass)
+			k.cylinder(Vector3(sx * 0.6, 0.6, zp), Vector3(sx * 0.63, 0.6, zp), 0.038, 10, Color(0.05, 0.07, 0.09))
+		# grab rail on the roof and a rubbing strake along the sheer
+		k.cylinder(Vector3(sx * 0.42, 0.86, cz0 + 0.2), Vector3(sx * 0.42, 0.86, -0.6), 0.012, 5, brass)
+	# raked windscreen in a varnished frame
+	k.box(Vector3(-0.64, 0.82, -0.44), Vector3(-0.58, 1.18, -0.36), wood)
+	k.box(Vector3(0.58, 0.82, -0.44), Vector3(0.64, 1.18, -0.36), wood)
+	k.box(Vector3(-0.64, 1.16, -0.46), Vector3(0.64, 1.2, -0.38), wood)
+	# a cushioned bench across the cockpit
+	k.box(Vector3(-0.72, 0.2, 0.9), Vector3(0.72, 0.36, 1.4), wood)
+	k.box(Vector3(-0.68, 0.36, 0.92), Vector3(0.68, 0.42, 1.38), Color(0.2, 0.3, 0.45))
+	k.box(Vector3(-0.68, 0.42, 1.34), Vector3(0.68, 0.78, 1.42), Color(0.2, 0.3, 0.45))
+	# foredeck cleat and a navigation light
+	k.box(Vector3(-0.1, 0.62, -length * 0.5 + 0.5), Vector3(0.1, 0.66, -length * 0.5 + 0.56), brass)
 	k.box(Vector3(-0.17, 0.25, length * 0.5 - 0.05), Vector3(0.17, 0.95, length * 0.5 + 0.3), Color(0.08, 0.08, 0.09))
 	k.box(Vector3(-0.05, -0.45, length * 0.5 + 0.05), Vector3(0.05, 0.25, length * 0.5 + 0.22), Color(0.1, 0.1, 0.1))
 	_mi(root, k.build(paint_mat(0.35, 0.5)), "Fittings")
 	var g := MeshKit.new()
-	g.box(Vector3(-0.6, 0.95, -0.43), Vector3(0.6, 1.28, -0.41), Color.WHITE)
+	g.box(Vector3(-0.58, 0.83, -0.42), Vector3(0.58, 1.16, -0.4), Color.WHITE)
 	_mi(root, g.build(), "Glass", glass_mat())
-	var s := sailor(Color(0.1, 0.18, 0.12), Color(0.2, 0.2, 0.22), seed_)
-	s.position = Vector3(0.0, 0.18, 0.6)
-	root.add_child(s)
+	# wheel on a pedestal behind the cuddy, the skipper on the bench facing it
+	var wk := MeshKit.new()
+	wk.box(Vector3(-0.12, 0.2, -0.2), Vector3(0.12, 0.62, 0.0), trim)
+	var wheel := TorusMesh.new()
+	wheel.inner_radius = 0.15
+	wheel.outer_radius = 0.18
+	_mi(root, wk.build(paint_mat(0.4, 0.4)), "Pedestal")
+	var wm := _mi(root, wheel, "Wheel", paint_mat(0.3, 0.5))
+	(wm.material_override as StandardMaterial3D).albedo_color = Color(0.32, 0.18, 0.08)
+	wm.position = Vector3(0, 0.72, 0.05)
+	wm.rotation.x = PI * 0.5 - 0.35
+	if crewed:
+		root.add_child(crew("skipper", "helm", Vector3(0, 0.42, 1.12), PI))
 	var l := OmniLight3D.new()
 	l.position = Vector3(0, 1.2, -length * 0.5 + 0.3)
 	l.light_color = Color(1.0, 0.85, 0.6)
@@ -498,85 +503,14 @@ static func launch(paint := Color(0.82, 0.8, 0.72), trim := Color(0.45, 0.22, 0.
 	return root
 
 
-## Old Nell, the lighthouse keeper: a long oilskin coat, a knitted shawl and
-## hat, a storm lantern in her right hand (node Lantern, light LanternLight).
+## Old Nell, the lighthouse keeper: oilskin coat, knitted hat, a storm
+## lantern held in her right hand (node Lantern, light LanternLight).
 static func keeper() -> Node3D:
-	var root := Node3D.new()
+	var root := PersonKit.make("nell")
 	root.name = "Nell"
-	var coat := StandardMaterial3D.new()
-	coat.albedo_color = Color(0.16, 0.2, 0.17)
-	coat.roughness = 0.5
-	coat.clearcoat_enabled = true
-	coat.clearcoat = 0.3
-	var shawl := StandardMaterial3D.new()
-	shawl.albedo_color = Color(0.5, 0.3, 0.2)
-	shawl.roughness = 1.0
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.8, 0.62, 0.52)
-	skin.roughness = 0.65
-	skin.subsurf_scatter_enabled = true
-	skin.subsurf_scatter_strength = 0.3
-	var hair := StandardMaterial3D.new()
-	hair.albedo_color = Color(0.82, 0.8, 0.76)
-	hair.roughness = 0.9
-	var boots := StandardMaterial3D.new()
-	boots.albedo_color = Color(0.06, 0.06, 0.06)
-	boots.roughness = 0.4
-	# long coat flaring to the knee
-	var c := CylinderMesh.new()
-	c.top_radius = 0.17
-	c.bottom_radius = 0.27
-	c.height = 1.0
-	var cm := _mi(root, c, "Coat", coat)
-	cm.position.y = 0.95
-	var chest := CapsuleMesh.new()
-	chest.radius = 0.19
-	chest.height = 0.55
-	var ch := _mi(root, chest, "", coat)
-	ch.position.y = 1.32
-	var sh := TorusMesh.new()
-	sh.inner_radius = 0.1
-	sh.outer_radius = 0.2
-	var sm := _mi(root, sh, "Shawl", shawl)
-	sm.position.y = 1.5
-	for sx: float in [-1.0, 1.0]:
-		var leg := CapsuleMesh.new()
-		leg.radius = 0.07
-		leg.height = 0.5
-		var lm := _mi(root, leg, "", boots)
-		lm.position = Vector3(sx * 0.09, 0.25, 0)
-	var head := SphereMesh.new()
-	head.radius = 0.105
-	head.height = 0.23
-	var hm := _mi(root, head, "Head", skin)
-	hm.position = Vector3(0, 1.68, -0.01)
-	var hb := SphereMesh.new()
-	hb.radius = 0.112
-	hb.height = 0.2
-	var hbm := _mi(root, hb, "Hair", hair)
-	hbm.position = Vector3(0, 1.7, 0.02)
-	var hat := SphereMesh.new()
-	hat.radius = 0.12
-	hat.height = 0.14
-	hat.is_hemisphere = true
-	var ht := _mi(root, hat, "Hat", shawl)
-	ht.position = Vector3(0, 1.73, 0.0)
-	# arms: the left hangs, the right holds the lantern out
-	for sx: float in [-1.0, 1.0]:
-		var arm := Node3D.new()
-		arm.name = "ArmL" if sx < 0 else "ArmR"
-		arm.position = Vector3(sx * 0.22, 1.48, 0)
-		root.add_child(arm)
-		var am := CapsuleMesh.new()
-		am.radius = 0.055
-		am.height = 0.6
-		var a := _mi(arm, am, "", coat)
-		a.position = Vector3(0, -0.28, 0)
-		arm.rotation.x = -0.5 if sx > 0 else 0.05
+	PersonKit.pose(root, "lantern")
 	var lant := Node3D.new()
 	lant.name = "Lantern"
-	lant.position = Vector3(0.24, 0.98, -0.28)
-	root.add_child(lant)
 	var k := MeshKit.new()
 	k.box(Vector3(-0.07, -0.02, -0.07), Vector3(0.07, 0.0, 0.07), Color(0.1, 0.1, 0.1))
 	k.box(Vector3(-0.06, 0.2, -0.06), Vector3(0.06, 0.22, 0.06), Color(0.1, 0.1, 0.1))
@@ -606,4 +540,9 @@ static func keeper() -> Node3D:
 	l.omni_range = 5.0
 	l.shadow_enabled = false
 	lant.add_child(l)
+	# hang it from the hand, upright: undo the arm's turn so it hangs plumb
+	var lp: Dictionary = PersonKit.POSES["lantern"]
+	var q := Quaternion.from_euler((lp["upperarm01_R"] as Vector3) * (PI / 180.0)) * Quaternion.from_euler((lp["lowerarm01_R"] as Vector3) * (PI / 180.0))
+	PersonKit.attach(root, "wrist_R", lant, Vector3(-0.327, -0.671, 0.666) * 0.085 + q.inverse() * Vector3(0, -0.31, 0))
+	lant.quaternion = q.inverse()
 	return root
