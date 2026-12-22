@@ -56,6 +56,8 @@ var autopilot := false
 var benchmark := false
 var autotest := false
 var play_time := 0.0
+var sinks := 0                 # times the boat was lost this run
+var daily_run := false         # playing today's daily challenge
 var _t := 0.0
 var _menu_t := 0.0
 var _cp := 0                 # current checkpoint index
@@ -869,7 +871,14 @@ func _build_harbour_finale(b: WorldBuilder, world: Node3D) -> void:
 	buoy.position = hr.point(L - 0.35, 0.0, 0.0)
 	var red := StandardMaterial3D.new()
 	red.albedo_color = Color(0.75, 0.12, 0.08)
-	red.roughness = 0.4
+	red.roughness = 0.5
+	# sun-faded, scuffed and streaked: the boats' weathered-paint texture
+	if ResourceLoader.exists("res://assets/pbr/hullpaint/grime.jpg"):
+		red.albedo_texture = load("res://assets/pbr/hullpaint/grime.jpg")
+		red.normal_enabled = true
+		red.normal_texture = load("res://assets/pbr/hullpaint/nor.jpg")
+		red.uv1_triplanar = true
+		red.uv1_scale = Vector3(1.2, 1.2, 1.2)
 	var sp := SphereMesh.new()
 	sp.radius = 0.32
 	sp.height = 0.55
@@ -1284,6 +1293,7 @@ func _crayon(parent: Node3D, p: Vector3, col: Color, name_: String) -> void:
 
 func _build_systems() -> void:
 	boat = PaperBoat.new()
+	Rewards.apply_paper(boat)
 	boat.name = "Boat"
 	add_child(boat)
 	ctl = BoatController.new()
@@ -1333,6 +1343,15 @@ func _build_systems() -> void:
 	hud.set_chapter(number, title_text)
 	hud.chapter_pressed.connect(func(n: int): switch_chapter.emit(n, "menu"))
 	hud.next_pressed.connect(func(): switch_chapter.emit(number + 1, "play"))
+	hud.daily_pressed.connect(func():
+		var c := Rewards.daily()
+		if int(c.chapter) == number:
+			start_daily()
+		else:
+			switch_chapter.emit(int(c.chapter), "daily"))
+	hud.paper_pressed.connect(func():
+		Rewards.apply_paper(boat, Rewards.cycle_paper())
+		hud.refresh_rewards())
 	hud.camera_pressed.connect(func():
 		hud.flash("Camera: " + cam.next_mode(), 1.5)
 		SaveGame.set_value("settings", "camera", cam.mode))
@@ -1365,6 +1384,26 @@ func apply_quality(level: int) -> void:
 var _quality := 1
 
 
+## Today's daily challenge: this chapter with the challenge's settings.
+func start_daily() -> void:
+	var c := Rewards.daily()
+	daily_run = true
+	for k: String in ["weather", "difficulty", "time"]:
+		if c.has(k):
+			_apply_option(k, c[k], false)
+	hud.flash("Daily challenge: " + String(c.text), 4.0)
+	start_intro()
+
+
+## The result of a finished run, banked; returns lines for the end card.
+func _bank_run() -> String:
+	if benchmark or autopilot and not OS.get_cmdline_user_args().has("--autotest"):
+		return ""
+	return Rewards.finish({"chapter": number, "stars": _star_count(), "sinks": sinks,
+		"time": play_time, "paper": 1.0 - ctl.wet, "weather": weather.kind,
+		"difficulty": ctl.difficulty, "night": night, "daily": daily_run})
+
+
 func _apply_option(key: String, value: String, store := true) -> void:
 	match key:
 		"difficulty":
@@ -1381,6 +1420,12 @@ func _apply_option(key: String, value: String, store := true) -> void:
 
 func enter_menu() -> void:
 	state = "menu"
+	if daily_run:
+		# put the player's own settings back after a daily challenge
+		daily_run = false
+		for k: String in ["difficulty", "weather", "time"]:
+			_apply_option(k, String(hud.options[k]), false)
+	hud.refresh_rewards()
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	autopilot = false
@@ -1471,6 +1516,7 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	wildlife.reset()
 	if reset_run:
 		play_time = 0.0
+		sinks = 0
 		env.fog_density = _base_fog
 		Engine.time_scale = 1.0
 		_beats_done.clear()
@@ -1519,6 +1565,7 @@ func _respawn(from_menu := false) -> void:
 		return
 	_respawning = true
 	if not from_menu:
+		sinks += 1
 		await get_tree().create_timer(1.6).timeout
 	hud.fade_to(1.0, 0.6)
 	await get_tree().create_timer(0.7).timeout
@@ -2061,7 +2108,7 @@ func _begin_outro() -> void:
 	SaveGame.set_value("record", "chapters", maxi(int(SaveGame.get_value("record", "chapters", 0)), 1), false)
 	SaveGame.set_value("record", "stars_best", maxi(int(SaveGame.get_value("record", "stars_best", 0)), _star_count()))
 	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
-	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nCrayons  %d / 3     Lucky stars  %d / %d\n\nNext: Chapter 2 — The Kestrel" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _crayon_count(), _star_count(), _star_total()])
+	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nCrayons  %d / 3     Lucky stars  %d / %d\n\n%s\n\nNext: Chapter 2 — The Kestrel" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _crayon_count(), _star_count(), _star_total(), _bank_run()])
 	if benchmark:
 		_show_bench()
 

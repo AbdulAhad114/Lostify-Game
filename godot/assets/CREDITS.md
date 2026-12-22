@@ -46,6 +46,7 @@ Photo-scanned models from [Poly Haven](https://polyhaven.com), CC0, fetched by `
 - [Can Rusted](https://polyhaven.com/a/can_rusted)
 - [Old Tyre](https://polyhaven.com/a/old_tyre)
 - [Plastic Crate 01](https://polyhaven.com/a/plastic_crate_01)
+- [Plastic Jerrycan](https://polyhaven.com/a/plastic_jerrycan)
 - [Trashbag](https://polyhaven.com/a/trashbag)
 - [Metal Trash Can](https://polyhaven.com/a/metal_trash_can)
 - [Coast Rocks 01](https://polyhaven.com/a/coast_rocks_01)
@@ -55,3 +56,5 @@ Photo-scanned models from [Poly Haven](https://polyhaven.com), CC0, fetched by `
 - [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01)
 - [Rubber Duck Toy](https://polyhaven.com/a/rubber_duck_toy)
 - [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01)
+
+`assets/pbr/hullpaint/` (the weathered paint on the fishing boats) is made from [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate), CC0, turned to greyscale so each boat keeps its own colour.

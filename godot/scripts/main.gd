@@ -61,6 +61,8 @@ func load_chapter(n: int, mode := "menu") -> void:
 			chapter.start_intro()
 		"continue":
 			chapter.continue_journey()
+		"daily":
+			chapter.start_daily()
 
 
 func _autotest() -> void:

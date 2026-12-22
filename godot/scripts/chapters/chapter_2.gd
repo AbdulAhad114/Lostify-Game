@@ -98,7 +98,7 @@ func _build_course() -> void:
 	gully.wind = 0.4
 	gully.eddy = 1.5
 	gully.bank = 0.6
-	gully.ceiling = 1.6           # under the sea arch
+	gully.ceiling = 0.95           # under the sea arch
 	# open water: the lobster-pot floats mark where the tide sets you back
 	var open := c.add("open", Vector2(19, -78), Vector2(36, -112), SEA_Y, SEA_Y, 3.2, 0.2)
 	open.cam_scale = 2.6
@@ -338,16 +338,18 @@ func _build_coast(world: Node3D) -> void:
 	s = -1.0
 	while s < gy.length + 1.5:
 		for side: float in [-1.0, 1.0]:
-			var p2 := gy.point(s, side * (gy.hw(s) + 1.0), 0.0)
-			Scans.place(world, "rock_moss_set_01", p2, rng.randf() * TAU, rng.randf_range(0.34, 0.42), 0.12)
+			# the scanned set is ~8 m across: keep its inner edge at the channel side
+			var sc := rng.randf_range(0.34, 0.42)
+			var p2 := gy.point(s, side * (gy.hw(s) + 0.1 + 4.0 * sc), 0.0)
+			Scans.place(world, "rock_moss_set_01", p2, rng.randf() * TAU, sc, 0.12)
 		s += 2.6
 	# a sea arch over the middle of the gully: shelter to dry out under
 	var a0 := gy.point(ARCH_S, 0.0, 0.0)
-	var lintel := Scans.place(world, "coast_land_rocks_03", a0 + Vector3(0, 2.2, 0), atan2(gy.dir.x, gy.dir.y), 0.55, 0.0)
+	var lintel := Scans.place(world, "coast_land_rocks_03", a0 + Vector3(0, 1.1, 0), atan2(gy.dir.x, gy.dir.y), 0.55, 0.0)
 	lintel.name = "SeaArch"
 	for side: float in [-1.0, 1.0]:
-		var pier := Scans.place(world, "rock_moss_set_01", gy.point(ARCH_S, side * (gy.hw(ARCH_S) + 0.9), 0.0), rng.randf() * TAU, 0.3, 0.0)
-		pier.scale.y = 0.3 * 1.6
+		var pier := Scans.place(world, "rock_moss_set_01", gy.point(ARCH_S, side * (gy.hw(ARCH_S) + 0.15 + 4.0 * 0.3), 0.0), rng.randf() * TAU, 0.3, 0.0)
+		pier.scale.y = 0.66      # tall enough to carry the lintel
 	# a scattering of low rocks off the port side of the headland reach
 	for k in 6:
 		var p3 := hd.point(3.0 + k * 5.0, -hd.hw(0.0) - 2.0 - rng.randf() * 2.0, 0.0)
@@ -367,7 +369,7 @@ func _build_open_sea(b: WorldBuilder, world: Node3D) -> void:
 		var s := 1.5
 		while s < rr.length:
 			for side: float in ([-1.0] if idx == 2 else [-1.0, 1.0]):
-				_pot_float(b, rr.point(s, side * (rr.hw(s) + 0.4), 0.0))
+				_pot_float(b, world, rr.point(s, side * (rr.hw(s) + 0.4), 0.0), s * 1.7 + side)
 			s += 4.5
 	# wreckage from the night's storm
 	var wreck := [[4, 6.0, 1.2, "wooden_crate_01", 0.5], [4, 15.0, -1.6, "Barrel_01", 0.35], [4, 22.0, 0.3, "cardboard_box_01", 0.6],
@@ -395,9 +397,14 @@ func _build_open_sea(b: WorldBuilder, world: Node3D) -> void:
 	wildlife.add_gull(ow.point(25.0, 0.9, 0.02), 0.0, ow.point(40.0, 8.0, 6.0), 1.6, ow.point(24.0, 0.6, 0.0))
 
 
-func _pot_float(b: WorldBuilder, p: Vector3) -> void:
-	b.k("float_paint").cylinder(p + Vector3(0, -0.06, 0), p + Vector3(0, 0.14, 0), 0.13, 10)
-	b.k("pole").cylinder(p + Vector3(0, 0.14, 0), p + Vector3(0, 0.95, 0), 0.015, 5)
+func _pot_float(b: WorldBuilder, world: Node3D, p: Vector3, yaw: float) -> void:
+	# fishermen mark their pots with old plastic cans (photo-scanned), lying
+	# half under, a cane and a rag of flag lashed on
+	var can := Scans.make("plastic_jerrycan", 0.8, false)
+	world.add_child(can)
+	can.position = p + Vector3(0, -0.1, 0)
+	can.rotation = Vector3(0, yaw, PI * 0.5)
+	b.k("pole").cylinder(p + Vector3(0, 0.0, 0), p + Vector3(0, 0.95, 0), 0.015, 5)
 	b.k("flag").box(p + Vector3(0.0, 0.78, -0.005), p + Vector3(0.22, 0.94, 0.005))
 
 
@@ -646,7 +653,7 @@ func _begin_outro() -> void:
 	SaveGame.set_value("record", "chapters", maxi(int(SaveGame.get_value("record", "chapters", 0)), 2), false)
 	SaveGame.set_value("record", "stars_best_2", maxi(int(SaveGame.get_value("record", "stars_best_2", 0)), _star_count()))
 	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
-	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d\n\nNext: Chapter 3 — Homecoming (in development)" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total()])
+	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d\n\n%s\n\nNext: Chapter 3 — Homecoming (in development)" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), _bank_run()])
 	if benchmark:
 		_show_bench()
 

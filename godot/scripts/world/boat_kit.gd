@@ -16,6 +16,20 @@ static func paint_mat(rough := 0.5, spec := 0.5) -> StandardMaterial3D:
 		m.vertex_color_is_srgb = true
 		m.roughness = rough
 		m.metallic_specular = spec
+		# weathered paint: scratches, dents and grime from a scanned painted
+		# steel plate (Poly Haven, CC0), projected so any shape picks it up
+		var d := "res://assets/pbr/hullpaint/"
+		if ResourceLoader.exists(d + "grime.jpg"):
+			m.albedo_texture = load(d + "grime.jpg")
+			m.normal_enabled = true
+			m.normal_texture = load(d + "nor.jpg")
+			m.normal_scale = 0.8
+			m.roughness_texture = load(d + "rough.jpg")
+			m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+			m.roughness = minf(rough * 1.5, 1.0)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = false
+			m.uv1_scale = Vector3(0.6, 0.6, 0.6)
 		_cache[key] = m
 	return _cache[key]
 
@@ -298,20 +312,29 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	for e: Vector3 in [Vector3(-1.1, 0.9, mz + 0.2), Vector3(1.1, 0.9, mz + 0.2), Vector3(0, 1.2, -length * 0.5 + 0.2)]:
 		k.cylinder(Vector3(0, 4.1, mz), e, 0.008, 3, Color(0.3, 0.3, 0.3))
 	# net drum on the stern, fish boxes, buoys
-	k.cylinder(Vector3(-0.7, 1.3, length * 0.5 - 0.45), Vector3(0.7, 1.3, length * 0.5 - 0.45), 0.42, 14, Color(0.15, 0.35, 0.2))
+	var dz := length * 0.5 - 0.45
+	for fx: float in [-0.7, 0.62]:
+		k.cylinder(Vector3(fx, 1.3, dz), Vector3(fx + 0.08, 1.3, dz), 0.47, 16, paint.darkened(0.45))
+	k.cylinder(Vector3(-0.62, 1.3, dz), Vector3(0.62, 1.3, dz), 0.18, 10, Color(0.3, 0.3, 0.3))
+	root.add_child(_net_roll(Vector3(0, 1.3, dz), 1.24, 0.43))
 	for sx: float in [-0.72, 0.72]:
 		k.cylinder(Vector3(sx, 0.8, length * 0.5 - 0.45), Vector3(sx, 1.3, length * 0.5 - 0.45), 0.04, 6, paint.darkened(0.3))
+	# fish boxes: stacked plastic crates (photo-scanned)
 	for i in 4:
-		var bx := rng.randf_range(-0.6, 0.6)
-		var bz := rng.randf_range(-1.6, -0.3)
-		var c: Color = [Color(0.2, 0.4, 0.7), Color(0.85, 0.55, 0.12), Color(0.7, 0.15, 0.1)][i % 3]
-		k.box(Vector3(bx - 0.3, 0.74 + (i / 2) * 0.24, bz - 0.2), Vector3(bx + 0.3, 0.98 + (i / 2) * 0.24, bz + 0.2), c)
+		var cr := Scans.make("plastic_crate_01", 1.3)
+		root.add_child(cr)
+		cr.position = Vector3(-0.35 + (i % 2) * 0.7, 0.74 + (i / 2) * 0.34, -0.9 + rng.randf_range(-0.05, 0.05))
+		cr.rotation.y = rng.randf_range(-0.3, 0.3) + (PI * 0.5 if i % 2 else 0.0)
+	# old tyres hung over the side as fenders, as working boats use
 	for i in 6:
 		var a := float(i) / 6.0
 		var bz := lerpf(-length * 0.3, length * 0.3, a)
 		var sx := -1.0 if i % 2 == 0 else 1.0
-		k.cylinder(Vector3(sx * beam * 0.5 * 0.95, 0.85, bz), Vector3(sx * beam * 0.5 * 1.02, 0.35, bz), 0.012, 3, Color(0.3, 0.3, 0.3))
-		k.cylinder(Vector3(sx * beam * 0.5 * 1.04, 0.33, bz - 0.15), Vector3(sx * beam * 0.5 * 1.04, 0.33, bz + 0.15), 0.15, 10, Color(0.95, 0.42, 0.08))
+		k.cylinder(Vector3(sx * beam * 0.5 * 0.95, 0.85, bz), Vector3(sx * beam * 0.5 * 1.02, 0.5, bz), 0.012, 3, Color(0.3, 0.3, 0.3))
+		var ty := Scans.make("old_tyre", 0.75, false)
+		root.add_child(ty)
+		ty.position = Vector3(sx * beam * 0.5 * 1.06, 0.2, bz)
+		ty.rotation = Vector3(0, PI * 0.5, sx * 0.12)
 	# wheelhouse kit: radar scanner, whip aerial, searchlight, horn, life ring
 	var top := 2.1
 	var wzc := (wz0 + wz1) * 0.5
@@ -321,7 +344,10 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	k.cylinder(Vector3(-0.45, top, wz1 + 0.2), Vector3(-0.45, top + 0.18, wz1 + 0.2), 0.03, 6, Color(0.15, 0.15, 0.15))
 	k.cylinder(Vector3(-0.45, top + 0.24, wz1 + 0.28), Vector3(-0.45, top + 0.24, wz1 + 0.06), 0.09, 10, Color(0.15, 0.15, 0.15))
 	k.cylinder(Vector3(0.3, top, wz1 + 0.15), Vector3(0.3, top + 0.12, wz1 + 0.15), 0.025, 6, Color(0.7, 0.7, 0.72))
-	_ring(k, Vector3(0, 1.4, wz0 + 0.04), 0.3, 0.05, Color(0.95, 0.45, 0.08), Color(0.95, 0.95, 0.92))
+	var lb := Scans.make("lifebuoy", 0.75, false)
+	root.add_child(lb)
+	lb.position = Vector3(0, 1.1, wz0 + 0.06)
+	lb.rotation.x = PI * 0.5
 	# window frames: dark mullions over the glass
 	for x: float in [-0.62, -0.2, 0.2, 0.62]:
 		k.box(Vector3(x - 0.03, 1.42, wz1 - 0.03), Vector3(x + 0.03, 1.88, wz1 - 0.012), Color(0.2, 0.22, 0.24))
@@ -354,6 +380,27 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	root.set_meta("beam", beam)
 	root.set_meta("length", length)
 	return root
+
+
+## Net wound on a drum: a lumpy roll in a netting shader, not a smooth tube.
+static func _net_roll(c: Vector3, width: float, r: float) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = width
+	cm.radial_segments = 20
+	cm.rings = 6
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.name = "NetRoll"
+	mi.position = c
+	mi.rotation.z = PI * 0.5
+	if not _cache.has("net"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/net.gdshader")
+		_cache["net"] = m
+	mi.material_override = _cache["net"]
+	return mi
 
 
 ## A ring of short cylinders (life ring, rope coil). Upright in the xy plane,

@@ -18,6 +18,8 @@ signal camera_pressed
 signal option_changed(key: String, value: String)
 signal chapter_pressed(number: int)
 signal next_pressed
+signal daily_pressed
+signal paper_pressed
 
 var controls: TouchControls
 var fade: ColorRect
@@ -46,6 +48,9 @@ var play_btn: Button
 var chapter_btn: Button
 var next_btn: Button
 var end_heading: Label
+var daily_btn: Button
+var paper_btn: Button
+var bank_label: Label
 var _chapter := 1
 ## chapter number -> its name, for the menu
 const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel"}
@@ -299,26 +304,46 @@ func _ready() -> void:
 	ev.add_child(_menu_button("Title screen", func(): end_panel.visible = false; quit_pressed.emit()))
 	end_panel.visible = false
 
+	# title menu: the journey on the left, settings on the right
 	menu_panel = VBoxContainer.new()
 	menu_panel.set_anchors_preset(Control.PRESET_CENTER)
 	menu_panel.anchor_left = 0.5
 	menu_panel.anchor_right = 0.5
-	menu_panel.offset_left = -140
-	menu_panel.offset_right = 140
-	menu_panel.offset_top = 40
-	menu_panel.offset_bottom = 380
+	menu_panel.offset_left = -290
+	menu_panel.offset_right = 290
+	menu_panel.offset_top = 30
+	menu_panel.offset_bottom = 330
 	menu_panel.add_theme_constant_override("separation", 8)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 12)
+	menu_panel.add_child(cols)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	left.custom_minimum_size.x = 284
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 8)
+	right.custom_minimum_size.x = 284
+	cols.add_child(right)
 	continue_btn = _menu_button("Continue", func(): continue_pressed.emit())
-	menu_panel.add_child(continue_btn)
+	left.add_child(continue_btn)
 	play_btn = _menu_button("New journey  —  Chapter 1", func(): play_pressed.emit())
-	menu_panel.add_child(play_btn)
+	left.add_child(play_btn)
 	chapter_btn = _menu_button("Chapter 2", func(): chapter_pressed.emit(2 if _chapter == 1 else 1))
-	menu_panel.add_child(chapter_btn)
-	menu_panel.add_child(_option_button("difficulty"))
-	menu_panel.add_child(_option_button("weather"))
-	menu_panel.add_child(_option_button("time"))
+	left.add_child(chapter_btn)
+	daily_btn = _menu_button("Daily challenge", func(): daily_pressed.emit())
+	daily_btn.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	left.add_child(daily_btn)
+	paper_btn = _menu_button("Boat paper", func(): paper_pressed.emit())
+	left.add_child(paper_btn)
+	right.add_child(_option_button("difficulty"))
+	right.add_child(_option_button("weather"))
+	right.add_child(_option_button("time"))
 	var mq := _menu_button("", func(): set_quality((quality + 1) % 3, true))
-	menu_panel.add_child(mq)
+	right.add_child(mq)
+	bank_label = _label("", 14, Color(1, 1, 1, 0.8))
+	bank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_panel.add_child(bank_label)
 	quality_changed.connect(func(_l): mq.text = "Quality: %s" % QUALITY_NAMES[quality])
 	menu_panel.visible = false
 	root.add_child(menu_panel)
@@ -425,6 +450,24 @@ func _panel(root: Control) -> PanelContainer:
 # ------------------------------------------------------------------ state
 
 ## Name the menus after the chapter being played.
+## Daily challenge, boat paper and the star bank on the title menu.
+func refresh_rewards() -> void:
+	var c := Rewards.daily()
+	var st := Rewards.streak()
+	var done := Rewards.daily_done_today()
+	daily_btn.text = ("✓ Daily done" if done else "Daily: %s" % c.text) + "  ·  Ch %d" % c.chapter
+	daily_btn.tooltip_text = "Streak: %d day%s" % [st, "" if st == 1 else "s"]
+	var p := Rewards.paper()
+	paper_btn.text = "Boat paper: %s  ›" % p.name
+	var nx := Rewards.next_locked()
+	var t := "★ %d lucky stars banked" % Rewards.bank()
+	if st > 0:
+		t += "   ·   streak %d day%s" % [st, "" if st == 1 else "s"]
+	if not nx.is_empty():
+		t += "   ·   next paper, %s, at %d" % [nx.name, nx.cost]
+	bank_label.text = t
+
+
 func set_chapter(n: int, title_text: String) -> void:
 	_chapter = n
 	end_heading.text = title_text

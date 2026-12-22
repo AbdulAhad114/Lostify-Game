@@ -74,6 +74,12 @@ jobs:
       - name: Play through Chapter 1 on autopilot (headless)
         run: timeout 600 godot --headless --path godot -- --autotest
 
+      - name: Play through Chapter 2 on autopilot (headless)
+        run: timeout 600 godot --headless --path godot -- --chapter=2 --autotest
+
+      - name: Check the daily challenge and reward logic
+        run: timeout 120 godot --headless --path godot -s tools/test_rewards.gd -- --autotest
+
       - name: Point Godot at the Android SDK and JDK
         run: |
           godot --headless --editor --quit --path godot || true

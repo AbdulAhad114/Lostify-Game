@@ -7,7 +7,8 @@ Downloads into godot/tools/.ph_cache/<id>/ (not committed), then slims each
 scan for phones with gltfpack (npm package; set GLTFPACK to its path or have
 npx) to a triangle budget, writing godot/assets/props/<id>.glb with the 1k
 textures embedded, and lists them in godot/assets/CREDITS.md."""
-import json, os, shutil, subprocess, urllib.request
+import json
+import sys, os, shutil, subprocess, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', 'assets')
@@ -18,7 +19,9 @@ UA = {'User-Agent': 'PaperSea-asset-fetch/1.0'}
 # triangle budgets for phones (the normal maps keep the scanned detail)
 BUDGET = {'coast_rocks_01': 14000, 'coast_rocks_02': 14000, 'coast_land_rocks_03': 14000,
           'coastal_cliff_01': 22000, 'ship_pinnace': 26000, 'modular_wooden_pier': 14000,
-          'rock_moss_set_01': 9000}
+          'rock_moss_set_01': 9000,
+          # many copies on every boat: keep them light
+          'old_tyre': 1500, 'plastic_crate_01': 1800, 'lifebuoy': 1500, 'plastic_jerrycan': 1500}
 # these keep 1k textures; the rest are cut to 512
 BIG = {'coastal_cliff_01', 'coast_rocks_01', 'coast_rocks_02', 'coast_land_rocks_03'}
 # id: texture resolution. 1k keeps the APK light; the cliff gets 2k.
@@ -26,7 +29,7 @@ MODELS = {
     'ship_pinnace': '1k', 'lifebuoy': '1k', 'ocean_buoy': '1k', 'lateral_sea_marker': '1k',
     'wooden_crate_01': '1k', 'Barrel_01': '1k', 'wooden_barrels_01': '1k', 'Lantern_01': '1k',
     'street_lamp_01': '1k', 'fire_hydrant': '1k', 'water_manhole_cover': '1k', 'can_rusted': '1k',
-    'old_tyre': '1k', 'plastic_crate_01': '1k', 'trashbag': '1k', 'metal_trash_can': '1k',
+    'old_tyre': '1k', 'plastic_crate_01': '1k', 'plastic_jerrycan': '1k', 'trashbag': '1k', 'metal_trash_can': '1k',
     'coast_rocks_01': '1k', 'coast_rocks_02': '1k', 'coast_land_rocks_03': '1k', 'coastal_cliff_01': '1k',
     'rock_moss_set_01': '1k', 'rubber_duck_toy': '1k', 'cardboard_box_01': '1k', 
     
@@ -75,7 +78,11 @@ def pack(mid, src):
 def main():
     cat = json.loads(get(f'{API}/assets?t=models'))
     done = []
+    only = set(sys.argv[1:])
     for mid, res in MODELS.items():
+        if only and mid not in only:
+            done.append((mid, cat.get(mid, {}).get('name', mid)))
+            continue
         if mid not in cat:
             print(f'{mid}: not in the catalogue, skipped')
             continue
@@ -101,6 +108,9 @@ def main():
     marker = '\n## Props\n'
     text = text.split(marker)[0].rstrip() + '\n' + marker + '\nPhoto-scanned models from [Poly Haven](https://polyhaven.com), CC0, fetched by `tools/fetch_models.py`:\n\n'
     text += '\n'.join(f'- [{n}](https://polyhaven.com/a/{m})' for m, n in done) + '\n'
+    text += ('\n`assets/pbr/hullpaint/` (the weathered paint on the fishing boats) is made from '
+             '[Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate), CC0, turned to greyscale '
+             'so each boat keeps its own colour.\n')
     open(cred, 'w').write(text)
 
 
