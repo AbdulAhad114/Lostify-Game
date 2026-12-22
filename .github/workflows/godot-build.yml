@@ -77,6 +77,9 @@ jobs:
       - name: Play through Chapter 2 on autopilot (headless)
         run: timeout 600 godot --headless --path godot -- --chapter=2 --autotest
 
+      - name: Sail 800 m of the endless Paper Run on autopilot (headless)
+        run: timeout 900 godot --headless --path godot -- --chapter=0 --autotest
+
       - name: Check the daily challenge and reward logic
         run: timeout 120 godot --headless --path godot -s tools/test_rewards.gd -- --autotest
 

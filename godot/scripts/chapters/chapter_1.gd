@@ -57,6 +57,13 @@ var benchmark := false
 var autotest := false
 var play_time := 0.0
 var sinks := 0                 # times the boat was lost this run
+## Three-star score for each stretch between checkpoints: one for getting
+## through, two for never sinking on the way, three for that and beating par.
+## par: seconds per stretch, set from autopilot runs with some room to spare.
+var pars: Array = [75, 25, 15, 30, 70, 40]
+var _stretch_t0 := 0.0
+var _stretch_sinks0 := 0
+var stretch_stars := {}        # stretch index -> stars this run
 var daily_run := false         # playing today's daily challenge
 var _t := 0.0
 var _menu_t := 0.0
@@ -1342,7 +1349,8 @@ func _build_systems() -> void:
 	hud.continue_pressed.connect(continue_journey)
 	hud.set_chapter(number, title_text)
 	hud.chapter_pressed.connect(func(n: int): switch_chapter.emit(n, "menu"))
-	hud.next_pressed.connect(func(): switch_chapter.emit(number + 1, "play"))
+	hud.next_pressed.connect(_on_next)
+	hud.run_pressed.connect(func(): switch_chapter.emit(0, "play"))
 	hud.daily_pressed.connect(func():
 		var c := Rewards.daily()
 		if int(c.chapter) == number:
@@ -1395,13 +1403,66 @@ func start_daily() -> void:
 	start_intro()
 
 
+## Star string for a rating: ★★☆
+static func stars_text(n: int) -> String:
+	return "★".repeat(n) + "☆".repeat(3 - n)
+
+
+## Score the stretch that starts at checkpoint `i` (the boat just finished
+## it). Keeps the best, banks a lucky star for each new star, and returns
+## "★★☆" for the HUD.
+func _rate_stretch(i: int) -> String:
+	if i < 0 or i >= checkpoints.size() or stretch_stars.has(i):
+		return ""
+	var t := play_time - _stretch_t0
+	var clean := sinks == _stretch_sinks0
+	var par := float(pars[i]) if i < pars.size() else INF
+	var n := 1 + (1 if clean else 0) + (1 if clean and t <= par else 0)
+	stretch_stars[i] = n
+	if autotest:
+		print("  STRETCH %d %s: %.1f s, %d sinks, par %.0f -> %d stars" % [i, checkpoints[i].name, t, sinks - _stretch_sinks0, par, n])
+	_stretch_t0 = play_time
+	_stretch_sinks0 = sinks
+	var key := "c%d_%d" % [number, i]
+	var best := int(SaveGame.get_value("stretches", key, 0))
+	if n > best and not benchmark and not autotest:
+		SaveGame.set_value("stretches", key, n)
+		Rewards.add_bank(n - best)
+	return stretch_stars_text(n, t, par)
+
+
+func stretch_stars_text(n: int, t: float, par: float) -> String:
+	return "%s  %d:%02d  (par %d:%02d)" % [stars_text(n), int(t) / 60, int(t) % 60, int(par) / 60, int(par) % 60]
+
+
+## One line for the end card: every stretch's stars, and the best kept.
+func _stretch_summary() -> String:
+	var parts: Array[String] = []
+	var got := 0
+	for i in checkpoints.size():
+		var n := int(stretch_stars.get(i, 0))
+		got += n
+		parts.append(stars_text(n))
+	var best := 0
+	for i in checkpoints.size():
+		best += int(SaveGame.get_value("stretches", "c%d_%d" % [number, i], 0))
+	return "Stretches  %s    %d / %d   (best %d)" % ["  ".join(parts), got, checkpoints.size() * 3, maxi(best, got)]
+
+
 ## The result of a finished run, banked; returns lines for the end card.
 func _bank_run() -> String:
+	_rate_stretch(_cp)
+	var head := _stretch_summary()
 	if benchmark or autopilot and not OS.get_cmdline_user_args().has("--autotest"):
-		return ""
-	return Rewards.finish({"chapter": number, "stars": _star_count(), "sinks": sinks,
+		return head
+	return head + "\n" + Rewards.finish({"chapter": number, "stars": _star_count(), "sinks": sinks,
 		"time": play_time, "paper": 1.0 - ctl.wet, "weather": weather.kind,
 		"difficulty": ctl.difficulty, "night": night, "daily": daily_run})
+
+
+## The end card's first button: on to the next chapter.
+func _on_next() -> void:
+	switch_chapter.emit(number + 1, "play")
 
 
 func _apply_option(key: String, value: String, store := true) -> void:
@@ -1486,6 +1547,8 @@ func continue_journey() -> void:
 			c.node.visible = false
 	_update_crayon_label()
 	play_time = SaveGame.get_value("progress", "time", 0.0)
+	_stretch_t0 = play_time
+	_stretch_sinks0 = sinks
 	_history = SaveGame.get_value("progress", "history", [])
 	_cp_wet = SaveGame.get_value("progress", "wet", 0.1)
 	ctl.wet = _cp_wet
@@ -1517,6 +1580,9 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	if reset_run:
 		play_time = 0.0
 		sinks = 0
+		stretch_stars.clear()
+		_stretch_t0 = 0.0
+		_stretch_sinks0 = 0
 		env.fog_density = _base_fog
 		Engine.time_scale = 1.0
 		_beats_done.clear()
@@ -1649,12 +1715,13 @@ func _on_reach_changed(idx: int) -> void:
 	for i in checkpoints.size():
 		var c: Dictionary = checkpoints[i]
 		if c.idx == idx and i > _cp:
+			var rated := _rate_stretch(_cp)
 			_cp = i
 			_cp_wet = minf(ctl.wet, 0.35)
 			if not _history.has(c.name):
 				_history.append(c.name)
 			if i > 0 and not benchmark:
-				hud.flash("Checkpoint — %s  ·  saved" % c.name, 2.2)
+				hud.flash("Checkpoint — %s  ·  saved      %s" % [c.name, rated], 3.0)
 				_save_progress()
 
 
@@ -2055,6 +2122,7 @@ func _light_shadows() -> void:
 # ------------------------------------------------------------------ ending
 
 func _begin_outro() -> void:
+	_rate_stretch(_cp)
 	state = "outro"
 	ctl.invulnerable = true
 	hud.set_play_ui(false)

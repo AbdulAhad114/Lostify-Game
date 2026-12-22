@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfwqfcmw28cyy"
-path="res://.godot/imported/metal_trash_can_metal_trash_can_nor_gl.jpg-0156159be9b57e33b8a8c25aeba40ab2.ctex"
+path.s3tc="res://.godot/imported/metal_trash_can_metal_trash_can_nor_gl.jpg-0156159be9b57e33b8a8c25aeba40ab2.s3tc.ctex"
+path.etc2="res://.godot/imported/metal_trash_can_metal_trash_can_nor_gl.jpg-0156159be9b57e33b8a8c25aeba40ab2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "deb00d37ab038e4f02e01c4b440a92c3"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/metal_trash_can_metal_trash_can_nor_gl.jpg"
-dest_files=["res://.godot/imported/metal_trash_can_metal_trash_can_nor_gl.jpg-0156159be9b57e33b8a8c25aeba40ab2.ctex"]
+dest_files=["res://.godot/imported/metal_trash_can_metal_trash_can_nor_gl.jpg-0156159be9b57e33b8a8c25aeba40ab2.s3tc.ctex", "res://.godot/imported/metal_trash_can_metal_trash_can_nor_gl.jpg-0156159be9b57e33b8a8c25aeba40ab2.etc2.ctex"]
 
 [params]
 

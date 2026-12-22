@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfbkwcsydo2bn"
-path="res://.godot/imported/street_lamp_01_street_lamp_01_metal-street_lamp_01_rough.jpg-dcc3bad32b8e6899fb74e9f1fd24b4d9.ctex"
+path.s3tc="res://.godot/imported/street_lamp_01_street_lamp_01_metal-street_lamp_01_rough.jpg-dcc3bad32b8e6899fb74e9f1fd24b4d9.s3tc.ctex"
+path.etc2="res://.godot/imported/street_lamp_01_street_lamp_01_metal-street_lamp_01_rough.jpg-dcc3bad32b8e6899fb74e9f1fd24b4d9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "500a2767f114cd40748af3db20e29c34"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/street_lamp_01_street_lamp_01_metal-street_lamp_01_rough.jpg"
-dest_files=["res://.godot/imported/street_lamp_01_street_lamp_01_metal-street_lamp_01_rough.jpg-dcc3bad32b8e6899fb74e9f1fd24b4d9.ctex"]
+dest_files=["res://.godot/imported/street_lamp_01_street_lamp_01_metal-street_lamp_01_rough.jpg-dcc3bad32b8e6899fb74e9f1fd24b4d9.s3tc.ctex", "res://.godot/imported/street_lamp_01_street_lamp_01_metal-street_lamp_01_rough.jpg-dcc3bad32b8e6899fb74e9f1fd24b4d9.etc2.ctex"]
 
 [params]
 

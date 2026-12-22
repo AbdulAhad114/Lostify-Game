@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3hmjytlilux7"
-path="res://.godot/imported/ship_pinnace_ship_pinnace_interior_diff.jpg-5ee2cf6e5e3f2e66e04f5b1aae7f05d4.ctex"
+path.s3tc="res://.godot/imported/ship_pinnace_ship_pinnace_interior_diff.jpg-5ee2cf6e5e3f2e66e04f5b1aae7f05d4.s3tc.ctex"
+path.etc2="res://.godot/imported/ship_pinnace_ship_pinnace_interior_diff.jpg-5ee2cf6e5e3f2e66e04f5b1aae7f05d4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff1c4a197f6ded48ca13ece31de37d0c"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/ship_pinnace_ship_pinnace_interior_diff.jpg"
-dest_files=["res://.godot/imported/ship_pinnace_ship_pinnace_interior_diff.jpg-5ee2cf6e5e3f2e66e04f5b1aae7f05d4.ctex"]
+dest_files=["res://.godot/imported/ship_pinnace_ship_pinnace_interior_diff.jpg-5ee2cf6e5e3f2e66e04f5b1aae7f05d4.s3tc.ctex", "res://.godot/imported/ship_pinnace_ship_pinnace_interior_diff.jpg-5ee2cf6e5e3f2e66e04f5b1aae7f05d4.etc2.ctex"]
 
 [params]
 

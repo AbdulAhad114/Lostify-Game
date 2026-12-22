@@ -229,10 +229,27 @@ func add_duck(loop: Array, duckling_of := -1, offset := 0.0, model := "") -> int
 ## `trigger_x` (along x) and then flies off towards `away`.
 ## With trigger_at set, it goes when the boat comes within trigger_x of that
 ## point instead (open water, where "along x" means nothing).
-func add_gull(perch: Vector3, yaw: float, away: Vector3, trigger_x := 3.0, trigger_at := Vector3.INF) -> void:
+func add_gull(perch: Vector3, yaw: float, away: Vector3, trigger_x := 3.0, trigger_at := Vector3.INF) -> Node3D:
 	var g := gull_model()
 	add_child(g)
 	_list.append({"kind": "gull", "node": g, "home": perch, "yaw": yaw, "away": away, "tx": trigger_x, "tp": trigger_at, "state": "perched", "t": 0.0, "ph": _rng.randf() * 10.0, "hit": false, "from": perch, "dip": Vector3.ZERO})
+	return g
+
+
+## Forget an animal (its node is freed): the Paper Run clears what is behind.
+func forget(n: Node3D) -> void:
+	for c: Dictionary in _list:
+		if c.node == n:
+			_list.erase(c)
+			if c.has("thread"):
+				(c.thread as Node3D).queue_free()
+			n.queue_free()
+			return
+
+
+func clear() -> void:
+	for c: Dictionary in _list.duplicate():
+		forget(c.node)
 
 
 func reset() -> void:

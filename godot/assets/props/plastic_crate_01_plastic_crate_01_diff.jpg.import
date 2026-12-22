@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gvu73c7ld5xx"
-path="res://.godot/imported/plastic_crate_01_plastic_crate_01_diff.jpg-0c3ce6f73fe0c8910066c464464ed359.ctex"
+path.s3tc="res://.godot/imported/plastic_crate_01_plastic_crate_01_diff.jpg-0c3ce6f73fe0c8910066c464464ed359.s3tc.ctex"
+path.etc2="res://.godot/imported/plastic_crate_01_plastic_crate_01_diff.jpg-0c3ce6f73fe0c8910066c464464ed359.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "457bf895a830942d37dc98a06e6bfd5e"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/plastic_crate_01_plastic_crate_01_diff.jpg"
-dest_files=["res://.godot/imported/plastic_crate_01_plastic_crate_01_diff.jpg-0c3ce6f73fe0c8910066c464464ed359.ctex"]
+dest_files=["res://.godot/imported/plastic_crate_01_plastic_crate_01_diff.jpg-0c3ce6f73fe0c8910066c464464ed359.s3tc.ctex", "res://.godot/imported/plastic_crate_01_plastic_crate_01_diff.jpg-0c3ce6f73fe0c8910066c464464ed359.etc2.ctex"]
 
 [params]
 

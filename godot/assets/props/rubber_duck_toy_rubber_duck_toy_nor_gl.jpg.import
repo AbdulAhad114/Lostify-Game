@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cc0ibrud8mapw"
-path="res://.godot/imported/rubber_duck_toy_rubber_duck_toy_nor_gl.jpg-4d5e79610336e6b1439738d330e269d1.ctex"
+path.s3tc="res://.godot/imported/rubber_duck_toy_rubber_duck_toy_nor_gl.jpg-4d5e79610336e6b1439738d330e269d1.s3tc.ctex"
+path.etc2="res://.godot/imported/rubber_duck_toy_rubber_duck_toy_nor_gl.jpg-4d5e79610336e6b1439738d330e269d1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d1ea2481dcfa42ac7c26d3f4c9e86a9f"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/rubber_duck_toy_rubber_duck_toy_nor_gl.jpg"
-dest_files=["res://.godot/imported/rubber_duck_toy_rubber_duck_toy_nor_gl.jpg-4d5e79610336e6b1439738d330e269d1.ctex"]
+dest_files=["res://.godot/imported/rubber_duck_toy_rubber_duck_toy_nor_gl.jpg-4d5e79610336e6b1439738d330e269d1.s3tc.ctex", "res://.godot/imported/rubber_duck_toy_rubber_duck_toy_nor_gl.jpg-4d5e79610336e6b1439738d330e269d1.etc2.ctex"]
 
 [params]
 

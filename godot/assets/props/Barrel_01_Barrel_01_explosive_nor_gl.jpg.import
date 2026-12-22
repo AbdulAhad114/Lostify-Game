@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv17t44icc45"
-path="res://.godot/imported/Barrel_01_Barrel_01_explosive_nor_gl.jpg-f7f48149f08d221a394578235ddf1b98.ctex"
+path.s3tc="res://.godot/imported/Barrel_01_Barrel_01_explosive_nor_gl.jpg-f7f48149f08d221a394578235ddf1b98.s3tc.ctex"
+path.etc2="res://.godot/imported/Barrel_01_Barrel_01_explosive_nor_gl.jpg-f7f48149f08d221a394578235ddf1b98.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "099249436f58df677117cc79f461d33a"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/Barrel_01_Barrel_01_explosive_nor_gl.jpg"
-dest_files=["res://.godot/imported/Barrel_01_Barrel_01_explosive_nor_gl.jpg-f7f48149f08d221a394578235ddf1b98.ctex"]
+dest_files=["res://.godot/imported/Barrel_01_Barrel_01_explosive_nor_gl.jpg-f7f48149f08d221a394578235ddf1b98.s3tc.ctex", "res://.godot/imported/Barrel_01_Barrel_01_explosive_nor_gl.jpg-f7f48149f08d221a394578235ddf1b98.etc2.ctex"]
 
 [params]
 

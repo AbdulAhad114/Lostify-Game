@@ -52,7 +52,10 @@ func load_chapter(n: int, mode := "menu") -> void:
 		chapter.queue_free()
 		await get_tree().process_frame
 		Mats.reset()
-	chapter = Chapter2.new() if n == 2 else Chapter1.new()
+	match n:
+		0: chapter = PaperRun.new()
+		2: chapter = Chapter2.new()
+		_: chapter = Chapter1.new()
 	chapter.name = "Chapter%d" % n
 	add_child(chapter)
 	chapter.switch_chapter.connect(func(num: int, m: String): load_chapter(num, m))
@@ -66,7 +69,7 @@ func load_chapter(n: int, mode := "menu") -> void:
 
 
 func _autotest() -> void:
-	print("AUTOTEST: chapter %d, autopilot" % chapter.number)
+	print("AUTOTEST: %s, autopilot" % ("Paper Run" if chapter is PaperRun else "chapter %d" % chapter.number))
 	chapter.audio.set_enabled(false)
 	chapter.autopilot = true
 	chapter.benchmark = true
@@ -85,13 +88,23 @@ func _autotest() -> void:
 	var bumps := [0]
 	chapter.ctl.bumped.connect(func(_s, tag): bumps[0] += 1; print("  bump: %s at %.1f m" % [tag, chapter.ctl.where.progress]))
 	chapter.ctl.sank.connect(func(reason): print("  SANK: %s at %.1f m (wet %.2f, hull %.2f)" % [reason, chapter.ctl.where.progress, chapter.ctl.wet, chapter.ctl.damage]))
-	while sim < 900.0:
+	while sim < (1500.0 if chapter is PaperRun else 900.0):
 		await get_tree().physics_frame
 		sim += get_physics_process_delta_time()
 		var w := chapter.ctl.where
 		if w and sim - last_print > 10.0:
 			last_print = sim
 			print("  t=%5.1fs  %-7s s=%5.2f d=%+.3f  progress %5.1f / %.1f m  wet %.2f  hull %.2f  wind %.1f  %s" % [sim, w.reach.name, w.s, w.d, w.progress, chapter.course.total_length, chapter.ctl.wet, chapter.ctl.damage, chapter.ctl.wind_here.length(), chapter.weather.current])
+		if chapter is PaperRun:
+			var run := chapter as PaperRun
+			if run.distance >= 800.0:
+				# the sea must go on (and be cleared behind), and the start must be fair
+				var ok := run.first_loss_m < 0.0 or run.first_loss_m >= 250.0
+				ok = ok and run.colliders.shapes.size() < 200
+				print("AUTOTEST %s: Paper Run reached %.0f m in %.1f s (score %d, %d stars, %d sinks, first at %.0f m, %d bumps, %d reaches, %d colliders live, %d ms wall)" % ["PASS" if ok else "FAIL", run.distance, sim, run.score(), run.stars_got, run.sinks, run.first_loss_m, bumps[0], run.course.reaches.size(), run.colliders.shapes.size(), Time.get_ticks_msec() - t0])
+				get_tree().quit(0 if ok else 1)
+				return
+			continue
 		if chapter.state == "outro" or chapter.state == "end":
 			print("AUTOTEST PASS: reached the end in %.1f s of game time (%d bumps, paper %.0f%%, hull %.0f%%, %d ms wall)" % [sim, bumps[0], (1.0 - chapter.ctl.wet) * 100.0, (1.0 - chapter.ctl.damage) * 100.0, Time.get_ticks_msec() - t0])
 			get_tree().quit(0)
@@ -281,7 +294,43 @@ func _at(idx: int, s: float, d: float, yaw_off := 0.0, settle := 1.2) -> void:
 	await _wait(settle)
 
 
+## Paper Run: the run itself on autopilot, a find, the camera modes, and the
+## end card when the boat goes down.
+func _shots_run(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var run := chapter as PaperRun
+	run.audio.set_enabled(false)
+	await _wait(1.0)
+	run.autopilot = true
+	run.start_play(0, true)
+	await _wait(3.0)
+	await _snap(dir, "run_00_start")
+	for k in 4:
+		await _wait(9.0)
+		await _snap(dir, "run_%02d_sea" % (k + 1))
+	for m: String in ["high", "wide", "side"]:
+		run.cam.set_mode(m)
+		await _wait(2.0)
+		await _snap(dir, "run_10_cam_" + m)
+	run.cam.set_mode("chase")
+	run._wax = 8.0
+	await _wait(1.0)
+	await _snap(dir, "run_11_wax")
+	run.weather.set_kind("storm")
+	await _wait(6.0)
+	await _snap(dir, "run_12_squall")
+	run._wax = 0.0
+	run.autopilot = false
+	run.ctl.wet = 1.0
+	await _wait(4.5)
+	await _snap(dir, "run_20_over")
+	get_tree().quit(0)
+
+
 func _shots(dir: String) -> void:
+	if chapter is PaperRun:
+		await _shots_run(dir)
+		return
 	if chapter.number == 2:
 		await _shots2(dir)
 		return

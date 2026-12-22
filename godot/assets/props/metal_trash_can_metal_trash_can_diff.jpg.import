@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cictoloacomjd"
-path="res://.godot/imported/metal_trash_can_metal_trash_can_diff.jpg-933cdaa3c71cad0c3d107ee600d99d84.ctex"
+path.s3tc="res://.godot/imported/metal_trash_can_metal_trash_can_diff.jpg-933cdaa3c71cad0c3d107ee600d99d84.s3tc.ctex"
+path.etc2="res://.godot/imported/metal_trash_can_metal_trash_can_diff.jpg-933cdaa3c71cad0c3d107ee600d99d84.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d46eda069d9f22d7dfb3f0740c34e36d"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/metal_trash_can_metal_trash_can_diff.jpg"
-dest_files=["res://.godot/imported/metal_trash_can_metal_trash_can_diff.jpg-933cdaa3c71cad0c3d107ee600d99d84.ctex"]
+dest_files=["res://.godot/imported/metal_trash_can_metal_trash_can_diff.jpg-933cdaa3c71cad0c3d107ee600d99d84.s3tc.ctex", "res://.godot/imported/metal_trash_can_metal_trash_can_diff.jpg-933cdaa3c71cad0c3d107ee600d99d84.etc2.ctex"]
 
 [params]
 

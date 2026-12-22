@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu0t7ukcxh1a1"
-path="res://.godot/imported/coast_land_rocks_03_coast_land_rocks_03_rough.jpg-38829a8f17a85c9dd7a405ec5573dba0.ctex"
+path.s3tc="res://.godot/imported/coast_land_rocks_03_coast_land_rocks_03_rough.jpg-38829a8f17a85c9dd7a405ec5573dba0.s3tc.ctex"
+path.etc2="res://.godot/imported/coast_land_rocks_03_coast_land_rocks_03_rough.jpg-38829a8f17a85c9dd7a405ec5573dba0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "deed06de9252f60b314d2cdaed2c3eed"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/coast_land_rocks_03_coast_land_rocks_03_rough.jpg"
-dest_files=["res://.godot/imported/coast_land_rocks_03_coast_land_rocks_03_rough.jpg-38829a8f17a85c9dd7a405ec5573dba0.ctex"]
+dest_files=["res://.godot/imported/coast_land_rocks_03_coast_land_rocks_03_rough.jpg-38829a8f17a85c9dd7a405ec5573dba0.s3tc.ctex", "res://.godot/imported/coast_land_rocks_03_coast_land_rocks_03_rough.jpg-38829a8f17a85c9dd7a405ec5573dba0.etc2.ctex"]
 
 [params]
 

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmifkpoa5vnl1"
-path="res://.godot/imported/old_tyre_old_tyre_rough.jpg-f03fc7251ed15c3e8360ea32b705f09f.ctex"
+path.s3tc="res://.godot/imported/old_tyre_old_tyre_rough.jpg-f03fc7251ed15c3e8360ea32b705f09f.s3tc.ctex"
+path.etc2="res://.godot/imported/old_tyre_old_tyre_rough.jpg-f03fc7251ed15c3e8360ea32b705f09f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2a228859dc6c787bff7c31c84ad5b853"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/old_tyre_old_tyre_rough.jpg"
-dest_files=["res://.godot/imported/old_tyre_old_tyre_rough.jpg-f03fc7251ed15c3e8360ea32b705f09f.ctex"]
+dest_files=["res://.godot/imported/old_tyre_old_tyre_rough.jpg-f03fc7251ed15c3e8360ea32b705f09f.s3tc.ctex", "res://.godot/imported/old_tyre_old_tyre_rough.jpg-f03fc7251ed15c3e8360ea32b705f09f.etc2.ctex"]
 
 [params]
 

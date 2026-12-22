@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cb2moluxb8b70"
-path="res://.godot/imported/ship_pinnace_ship_pinnace_details_nor_gl.jpg-349b216f35468c852a2b77ed1ccf84ea.ctex"
+path.s3tc="res://.godot/imported/ship_pinnace_ship_pinnace_details_nor_gl.jpg-349b216f35468c852a2b77ed1ccf84ea.s3tc.ctex"
+path.etc2="res://.godot/imported/ship_pinnace_ship_pinnace_details_nor_gl.jpg-349b216f35468c852a2b77ed1ccf84ea.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7690f71ebf4b56ce7be403599d353ba0"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/ship_pinnace_ship_pinnace_details_nor_gl.jpg"
-dest_files=["res://.godot/imported/ship_pinnace_ship_pinnace_details_nor_gl.jpg-349b216f35468c852a2b77ed1ccf84ea.ctex"]
+dest_files=["res://.godot/imported/ship_pinnace_ship_pinnace_details_nor_gl.jpg-349b216f35468c852a2b77ed1ccf84ea.s3tc.ctex", "res://.godot/imported/ship_pinnace_ship_pinnace_details_nor_gl.jpg-349b216f35468c852a2b77ed1ccf84ea.etc2.ctex"]
 
 [params]
 

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://5nefrjx8v3lu"
-path="res://.godot/imported/Lantern_01_Lantern_01_brass_diff.jpg-360f0ee8532a33ec907d75fab38ff5c6.ctex"
+path.s3tc="res://.godot/imported/Lantern_01_Lantern_01_brass_diff.jpg-360f0ee8532a33ec907d75fab38ff5c6.s3tc.ctex"
+path.etc2="res://.godot/imported/Lantern_01_Lantern_01_brass_diff.jpg-360f0ee8532a33ec907d75fab38ff5c6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f8122b71aca80cccd27cac9747a6a172"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/Lantern_01_Lantern_01_brass_diff.jpg"
-dest_files=["res://.godot/imported/Lantern_01_Lantern_01_brass_diff.jpg-360f0ee8532a33ec907d75fab38ff5c6.ctex"]
+dest_files=["res://.godot/imported/Lantern_01_Lantern_01_brass_diff.jpg-360f0ee8532a33ec907d75fab38ff5c6.s3tc.ctex", "res://.godot/imported/Lantern_01_Lantern_01_brass_diff.jpg-360f0ee8532a33ec907d75fab38ff5c6.etc2.ctex"]
 
 [params]
 

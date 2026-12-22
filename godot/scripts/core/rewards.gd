@@ -36,6 +36,22 @@ static func bank() -> int:
 	return int(SaveGame.get_value("rewards", "bank", 0))
 
 
+## Add to the bank (stretch stars, Paper Run distance). Tests never save.
+static func add_bank(n: int) -> void:
+	if n <= 0 or OS.get_cmdline_user_args().has("--autotest"):
+		return
+	SaveGame.set_value("rewards", "bank", bank() + n)
+
+
+## Spend banked stars (Paper Run's second chance). False if there aren't enough.
+static func spend(n: int) -> bool:
+	if bank() < n:
+		return false
+	if not OS.get_cmdline_user_args().has("--autotest"):
+		SaveGame.set_value("rewards", "bank", bank() - n)
+	return true
+
+
 static func unlocked() -> Array:
 	var b := bank()
 	return PAPERS.filter(func(p: Dictionary) -> bool: return b >= int(p.cost))

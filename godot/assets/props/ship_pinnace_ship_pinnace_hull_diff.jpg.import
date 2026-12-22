@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx12mrxtge0ci"
-path="res://.godot/imported/ship_pinnace_ship_pinnace_hull_diff.jpg-48aa2f18fcbdb62dd65c79c4a736cedb.ctex"
+path.s3tc="res://.godot/imported/ship_pinnace_ship_pinnace_hull_diff.jpg-48aa2f18fcbdb62dd65c79c4a736cedb.s3tc.ctex"
+path.etc2="res://.godot/imported/ship_pinnace_ship_pinnace_hull_diff.jpg-48aa2f18fcbdb62dd65c79c4a736cedb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "baba39b685ef5baba78ba7a670cf478b"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/ship_pinnace_ship_pinnace_hull_diff.jpg"
-dest_files=["res://.godot/imported/ship_pinnace_ship_pinnace_hull_diff.jpg-48aa2f18fcbdb62dd65c79c4a736cedb.ctex"]
+dest_files=["res://.godot/imported/ship_pinnace_ship_pinnace_hull_diff.jpg-48aa2f18fcbdb62dd65c79c4a736cedb.s3tc.ctex", "res://.godot/imported/ship_pinnace_ship_pinnace_hull_diff.jpg-48aa2f18fcbdb62dd65c79c4a736cedb.etc2.ctex"]
 
 [params]
 

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1k7od65ulmjx"
-path="res://.godot/imported/Barrel_01_Barrel_01_explosive_metallic-Barrel_01_explosive_roughness.jpg-cb9c100ebbe9df3ac630faefc0205699.ctex"
+path.s3tc="res://.godot/imported/Barrel_01_Barrel_01_explosive_metallic-Barrel_01_explosive_roughness.jpg-cb9c100ebbe9df3ac630faefc0205699.s3tc.ctex"
+path.etc2="res://.godot/imported/Barrel_01_Barrel_01_explosive_metallic-Barrel_01_explosive_roughness.jpg-cb9c100ebbe9df3ac630faefc0205699.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "47b6f83302165a5b9732927b1dfc54f3"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/Barrel_01_Barrel_01_explosive_metallic-Barrel_01_explosive_roughness.jpg"
-dest_files=["res://.godot/imported/Barrel_01_Barrel_01_explosive_metallic-Barrel_01_explosive_roughness.jpg-cb9c100ebbe9df3ac630faefc0205699.ctex"]
+dest_files=["res://.godot/imported/Barrel_01_Barrel_01_explosive_metallic-Barrel_01_explosive_roughness.jpg-cb9c100ebbe9df3ac630faefc0205699.s3tc.ctex", "res://.godot/imported/Barrel_01_Barrel_01_explosive_metallic-Barrel_01_explosive_roughness.jpg-cb9c100ebbe9df3ac630faefc0205699.etc2.ctex"]
 
 [params]
 

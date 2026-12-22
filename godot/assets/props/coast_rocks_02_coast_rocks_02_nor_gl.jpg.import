@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxyhh0vk1j3mx"
-path="res://.godot/imported/coast_rocks_02_coast_rocks_02_nor_gl.jpg-fa081c7992fd87fde903dceaa7893e87.ctex"
+path.s3tc="res://.godot/imported/coast_rocks_02_coast_rocks_02_nor_gl.jpg-fa081c7992fd87fde903dceaa7893e87.s3tc.ctex"
+path.etc2="res://.godot/imported/coast_rocks_02_coast_rocks_02_nor_gl.jpg-fa081c7992fd87fde903dceaa7893e87.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "936b92f30fc5d89853aee9d0bf8254bf"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/coast_rocks_02_coast_rocks_02_nor_gl.jpg"
-dest_files=["res://.godot/imported/coast_rocks_02_coast_rocks_02_nor_gl.jpg-fa081c7992fd87fde903dceaa7893e87.ctex"]
+dest_files=["res://.godot/imported/coast_rocks_02_coast_rocks_02_nor_gl.jpg-fa081c7992fd87fde903dceaa7893e87.s3tc.ctex", "res://.godot/imported/coast_rocks_02_coast_rocks_02_nor_gl.jpg-fa081c7992fd87fde903dceaa7893e87.etc2.ctex"]
 
 [params]
 

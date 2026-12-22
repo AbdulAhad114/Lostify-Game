@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fwnrow1pm23j"
-path="res://.godot/imported/plastic_crate_01_plastic_crate_01_nor_gl.jpg-a1d46bbf41abb98e562c5a98b999afc8.ctex"
+path.s3tc="res://.godot/imported/plastic_crate_01_plastic_crate_01_nor_gl.jpg-a1d46bbf41abb98e562c5a98b999afc8.s3tc.ctex"
+path.etc2="res://.godot/imported/plastic_crate_01_plastic_crate_01_nor_gl.jpg-a1d46bbf41abb98e562c5a98b999afc8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dfd8588409695c83d3b914d78260c7a4"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/plastic_crate_01_plastic_crate_01_nor_gl.jpg"
-dest_files=["res://.godot/imported/plastic_crate_01_plastic_crate_01_nor_gl.jpg-a1d46bbf41abb98e562c5a98b999afc8.ctex"]
+dest_files=["res://.godot/imported/plastic_crate_01_plastic_crate_01_nor_gl.jpg-a1d46bbf41abb98e562c5a98b999afc8.s3tc.ctex", "res://.godot/imported/plastic_crate_01_plastic_crate_01_nor_gl.jpg-a1d46bbf41abb98e562c5a98b999afc8.etc2.ctex"]
 
 [params]
 

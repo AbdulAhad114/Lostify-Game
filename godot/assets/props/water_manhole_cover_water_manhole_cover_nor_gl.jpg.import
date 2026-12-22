@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cki3l5f1aetiu"
-path="res://.godot/imported/water_manhole_cover_water_manhole_cover_nor_gl.jpg-9027da7a9030eefc7caee17f9540baf5.ctex"
+path.s3tc="res://.godot/imported/water_manhole_cover_water_manhole_cover_nor_gl.jpg-9027da7a9030eefc7caee17f9540baf5.s3tc.ctex"
+path.etc2="res://.godot/imported/water_manhole_cover_water_manhole_cover_nor_gl.jpg-9027da7a9030eefc7caee17f9540baf5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "93224479fe392afd08f0ff71c735c06d"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/water_manhole_cover_water_manhole_cover_nor_gl.jpg"
-dest_files=["res://.godot/imported/water_manhole_cover_water_manhole_cover_nor_gl.jpg-9027da7a9030eefc7caee17f9540baf5.ctex"]
+dest_files=["res://.godot/imported/water_manhole_cover_water_manhole_cover_nor_gl.jpg-9027da7a9030eefc7caee17f9540baf5.s3tc.ctex", "res://.godot/imported/water_manhole_cover_water_manhole_cover_nor_gl.jpg-9027da7a9030eefc7caee17f9540baf5.etc2.ctex"]
 
 [params]
 

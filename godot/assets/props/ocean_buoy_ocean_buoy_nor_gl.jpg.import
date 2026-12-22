@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k4ysk3yh1slt"
-path="res://.godot/imported/ocean_buoy_ocean_buoy_nor_gl.jpg-799bdc9b28f9eaf8f81f47226f13f530.ctex"
+path.s3tc="res://.godot/imported/ocean_buoy_ocean_buoy_nor_gl.jpg-799bdc9b28f9eaf8f81f47226f13f530.s3tc.ctex"
+path.etc2="res://.godot/imported/ocean_buoy_ocean_buoy_nor_gl.jpg-799bdc9b28f9eaf8f81f47226f13f530.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ac1b2e3e84af52558250ad61a6139a45"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/ocean_buoy_ocean_buoy_nor_gl.jpg"
-dest_files=["res://.godot/imported/ocean_buoy_ocean_buoy_nor_gl.jpg-799bdc9b28f9eaf8f81f47226f13f530.ctex"]
+dest_files=["res://.godot/imported/ocean_buoy_ocean_buoy_nor_gl.jpg-799bdc9b28f9eaf8f81f47226f13f530.s3tc.ctex", "res://.godot/imported/ocean_buoy_ocean_buoy_nor_gl.jpg-799bdc9b28f9eaf8f81f47226f13f530.etc2.ctex"]
 
 [params]
 

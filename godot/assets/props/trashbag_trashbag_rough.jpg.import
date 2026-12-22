@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://v3w5hdcwqfys"
-path="res://.godot/imported/trashbag_trashbag_rough.jpg-437e15abe1565c29c980307a80624dc5.ctex"
+path.s3tc="res://.godot/imported/trashbag_trashbag_rough.jpg-437e15abe1565c29c980307a80624dc5.s3tc.ctex"
+path.etc2="res://.godot/imported/trashbag_trashbag_rough.jpg-437e15abe1565c29c980307a80624dc5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a086fd0daa2d3fc42fba211a354ac86b"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/trashbag_trashbag_rough.jpg"
-dest_files=["res://.godot/imported/trashbag_trashbag_rough.jpg-437e15abe1565c29c980307a80624dc5.ctex"]
+dest_files=["res://.godot/imported/trashbag_trashbag_rough.jpg-437e15abe1565c29c980307a80624dc5.s3tc.ctex", "res://.godot/imported/trashbag_trashbag_rough.jpg-437e15abe1565c29c980307a80624dc5.etc2.ctex"]
 
 [params]
 

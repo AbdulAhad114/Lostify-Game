@@ -51,6 +51,19 @@ func _hull_collider(c: Dictionary, n: Node3D, wl: Vector3, yaw: float) -> void:
 		c.shape = colliders.capsule(Vector2(wl.x, wl.z) - f, Vector2(wl.x, wl.z) + f, B * 0.5 + 0.02, 0.8, "boat")
 
 
+## Take a boat away again (the Paper Run clears what is behind the boat).
+func remove(c: Dictionary) -> void:
+	_boats.erase(c)
+	if colliders and c.has("shape"):
+		colliders.shapes.erase(c.shape)
+	(c.node as Node3D).queue_free()
+
+
+func clear() -> void:
+	for c: Dictionary in _boats.duplicate():
+		remove(c)
+
+
 func set_night(on: bool) -> void:
 	for c: Dictionary in _boats:
 		var l := (c.node as Node3D).get_node_or_null("CabinLight") as OmniLight3D

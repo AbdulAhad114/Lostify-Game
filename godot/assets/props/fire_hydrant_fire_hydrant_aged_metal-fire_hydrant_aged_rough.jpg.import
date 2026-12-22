@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bh4x5obnxmxrh"
-path="res://.godot/imported/fire_hydrant_fire_hydrant_aged_metal-fire_hydrant_aged_rough.jpg-8c5e132c3f919e5d19bba46599cecf96.ctex"
+path.s3tc="res://.godot/imported/fire_hydrant_fire_hydrant_aged_metal-fire_hydrant_aged_rough.jpg-8c5e132c3f919e5d19bba46599cecf96.s3tc.ctex"
+path.etc2="res://.godot/imported/fire_hydrant_fire_hydrant_aged_metal-fire_hydrant_aged_rough.jpg-8c5e132c3f919e5d19bba46599cecf96.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "03554478feafe13044d7dc59aedef2be"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/fire_hydrant_fire_hydrant_aged_metal-fire_hydrant_aged_rough.jpg"
-dest_files=["res://.godot/imported/fire_hydrant_fire_hydrant_aged_metal-fire_hydrant_aged_rough.jpg-8c5e132c3f919e5d19bba46599cecf96.ctex"]
+dest_files=["res://.godot/imported/fire_hydrant_fire_hydrant_aged_metal-fire_hydrant_aged_rough.jpg-8c5e132c3f919e5d19bba46599cecf96.s3tc.ctex", "res://.godot/imported/fire_hydrant_fire_hydrant_aged_metal-fire_hydrant_aged_rough.jpg-8c5e132c3f919e5d19bba46599cecf96.etc2.ctex"]
 
 [params]
 

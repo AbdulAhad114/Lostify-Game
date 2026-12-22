@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5tgboqgw1xpo"
-path="res://.godot/imported/ocean_buoy_ocean_buoy_emission.jpg-4e9271dd95cb0485bb813aecd25889d3.ctex"
+path.s3tc="res://.godot/imported/ocean_buoy_ocean_buoy_emission.jpg-4e9271dd95cb0485bb813aecd25889d3.s3tc.ctex"
+path.etc2="res://.godot/imported/ocean_buoy_ocean_buoy_emission.jpg-4e9271dd95cb0485bb813aecd25889d3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "066c462524beb3d370061debdce46252"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/ocean_buoy_ocean_buoy_emission.jpg"
-dest_files=["res://.godot/imported/ocean_buoy_ocean_buoy_emission.jpg-4e9271dd95cb0485bb813aecd25889d3.ctex"]
+dest_files=["res://.godot/imported/ocean_buoy_ocean_buoy_emission.jpg-4e9271dd95cb0485bb813aecd25889d3.s3tc.ctex", "res://.godot/imported/ocean_buoy_ocean_buoy_emission.jpg-4e9271dd95cb0485bb813aecd25889d3.etc2.ctex"]
 
 [params]
 

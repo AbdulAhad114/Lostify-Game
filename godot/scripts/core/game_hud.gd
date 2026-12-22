@@ -20,6 +20,7 @@ signal chapter_pressed(number: int)
 signal next_pressed
 signal daily_pressed
 signal paper_pressed
+signal run_pressed
 
 var controls: TouchControls
 var fade: ColorRect
@@ -51,6 +52,7 @@ var end_heading: Label
 var daily_btn: Button
 var paper_btn: Button
 var bank_label: Label
+var run_btn: Button
 var _chapter := 1
 ## chapter number -> its name, for the menu
 const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel"}
@@ -334,6 +336,9 @@ func _ready() -> void:
 	daily_btn = _menu_button("Daily challenge", func(): daily_pressed.emit())
 	daily_btn.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
 	left.add_child(daily_btn)
+	run_btn = _menu_button("Paper Run — endless", func(): run_pressed.emit())
+	run_btn.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
+	left.add_child(run_btn)
 	paper_btn = _menu_button("Boat paper", func(): paper_pressed.emit())
 	left.add_child(paper_btn)
 	right.add_child(_option_button("difficulty"))
@@ -457,6 +462,8 @@ func refresh_rewards() -> void:
 	var done := Rewards.daily_done_today()
 	daily_btn.text = ("✓ Daily done" if done else "Daily: %s" % c.text) + "  ·  Ch %d" % c.chapter
 	daily_btn.tooltip_text = "Streak: %d day%s" % [st, "" if st == 1 else "s"]
+	var rb := int(SaveGame.get_value("record", "run_best", 0))
+	run_btn.text = "Paper Run — endless" + ("   ·   best %d" % rb if rb > 0 else "")
 	var p := Rewards.paper()
 	paper_btn.text = "Boat paper: %s  ›" % p.name
 	var nx := Rewards.next_locked()

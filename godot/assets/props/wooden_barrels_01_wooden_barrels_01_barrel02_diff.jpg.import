@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clk026bijjt53"
-path="res://.godot/imported/wooden_barrels_01_wooden_barrels_01_barrel02_diff.jpg-db48e73aa74f9eb2cf3431f6f1cbf6af.ctex"
+path.s3tc="res://.godot/imported/wooden_barrels_01_wooden_barrels_01_barrel02_diff.jpg-db48e73aa74f9eb2cf3431f6f1cbf6af.s3tc.ctex"
+path.etc2="res://.godot/imported/wooden_barrels_01_wooden_barrels_01_barrel02_diff.jpg-db48e73aa74f9eb2cf3431f6f1cbf6af.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dea888c7500acf8e4c2e76df7414814c"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/wooden_barrels_01_wooden_barrels_01_barrel02_diff.jpg"
-dest_files=["res://.godot/imported/wooden_barrels_01_wooden_barrels_01_barrel02_diff.jpg-db48e73aa74f9eb2cf3431f6f1cbf6af.ctex"]
+dest_files=["res://.godot/imported/wooden_barrels_01_wooden_barrels_01_barrel02_diff.jpg-db48e73aa74f9eb2cf3431f6f1cbf6af.s3tc.ctex", "res://.godot/imported/wooden_barrels_01_wooden_barrels_01_barrel02_diff.jpg-db48e73aa74f9eb2cf3431f6f1cbf6af.etc2.ctex"]
 
 [params]
 

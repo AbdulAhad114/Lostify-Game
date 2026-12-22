@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct301ntaooi2t"
-path="res://.godot/imported/ocean_buoy_ocean_buoy_metal-ocean_buoy_rough.jpg-002f297ff133b6758ee50ba2a95de6ea.ctex"
+path.s3tc="res://.godot/imported/ocean_buoy_ocean_buoy_metal-ocean_buoy_rough.jpg-002f297ff133b6758ee50ba2a95de6ea.s3tc.ctex"
+path.etc2="res://.godot/imported/ocean_buoy_ocean_buoy_metal-ocean_buoy_rough.jpg-002f297ff133b6758ee50ba2a95de6ea.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d742c6e5be9085b583cc909b688196b9"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/ocean_buoy_ocean_buoy_metal-ocean_buoy_rough.jpg"
-dest_files=["res://.godot/imported/ocean_buoy_ocean_buoy_metal-ocean_buoy_rough.jpg-002f297ff133b6758ee50ba2a95de6ea.ctex"]
+dest_files=["res://.godot/imported/ocean_buoy_ocean_buoy_metal-ocean_buoy_rough.jpg-002f297ff133b6758ee50ba2a95de6ea.s3tc.ctex", "res://.godot/imported/ocean_buoy_ocean_buoy_metal-ocean_buoy_rough.jpg-002f297ff133b6758ee50ba2a95de6ea.etc2.ctex"]
 
 [params]
 

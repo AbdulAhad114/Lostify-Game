@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://o1nfv1iodxi0"
-path="res://.godot/imported/plastic_crate_01_plastic_crate_01_metal-plastic_crate_01_rough.jpg-8c92c60d184c2a56fee542713d7c5592.ctex"
+path.s3tc="res://.godot/imported/plastic_crate_01_plastic_crate_01_metal-plastic_crate_01_rough.jpg-8c92c60d184c2a56fee542713d7c5592.s3tc.ctex"
+path.etc2="res://.godot/imported/plastic_crate_01_plastic_crate_01_metal-plastic_crate_01_rough.jpg-8c92c60d184c2a56fee542713d7c5592.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2f24cad81c48dd656ec4b82a020e9393"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/plastic_crate_01_plastic_crate_01_metal-plastic_crate_01_rough.jpg"
-dest_files=["res://.godot/imported/plastic_crate_01_plastic_crate_01_metal-plastic_crate_01_rough.jpg-8c92c60d184c2a56fee542713d7c5592.ctex"]
+dest_files=["res://.godot/imported/plastic_crate_01_plastic_crate_01_metal-plastic_crate_01_rough.jpg-8c92c60d184c2a56fee542713d7c5592.s3tc.ctex", "res://.godot/imported/plastic_crate_01_plastic_crate_01_metal-plastic_crate_01_rough.jpg-8c92c60d184c2a56fee542713d7c5592.etc2.ctex"]
 
 [params]
 

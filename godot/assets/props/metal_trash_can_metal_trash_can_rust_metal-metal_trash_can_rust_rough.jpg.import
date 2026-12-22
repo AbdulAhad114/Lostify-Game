@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm8wstwrna88p"
-path="res://.godot/imported/metal_trash_can_metal_trash_can_rust_metal-metal_trash_can_rust_rough.jpg-4f4fe74b58074468a43c0fb674e8da7a.ctex"
+path.s3tc="res://.godot/imported/metal_trash_can_metal_trash_can_rust_metal-metal_trash_can_rust_rough.jpg-4f4fe74b58074468a43c0fb674e8da7a.s3tc.ctex"
+path.etc2="res://.godot/imported/metal_trash_can_metal_trash_can_rust_metal-metal_trash_can_rust_rough.jpg-4f4fe74b58074468a43c0fb674e8da7a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0691b1adfb7758669be78acf6f114d0"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/metal_trash_can_metal_trash_can_rust_metal-metal_trash_can_rust_rough.jpg"
-dest_files=["res://.godot/imported/metal_trash_can_metal_trash_can_rust_metal-metal_trash_can_rust_rough.jpg-4f4fe74b58074468a43c0fb674e8da7a.ctex"]
+dest_files=["res://.godot/imported/metal_trash_can_metal_trash_can_rust_metal-metal_trash_can_rust_rough.jpg-4f4fe74b58074468a43c0fb674e8da7a.s3tc.ctex", "res://.godot/imported/metal_trash_can_metal_trash_can_rust_metal-metal_trash_can_rust_rough.jpg-4f4fe74b58074468a43c0fb674e8da7a.etc2.ctex"]
 
 [params]
 

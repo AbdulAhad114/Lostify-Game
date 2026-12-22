@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmre0gxt8meqp"
-path="res://.godot/imported/lateral_sea_marker_lateral_sea_marker_diff.jpg-7362d4ffaeb9ade1d067a5b3380020d5.ctex"
+path.s3tc="res://.godot/imported/lateral_sea_marker_lateral_sea_marker_diff.jpg-7362d4ffaeb9ade1d067a5b3380020d5.s3tc.ctex"
+path.etc2="res://.godot/imported/lateral_sea_marker_lateral_sea_marker_diff.jpg-7362d4ffaeb9ade1d067a5b3380020d5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "97b5c99c6ad4eed2bb0c648e87dca03a"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/lateral_sea_marker_lateral_sea_marker_diff.jpg"
-dest_files=["res://.godot/imported/lateral_sea_marker_lateral_sea_marker_diff.jpg-7362d4ffaeb9ade1d067a5b3380020d5.ctex"]
+dest_files=["res://.godot/imported/lateral_sea_marker_lateral_sea_marker_diff.jpg-7362d4ffaeb9ade1d067a5b3380020d5.s3tc.ctex", "res://.godot/imported/lateral_sea_marker_lateral_sea_marker_diff.jpg-7362d4ffaeb9ade1d067a5b3380020d5.etc2.ctex"]
 
 [params]
 

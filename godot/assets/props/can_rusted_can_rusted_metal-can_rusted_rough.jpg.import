@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgepbrl83b31o"
-path="res://.godot/imported/can_rusted_can_rusted_metal-can_rusted_rough.jpg-70aee9817333e3a4622cd511ff0db7c5.ctex"
+path.s3tc="res://.godot/imported/can_rusted_can_rusted_metal-can_rusted_rough.jpg-70aee9817333e3a4622cd511ff0db7c5.s3tc.ctex"
+path.etc2="res://.godot/imported/can_rusted_can_rusted_metal-can_rusted_rough.jpg-70aee9817333e3a4622cd511ff0db7c5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "10a1afdfca418fd2075ed4b8edcdefac"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/can_rusted_can_rusted_metal-can_rusted_rough.jpg"
-dest_files=["res://.godot/imported/can_rusted_can_rusted_metal-can_rusted_rough.jpg-70aee9817333e3a4622cd511ff0db7c5.ctex"]
+dest_files=["res://.godot/imported/can_rusted_can_rusted_metal-can_rusted_rough.jpg-70aee9817333e3a4622cd511ff0db7c5.s3tc.ctex", "res://.godot/imported/can_rusted_can_rusted_metal-can_rusted_rough.jpg-70aee9817333e3a4622cd511ff0db7c5.etc2.ctex"]
 
 [params]
 

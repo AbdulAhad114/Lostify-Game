@@ -32,6 +32,7 @@ func _init() -> void:
 		{"idx": 3, "s": 0.4, "name": "The gully"},
 		{"idx": 4, "s": 1.0, "name": "Open water"},
 	]
+	pars = [45, 105, 25, 115]
 	cp_beats = {1: ["tide", "light"], 2: ["rocks", "seal_rock", "gully"], 3: ["open", "ship"]}
 	_route = [
 		[0, 0.0, 22.0, 0.0],
@@ -596,6 +597,7 @@ func _audio_zones() -> void:
 # ------------------------------------------------------------------ ending
 
 func _begin_outro() -> void:
+	_rate_stretch(_cp)
 	state = "outro"
 	ctl.invulnerable = true
 	hud.set_play_ui(false)
