@@ -511,26 +511,18 @@ static func keeper() -> Node3D:
 	PersonKit.pose(root, "lantern")
 	var lant := Node3D.new()
 	lant.name = "Lantern"
-	var k := MeshKit.new()
-	k.box(Vector3(-0.07, -0.02, -0.07), Vector3(0.07, 0.0, 0.07), Color(0.1, 0.1, 0.1))
-	k.box(Vector3(-0.06, 0.2, -0.06), Vector3(0.06, 0.22, 0.06), Color(0.1, 0.1, 0.1))
-	for x: float in [-0.06, 0.06]:
-		for z: float in [-0.06, 0.06]:
-			k.cylinder(Vector3(x, 0, z), Vector3(x, 0.2, z), 0.006, 4, Color(0.1, 0.1, 0.1))
-	k.cylinder(Vector3(-0.04, 0.22, 0), Vector3(0, 0.3, 0), 0.006, 4, Color(0.1, 0.1, 0.1))
-	k.cylinder(Vector3(0.04, 0.22, 0), Vector3(0, 0.3, 0), 0.006, 4, Color(0.1, 0.1, 0.1))
-	_mi(lant, k.build(paint_mat(0.4, 0.5)))
+	# a photo-scanned storm lantern (Poly Haven), with a small flame inside
+	lant.add_child(Scans.make("Lantern_01", 1.0, false))
 	var flame := StandardMaterial3D.new()
 	flame.albedo_color = Color(1.0, 0.75, 0.4)
 	flame.emission_enabled = true
 	flame.emission = Color(1.0, 0.7, 0.35)
-	flame.emission_energy_multiplier = 4.0
+	flame.emission_energy_multiplier = 3.0
 	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var glass := CylinderMesh.new()
-	glass.top_radius = 0.045
-	glass.bottom_radius = 0.05
-	glass.height = 0.18
-	var gm := _mi(lant, glass, "Glow", flame)
+	var fl := SphereMesh.new()
+	fl.radius = 0.012
+	fl.height = 0.04
+	var gm := _mi(lant, fl, "Glow", flame)
 	gm.position.y = 0.1
 	var l := OmniLight3D.new()
 	l.name = "LanternLight"

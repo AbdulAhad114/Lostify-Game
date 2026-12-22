@@ -583,6 +583,16 @@ PEOPLE = {
                              dict(kind='jacket', name='Jacket', thick=0.014),
                              dict(kind='trousers', name='Trousers', thick=0.008),
                              dict(kind='boots', name='Boots', thick=0.013)]),
+    # Papa, skipper of the Kestrel: his oilskin is back in the shed, so a
+    # fisherman's gansey, dark beard, no hat (the storm took it)
+    'papa': dict(gender=1.0, age=41, muscle=0.65, weight=0.55, height=0.6,
+                 skin=[0.78, 0.58, 0.47], lips=[0.58, 0.37, 0.33], brow=[0.16, 0.11, 0.07],
+                 covers=['sleeves'],
+                 clothes=[dict(kind='hair', name='Hair', hairline=0.05, thick=0.007),
+                          dict(kind='beard', name='Beard', thick=0.005),
+                          dict(kind='jumper', name='Jumper', thick=0.009, hem=None),
+                          dict(kind='trousers', name='Trousers', thick=0.009),
+                          dict(kind='boots', name='Boots', thick=0.013)]),
     # a younger deckhand on a fishing boat
     'deckhand': dict(gender=0.9, age=27, muscle=0.6, weight=0.4, height=0.6,
                      skin=[0.62, 0.45, 0.34], lips=[0.5, 0.3, 0.28], brow=[0.12, 0.08, 0.06],

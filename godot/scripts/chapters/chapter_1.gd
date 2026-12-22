@@ -10,6 +10,12 @@ extends Node3D
 ## (scripts/core, scripts/world) are shared by every chapter.
 
 signal quit_to_title
+## ask main to load another chapter: mode is "menu", "play" or "continue"
+signal switch_chapter(number: int, mode: String)
+
+## this chapter's number and names, for the menus and saves
+var number := 1
+var title_text := "Chapter 1 — The Gutters"
 
 const START := Vector3(0.28, -0.014, 1.2)
 const STREET_Z0 := 6.0
@@ -101,6 +107,7 @@ var _route := [
 
 func _ready() -> void:
 	rng.seed = 1931
+	Swell.reset()
 	for a in OS.get_cmdline_user_args():
 		if a == "--autotest":
 			autotest = true
@@ -109,10 +116,22 @@ func _ready() -> void:
 	_build_world()
 	_build_gameplay()
 	_build_systems()
-	intro = Ch1Intro.new()
+	intro = _make_intro()
 	intro.chapter = self
 	add_child(intro)
 	enter_menu()
+
+
+func _make_intro() -> Ch1Intro:
+	return Ch1Intro.new()
+
+
+func start_pos() -> Vector3:
+	return START
+
+
+func start_heading() -> float:
+	return PI
 
 
 # ------------------------------------------------------------------ course
@@ -868,6 +887,8 @@ func _build_harbour_finale(b: WorldBuilder, world: Node3D) -> void:
 	ring.position.y = 0.38
 	ring.rotation.x = PI * 0.5
 	buoy.add_child(ring)
+	# a lit navigation buoy (photo-scanned) marks the edge of the fairway
+	Scans.place(world, "ocean_buoy", hr.point(24.0, -7.5, 0.0), 0.0, 1.0, 0.3)
 	var lbl := Label3D.new()
 	lbl.text = "KESTREL"
 	lbl.font_size = 40
@@ -879,6 +900,23 @@ func _build_harbour_finale(b: WorldBuilder, world: Node3D) -> void:
 	lbl.no_depth_test = false
 	buoy.add_child(lbl)
 	colliders.circle(Vector2(buoy.position.x, buoy.position.z), 0.3, 0.3, "buoy")
+	# tyres hung on the pier face as fenders, a lifebuoy, gear on the pier
+	var rt := atan2(hr.right.x, hr.right.y)
+	for fs: float in [3.0, 7.5, 11.0, 15.5]:
+		var ty := Scans.make("old_tyre", 0.8)
+		world.add_child(ty)
+		ty.position = hr.point(fs, -2.47, 0.15)
+		ty.rotation.y = rt
+	var lb := Scans.make("lifebuoy", 0.8)
+	world.add_child(lb)
+	lb.position = hr.point(8.6, -2.44, 0.95)
+	lb.rotation.y = rt
+	Scans.place(world, "wooden_crate_01", hr.point(L - 6.5, -3.5, 1.25), 0.3, 0.9)
+	Scans.place(world, "wooden_crate_01", hr.point(L - 6.4, -3.55, 1.25 + 0.31), 0.1, 0.9)
+	Scans.place(world, "Barrel_01", hr.point(L - 7.6, -3.7, 1.25), 0.0, 0.85)
+	Scans.place(world, "wooden_barrels_01", hr.point(12.0, -3.6, 1.25), rt, 0.55)
+	Scans.place(world, "plastic_crate_01", hr.point(L - 5.2, 2.9, 0.22), 0.4)
+	Scans.place(world, "lateral_sea_marker", hr.point(20.0, 7.5, 0.0), 0.0, 0.6, 0.12)
 	# Old Nell on the pier end, lantern in hand
 	nell = BoatKit.keeper()
 	world.add_child(nell)
@@ -1119,6 +1157,20 @@ func _build_gameplay() -> void:
 	brick.material_override = Mats.pbr("brick", 0.3, {"wetness": 1.0})
 	props.add_child(brick)
 	colliders.circle(Vector2(0.29, -16.5), 0.05, 1.0, "brick")
+	# a bath duck washed out of somebody's yard, caught against the kerb
+	var duck := Scans.make("rubber_duck_toy", 0.3)
+	props.add_child(duck)
+	duck.position = Vector3(0.355, STREET_WATER_Y - 0.012, -14.0)
+	duck.rotation.y = 2.4
+	colliders.circle(Vector2(0.355, -14.0), 0.045, 0.6, "duck")
+	# street furniture, photo-scanned: a hydrant, bins, a manhole in the road
+	var hy := Scans.place(props, "fire_hydrant", Vector3(1.9, StreetKit.CURB_TOP, -15.0), -PI * 0.5, 0.8)
+	hy.name = "Hydrant"
+	Scans.place(props, "metal_trash_can", Vector3(2.25, StreetKit.CURB_TOP, -19.3), PI * 0.5, 0.9)
+	Scans.place(props, "trashbag", Vector3(0.85, StreetKit.CURB_TOP, -6.6), 0.6, 0.8)
+	Scans.place(props, "trashbag", Vector3(1.1, StreetKit.CURB_TOP, -6.9), 2.1, 0.7)
+	Scans.place(props, "cardboard_box_01", Vector3(1.6, StreetKit.CURB_TOP, -19.6), 0.4, 0.9)
+	Scans.place(props, "water_manhole_cover", Vector3(-2.4, StreetKit.road_y(-2.4) + 0.004, -9.0), 0.3, 0.9)
 	# a jam of twigs just before the end
 	_twig(props, Vector2(0.13, -23.45), Vector2(0.3, -23.58), 0.01)
 	_twig(props, Vector2(0.41, -24.5), Vector2(0.27, -24.4), 0.01)
@@ -1278,6 +1330,9 @@ func _build_systems() -> void:
 	hud.quality_changed.connect(apply_quality)
 	hud.sound_toggled.connect(func(on: bool): audio.set_enabled(on); SaveGame.set_value("settings", "sound", on))
 	hud.continue_pressed.connect(continue_journey)
+	hud.set_chapter(number, title_text)
+	hud.chapter_pressed.connect(func(n: int): switch_chapter.emit(n, "menu"))
+	hud.next_pressed.connect(func(): switch_chapter.emit(number + 1, "play"))
 	hud.camera_pressed.connect(func():
 		hud.flash("Camera: " + cam.next_mode(), 1.5)
 		SaveGame.set_value("settings", "camera", cam.mode))
@@ -1297,7 +1352,7 @@ func _build_systems() -> void:
 		hud.set_option(key, v)
 		_apply_option(key, v, false)
 	cam.set_mode(SaveGame.get_value("settings", "camera", "chase") if not autotest else "chase")
-	ctl.place(START, PI, 0.08)
+	ctl.place(start_pos(), start_heading(), 0.08)
 	ctl.state = "frozen"
 
 
@@ -1335,7 +1390,11 @@ func enter_menu() -> void:
 	hud.continue_btn.visible = SaveGame.has_progress()
 	if hud.continue_btn.visible:
 		var cpn: int = SaveGame.get_value("progress", "checkpoint", 0)
-		hud.continue_btn.text = "Continue  —  %s" % checkpoints[mini(cpn, checkpoints.size() - 1)].name
+		var saved_ch: int = SaveGame.get_value("progress", "chapter", 1)
+		var cp_name: String = SaveGame.get_value("progress", "cp_name", "")
+		if saved_ch == number:
+			cp_name = checkpoints[mini(cpn, checkpoints.size() - 1)].name
+		hud.continue_btn.text = "Continue  —  %s" % cp_name
 	hud.end_panel.visible = false
 	hud.skip_btn.visible = false
 	hud.title("PAPER SEA", "", 1e9)
@@ -1344,15 +1403,33 @@ func enter_menu() -> void:
 	set_indoor(false)
 	env.fog_density = _base_fog
 	boat.visible = true
-	ctl.place(START + Vector3(0, 0, -3.0), PI, 0.08)
+	_menu_place()
 	ctl.state = "frozen"
-	audio.play_music("music_mira", 0.55)
 	_menu_t = 0.0
+	_menu_audio()
+
+
+func _menu_place() -> void:
+	ctl.place(START + Vector3(0, 0, -3.0), PI, 0.08)
+
+
+func _menu_audio() -> void:
+	audio.play_music("music_mira", 0.55)
 	_set_beds({"amb_rain_open": 1.0, "amb_gutter": 0.6})
+
+
+func _menu_camera(_dt: float) -> void:
+	var a := _menu_t * 0.05
+	var at := Vector3(0.1, 0.25, -6.0 - sin(a) * 2.0)
+	cam.shot(Vector3(0.05 + sin(a * 1.3) * 0.15, 0.12 + sin(a) * 0.04, -1.5 - sin(a) * 2.0), at, 0.0, 50.0)
 
 
 ## Back to the last checkpoint the player reached, with what they'd found.
 func continue_journey() -> void:
+	var saved_ch: int = SaveGame.get_value("progress", "chapter", 1)
+	if saved_ch != number:
+		switch_chapter.emit(saved_ch, "continue")
+		return
 	hud.menu_panel.visible = false
 	hud.title("", "", 0.0)
 	var cp: int = mini(SaveGame.get_value("progress", "checkpoint", 0), checkpoints.size() - 1)
@@ -1369,13 +1446,13 @@ func continue_journey() -> void:
 	ctl.wet = _cp_wet
 	for i in cp + 1:
 		# the story so far is already told
-		for id: String in CP_BEATS.get(i, []):
+		for id: String in cp_beats.get(i, []):
 			_beats_done[id] = true
 	hud.flash("Continuing — %s" % checkpoints[cp].name, 2.5)
 
 
 ## Story beats already behind the player at each checkpoint.
-const CP_BEATS := {1: ["outlet", "paper", "grate", "slot"], 2: ["lane", "shed", "dry_tip"], 3: ["shed2"], 4: ["pipe", "falls"], 5: ["bridge", "mouth"]}
+var cp_beats := {1: ["outlet", "paper", "grate", "slot"], 2: ["lane", "shed", "dry_tip"], 3: ["shed2"], 4: ["pipe", "falls"], 5: ["bridge", "mouth"]}
 
 
 func start_intro() -> void:
@@ -1566,6 +1643,8 @@ func _save_progress() -> void:
 		if c.got:
 			got.append(c.name)
 	SaveGame.save_progress(_cp, got, _cp_wet, play_time, _history)
+	SaveGame.set_value("progress", "chapter", number, false)
+	SaveGame.set_value("progress", "cp_name", String(checkpoints[_cp].name))
 
 
 ## Progress along the middle of the water, 0..1 of the whole journey.
@@ -1596,6 +1675,7 @@ func _physics_process(dt: float) -> void:
 			ctl.step(dt)
 		debris.step(dt, _t)
 	weather.step(dt)
+	Swell.step(dt)
 
 
 func _process(dt: float) -> void:
@@ -1603,9 +1683,7 @@ func _process(dt: float) -> void:
 	match state:
 		"menu":
 			_menu_t += dt
-			var a := _menu_t * 0.05
-			var at := Vector3(0.1, 0.25, -6.0 - sin(a) * 2.0)
-			cam.shot(Vector3(0.05 + sin(a * 1.3) * 0.15, 0.12 + sin(a) * 0.04, -1.5 - sin(a) * 2.0), at, 0.0, 50.0)
+			_menu_camera(dt)
 			cam.follow(dt, ctl.pos, ctl.heading, 0)
 		"intro":
 			pass
@@ -1983,7 +2061,7 @@ func _begin_outro() -> void:
 	SaveGame.set_value("record", "chapters", maxi(int(SaveGame.get_value("record", "chapters", 0)), 1), false)
 	SaveGame.set_value("record", "stars_best", maxi(int(SaveGame.get_value("record", "stars_best", 0)), _star_count()))
 	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
-	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nCrayons  %d / 3     Lucky stars  %d / %d\n\nNext: Chapter 2 — The Kestrel (in development)" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _crayon_count(), _star_count(), _star_total()])
+	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nCrayons  %d / 3     Lucky stars  %d / %d\n\nNext: Chapter 2 — The Kestrel" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _crayon_count(), _star_count(), _star_total()])
 	if benchmark:
 		_show_bench()
 

@@ -29,6 +29,7 @@ class Reach:
 	var wind := 1.0              # 0..1 how open to the wind the water is here
 	var cam_scale := 1.0         # wide water: the chase camera stands further back
 	var eddy := 1.0              # how restless the current is (cross-currents)
+	var open := false            # open water: no walls, the tide eases the boat back in
 	var dir := Vector2.ZERO
 	var right := Vector2.ZERO
 	var length := 0.0

@@ -98,8 +98,12 @@ func _physics_process(dt: float) -> void:
 				if not near:
 					continue
 				var s: float = c.swell
-				n.position = (c.pos as Vector3) + Vector3(0, sin(_t * 1.1 + c.ph) * 0.025 * s, 0)
-				n.rotation = Vector3(sin(_t * 0.8 + c.ph) * 0.012 * s, float(c.yaw) + sin(_t * 0.13 + c.ph) * 0.04, sin(_t * 0.95 + c.ph * 1.3) * 0.025 * s)
+				var sw := Swell.at((c.pos as Vector3).x, (c.pos as Vector3).z)
+				n.position = (c.pos as Vector3) + Vector3(0, sin(_t * 1.1 + c.ph) * 0.025 * s + sw.x * 0.85, 0)
+				# a long hull bridges the short swell: it pitches and rolls with the slope, damped
+				var fwm := Vector2(-sin(float(c.yaw)), -cos(float(c.yaw)))
+				var slm := Vector2(sw.y, sw.z) * 0.6
+				n.rotation = Vector3(sin(_t * 0.8 + c.ph) * 0.012 * s + atan(slm.dot(fwm)), float(c.yaw) + sin(_t * 0.13 + c.ph) * 0.04, sin(_t * 0.95 + c.ph * 1.3) * 0.025 * s - atan(slm.dot(Vector2(fwm.y, -fwm.x))))
 			"shuttle":
 				_shuttle(c, dt, bp, floating)
 				var sp: float = (c.v as Vector3).length()

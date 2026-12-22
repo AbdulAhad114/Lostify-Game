@@ -371,6 +371,41 @@ def critters():
     write('sfx_gull', norm(gull(), 0.6))
 
 
+def sea(sec, ch):
+    """Swell on open water: slow surges of wash, hiss as the crests break,
+    the slap of small waves on a hull. Loops."""
+    n = int((sec + 0.6) * SR)
+    t = np.arange(n) / SR
+    surge = 0.55 + 0.45 * np.sin(2 * np.pi * t / (sec / 2) + ch * 0.7) ** 2
+    x = band(brown(n), 60, 700) * 0.5 * surge
+    x += band(pink(n), 1500, 8000) * 0.05 * surge ** 3
+    for _ in range(int(sec * 3)):
+        m = int(rng.uniform(0.08, 0.2) * SR)
+        slap = band(rng.standard_normal(m), 200, 1400) * env_exp(m, rng.uniform(0.02, 0.05))
+        add(x, rng.uniform(0, n), slap, rng.uniform(0.05, 0.16))
+    return loopify(x)
+
+
+def engine_start():
+    """A cold diesel: two coughs, a stumble, then it catches and settles."""
+    dur = 3.2
+    n = int(dur * SR)
+    x = np.zeros(n)
+    hits = [0.0, 0.32, 0.9, 1.05, 1.2]
+    rate = 0.12
+    t = 1.35
+    while t < dur - 0.1:
+        hits.append(t)
+        t += rate
+        rate = max(rate * 0.93, 0.075)
+    for i, h in enumerate(hits):
+        m = int(0.09 * SR)
+        thump = band(rng.standard_normal(m), 40, 260) * env_exp(m, 0.03)
+        add(x, int(h * SR), thump, 0.9 if i < 5 else 0.6)
+    x = band(x, 30, 1800)
+    return reverb(x, 1.2, 0.2)
+
+
 def main():
     write('amb_rain_open', norm(stereo(rain_open, 12), 0.7))
     write('amb_rain_roof', norm(stereo(rain_roof, 10), 0.7))
@@ -401,6 +436,10 @@ def main():
 
 if __name__ == '__main__':
     import sys
+    if 'sea' in sys.argv:
+        write('amb_sea', norm(stereo(sea, 16), 0.7))
+        write('sfx_engine', norm(engine_start(), 0.85))
+        sys.exit(0)
     if 'critters' in sys.argv:
         critters()    # just the mouse and bat sounds
     else:

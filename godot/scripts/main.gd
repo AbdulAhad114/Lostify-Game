@@ -10,9 +10,11 @@ var chapter: Chapter1
 
 
 func _ready() -> void:
-	chapter = Chapter1.new()
-	chapter.name = "Chapter1"
-	add_child(chapter)
+	var first := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--chapter="):
+			first = int(a.substr(10))
+	load_chapter(first)
 	var shots := ""
 	var auto := false
 	for a in OS.get_cmdline_user_args():
@@ -43,8 +45,26 @@ func _ready() -> void:
 		_shots(shots)
 
 
+## Swap in another chapter. mode: "menu" (its title screen), "play" (straight
+## into it, as when the last one ends) or "continue" (from its saved checkpoint).
+func load_chapter(n: int, mode := "menu") -> void:
+	if chapter:
+		chapter.queue_free()
+		await get_tree().process_frame
+		Mats.reset()
+	chapter = Chapter2.new() if n == 2 else Chapter1.new()
+	chapter.name = "Chapter%d" % n
+	add_child(chapter)
+	chapter.switch_chapter.connect(func(num: int, m: String): load_chapter(num, m))
+	match mode:
+		"play":
+			chapter.start_intro()
+		"continue":
+			chapter.continue_journey()
+
+
 func _autotest() -> void:
-	print("AUTOTEST: chapter 1, autopilot")
+	print("AUTOTEST: chapter %d, autopilot" % chapter.number)
 	chapter.audio.set_enabled(false)
 	chapter.autopilot = true
 	chapter.benchmark = true
@@ -71,7 +91,7 @@ func _autotest() -> void:
 			last_print = sim
 			print("  t=%5.1fs  %-7s s=%5.2f d=%+.3f  progress %5.1f / %.1f m  wet %.2f  hull %.2f  wind %.1f  %s" % [sim, w.reach.name, w.s, w.d, w.progress, chapter.course.total_length, chapter.ctl.wet, chapter.ctl.damage, chapter.ctl.wind_here.length(), chapter.weather.current])
 		if chapter.state == "outro" or chapter.state == "end":
-			print("AUTOTEST PASS: reached the harbour in %.1f s of game time (%d bumps, paper %.0f%%, hull %.0f%%, %d ms wall)" % [sim, bumps[0], (1.0 - chapter.ctl.wet) * 100.0, (1.0 - chapter.ctl.damage) * 100.0, Time.get_ticks_msec() - t0])
+			print("AUTOTEST PASS: reached the end in %.1f s of game time (%d bumps, paper %.0f%%, hull %.0f%%, %d ms wall)" % [sim, bumps[0], (1.0 - chapter.ctl.wet) * 100.0, (1.0 - chapter.ctl.damage) * 100.0, Time.get_ticks_msec() - t0])
 			get_tree().quit(0)
 			return
 	print("AUTOTEST FAIL: did not reach the harbour (stuck at %s)" % chapter.ctl.where.reach.name)
@@ -260,6 +280,9 @@ func _at(idx: int, s: float, d: float, yaw_off := 0.0, settle := 1.2) -> void:
 
 
 func _shots(dir: String) -> void:
+	if chapter.number == 2:
+		await _shots2(dir)
+		return
 	DirAccess.make_dir_recursive_absolute(dir)
 	chapter.audio.set_enabled(false)
 	chapter.weather.set_kind("rain")
@@ -404,6 +427,72 @@ func _shots(dir: String) -> void:
 	await _snap(dir, "29_lighthouse_lit")
 	await _wait(12.0)
 	await _snap(dir, "29b_end")
+	get_tree().quit()
+
+
+## Chapter 2's review screenshots (--chapter=2 --shots=DIR).
+func _shots2(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var c := chapter as Chapter2
+	c.audio.set_enabled(false)
+	c.weather.set_kind("clearing")
+	await _wait(2.5)
+	await _snap(dir, "c2_00_title")
+	c.start_intro()
+	await _wait(2.0)
+	await _snap(dir, "c2_01_intro_harbour")
+	await _wait(4.5)
+	await _snap(dir, "c2_02_intro_lighthouse")
+	await _wait(5.0)
+	await _snap(dir, "c2_03_intro_nell")
+	await _wait(5.0)
+	await _snap(dir, "c2_04_launch")
+	c.state = "play"
+	for spec: Array in [[0, 6.0, 0.0, 0.0, "c2_10_harbour"], [0, 18.0, 0.3, 0.5, "c2_11_breakwater"], [1, 6.0, -0.3, 0.0, "c2_12_mouth"],
+			[1, 11.0, 0.5, -0.6, "c2_13_marker"], [2, 4.0, 0.6, 0.0, "c2_14_headland"], [2, 12.0, -0.4, 0.7, "c2_15_rocks"],
+			[2, 26.0, -0.4, 0.0, "c2_16_teeth"], [3, 2.0, 0.0, 0.0, "c2_17_gully"], [3, 6.0, 0.0, 0.0, "c2_18_arch"],
+			[4, 3.0, -0.8, 0.0, "c2_19_open"], [4, 14.0, 0.8, -0.5, "c2_20_swell"], [4, 19.0, 0.6, 0.6, "c2_21_launch"],
+			[4, 30.0, 0.0, 0.0, "c2_22_wreck"], [5, 4.0, 0.0, 0.0, "c2_23_kestrel"]]:
+		Swell.amp = c._swell_for(spec[0]).x
+		Swell.length = c._swell_for(spec[0]).y
+		await _at(spec[0], spec[1], spec[2], spec[3], 2.0)
+		await _snap(dir, spec[4])
+	for m: String in ["close", "high", "wide"]:
+		c.cam.set_mode(m)
+		await _at(4, 14.0, 0.0, c.cam.yaw_off, 1.5)
+		await _snap(dir, "c2_24_cam_%s" % m)
+	c.cam.set_mode("chase")
+	c.cam.shot(Vector3(12.0, 6.0, -20.0), Vector3(30.0, 1.0, -80.0), 0.0, 55.0)
+	await _wait(1.0)
+	await _snap(dir, "c2_25_overview")
+	c.cam.shot(Vector3(30.0, 2.0, -100.0), Chapter2.SHIP + Vector3(0, 8.0, 0), 0.0, 40.0)
+	await _wait(1.0)
+	await _snap(dir, "c2_26_tall_ship")
+	c.cam.release(0.0)
+	c.set_night(true)
+	await _at(1, 4.0, 0.0, 0.4, 1.5)
+	await _snap(dir, "c2_27_night_lighthouse")
+	c.set_night(false)
+	c.weather.set_kind("storm")
+	await _at(4, 14.0, 0.0, 0.0, 3.0)
+	await _snap(dir, "c2_28_storm_sea")
+	c.weather.set_kind("clearing")
+	var kr: WaterCourse.Reach = c.course.reaches[5]
+	await _at(5, kr.length - 1.6, 0.0, 0.0, 0.3)
+	c.state = "play"
+	c.ctl.invulnerable = true
+	await _wait(3.0)
+	await _snap(dir, "c2_30_outro_kestrel")
+	await _wait(4.5)
+	await _snap(dir, "c2_31_outro_papa")
+	await _wait(5.0)
+	await _snap(dir, "c2_32_outro_note")
+	await _wait(5.5)
+	await _snap(dir, "c2_33_outro_light")
+	await _wait(9.5)
+	await _snap(dir, "c2_34_outro_home")
+	await _wait(8.0)
+	await _snap(dir, "c2_35_end")
 	get_tree().quit()
 
 

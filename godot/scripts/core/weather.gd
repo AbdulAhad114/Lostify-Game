@@ -24,7 +24,7 @@ const PRESETS := {
 	"clearing": {"rain": 0.0, "wind": 0.5, "gust": 0.5, "thunder": 0.0, "fog": 0.7},
 }
 ## the order the sky goes through when the weather is "changing"
-const CYCLE := [["rain", 45.0], ["storm", 50.0], ["rain", 35.0], ["clearing", 40.0], ["drizzle", 40.0]]
+var cycle := [["rain", 45.0], ["storm", 50.0], ["rain", 35.0], ["clearing", 40.0], ["drizzle", 40.0]]
 
 var kind := "changing"
 var current := "rain"          # the preset in force (or being blended to)
@@ -59,7 +59,7 @@ func set_kind(k: String) -> void:
 	if k == "changing":
 		_cycle_i = 0
 		_cycle_t = 0.0
-		_go(CYCLE[0][0], true)
+		_go(cycle[0][0], true)
 	else:
 		_go(k, true)
 	changed.emit(k)
@@ -89,10 +89,10 @@ func step(dt: float) -> void:
 	_t += dt
 	if kind == "changing":
 		_cycle_t += dt
-		if _cycle_t > CYCLE[_cycle_i][1]:
+		if _cycle_t > cycle[_cycle_i][1]:
 			_cycle_t = 0.0
-			_cycle_i = (_cycle_i + 1) % CYCLE.size()
-			_go(CYCLE[_cycle_i][0])
+			_cycle_i = (_cycle_i + 1) % cycle.size()
+			_go(cycle[_cycle_i][0])
 	# ease towards the preset: the sky takes a while to change its mind
 	var p: Dictionary = PRESETS[current]
 	var k := 1.0 - exp(-dt / 7.0)

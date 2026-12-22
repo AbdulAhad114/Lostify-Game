@@ -227,10 +227,12 @@ func add_duck(loop: Array, duckling_of := -1, offset := 0.0, model := "") -> int
 
 ## A gull perched at `perch`; it swoops over the boat once it passes within
 ## `trigger_x` (along x) and then flies off towards `away`.
-func add_gull(perch: Vector3, yaw: float, away: Vector3, trigger_x := 3.0) -> void:
+## With trigger_at set, it goes when the boat comes within trigger_x of that
+## point instead (open water, where "along x" means nothing).
+func add_gull(perch: Vector3, yaw: float, away: Vector3, trigger_x := 3.0, trigger_at := Vector3.INF) -> void:
 	var g := gull_model()
 	add_child(g)
-	_list.append({"kind": "gull", "node": g, "home": perch, "yaw": yaw, "away": away, "tx": trigger_x, "state": "perched", "t": 0.0, "ph": _rng.randf() * 10.0, "hit": false, "from": perch, "dip": Vector3.ZERO})
+	_list.append({"kind": "gull", "node": g, "home": perch, "yaw": yaw, "away": away, "tx": trigger_x, "tp": trigger_at, "state": "perched", "t": 0.0, "ph": _rng.randf() * 10.0, "hit": false, "from": perch, "dip": Vector3.ZERO})
 
 
 func reset() -> void:
@@ -464,7 +466,11 @@ func _gull(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
 		"perched":
 			_fold(n, true)
 			n.rotation.y = c.yaw + sin(_t * 0.5 + c.ph) * 0.3
-			if floating and absf(bp.x - (c.home as Vector3).x) < c.tx and bp.x < (c.home as Vector3).x + 0.5:
+			var tp: Vector3 = c.get("tp", Vector3.INF)
+			var go: bool = absf(bp.x - (c.home as Vector3).x) < float(c.tx) and bp.x < (c.home as Vector3).x + 0.5
+			if tp != Vector3.INF:
+				go = Vector2(bp.x - tp.x, bp.z - tp.z).length() < float(c.tx)
+			if floating and go:
 				c.state = "swoop"
 				c.t = 0.0
 				c.from = n.position

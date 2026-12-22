@@ -16,6 +16,8 @@ signal skip_pressed
 signal continue_pressed
 signal camera_pressed
 signal option_changed(key: String, value: String)
+signal chapter_pressed(number: int)
+signal next_pressed
 
 var controls: TouchControls
 var fade: ColorRect
@@ -40,6 +42,13 @@ var _sound_btn: Button
 var _perf_btn: Button
 var cam_btn: Button
 var continue_btn: Button
+var play_btn: Button
+var chapter_btn: Button
+var next_btn: Button
+var end_heading: Label
+var _chapter := 1
+## chapter number -> its name, for the menu
+const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel"}
 var _hull_fill: ColorRect
 var _progress_fill: ColorRect
 var _progress_mark: ColorRect
@@ -279,10 +288,13 @@ func _ready() -> void:
 
 	end_panel = _panel(root)
 	var ev := end_panel.get_child(0) as VBoxContainer
-	ev.add_child(_heading("Chapter 1 — The Gutters"))
+	end_heading = _heading("Chapter 1 — The Gutters")
+	ev.add_child(end_heading)
 	end_body = _label("", 17, Color(1, 1, 1, 0.9))
 	end_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ev.add_child(end_body)
+	next_btn = _menu_button("Next chapter", func(): end_panel.visible = false; next_pressed.emit())
+	ev.add_child(next_btn)
 	ev.add_child(_menu_button("Play again", func(): end_panel.visible = false; replay_pressed.emit()))
 	ev.add_child(_menu_button("Title screen", func(): end_panel.visible = false; quit_pressed.emit()))
 	end_panel.visible = false
@@ -298,7 +310,10 @@ func _ready() -> void:
 	menu_panel.add_theme_constant_override("separation", 8)
 	continue_btn = _menu_button("Continue", func(): continue_pressed.emit())
 	menu_panel.add_child(continue_btn)
-	menu_panel.add_child(_menu_button("New journey  —  Chapter 1", func(): play_pressed.emit()))
+	play_btn = _menu_button("New journey  —  Chapter 1", func(): play_pressed.emit())
+	menu_panel.add_child(play_btn)
+	chapter_btn = _menu_button("Chapter 2", func(): chapter_pressed.emit(2 if _chapter == 1 else 1))
+	menu_panel.add_child(chapter_btn)
 	menu_panel.add_child(_option_button("difficulty"))
 	menu_panel.add_child(_option_button("weather"))
 	menu_panel.add_child(_option_button("time"))
@@ -408,6 +423,16 @@ func _panel(root: Control) -> PanelContainer:
 
 
 # ------------------------------------------------------------------ state
+
+## Name the menus after the chapter being played.
+func set_chapter(n: int, title_text: String) -> void:
+	_chapter = n
+	end_heading.text = title_text
+	play_btn.text = "New journey  —  Chapter %d" % n
+	var other := 2 if n == 1 else 1
+	chapter_btn.text = "Go to  " + String(CHAPTERS[other])
+	next_btn.visible = CHAPTERS.has(n + 1)
+
 
 func set_play_ui(on: bool) -> void:
 	paper_bar.visible = on

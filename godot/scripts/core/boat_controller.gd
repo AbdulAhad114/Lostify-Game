@@ -79,6 +79,7 @@ var where: WaterCourse.Where
 var state := "float"            # float | fall | sinking | frozen
 var input_dir := Vector3.ZERO   # world-space steering wish, length <= 1
 var rain_scale := 1.0           # chapter can calm the rain
+var air_dry := 0.0              # wet per second dried by sun and breeze when the rain stops
 var time := 0.0
 var invulnerable := false       # cinematics, benchmark
 var sheltered := false          # set by the chapter: under a bridge, an arch
@@ -203,6 +204,10 @@ func _float(dt: float) -> void:
 		var rr := Vector3(r.right.x, 0, r.right.y)
 		acc -= rr * clampf(where.d / maxf(r.hw(where.s), 0.02), -1.0, 1.0) * diff.keep * 0.25
 	acc += ext_accel
+	# swell: the slope pushes the hull downhill (it surfs the faces)
+	if Swell.amp > 0.0:
+		var sw := Swell.at(pos.x, pos.z)
+		acc += Vector3(-sw.y, 0, -sw.z) * 9.81 * 0.06
 	vel += acc * dt
 	vel.y = 0.0
 	vel = vel.limit_length(2.5)
@@ -239,7 +244,19 @@ func _float(dt: float) -> void:
 		return
 	# the channel walls
 	var lim := r.hw(where.s) - R
-	if absf(where.d) > lim:
+	if r.open:
+		# open water: past the edge the tide and wind set the boat back in,
+		# firmly but without a knock
+		var over := absf(where.d) - lim
+		if over > 0.0:
+			var inward := -Vector3(r.right.x, 0, r.right.y) * signf(where.d)
+			vel += inward * minf(over * 4.0, 1.2) * dt
+			var out_v := vel.dot(-inward)
+			if out_v > 0.0:
+				vel += inward * out_v * minf(over * 6.0, 1.0) * dt * 10.0
+			if over > 0.6:
+				pos += inward * (over - 0.6)
+	elif absf(where.d) > lim:
 		var push := (absf(where.d) - lim) * signf(where.d)
 		pos -= Vector3(r.right.x, 0, r.right.y) * push
 		var wall := Vector3(r.right.x, 0, r.right.y) * signf(where.d)
@@ -314,6 +331,8 @@ func _float(dt: float) -> void:
 		wet = maxf(wet - DRY_RATE * dt, DRY_FLOOR + damage * 0.2)
 	else:
 		wet += RAIN_SOAK * rain_scale * rain * diff.soak * dt
+		if air_dry > 0.0 and rain < 0.25:
+			wet = maxf(wet - air_dry * (1.0 - rain * 4.0) * dt, DRY_FLOOR + damage * 0.2)
 	if not invulnerable:
 		wet += LEAK * damage * dt
 	wet = minf(wet, 1.0)
@@ -411,7 +430,8 @@ func _apply_visuals(_dt: float) -> void:
 	boat.wet = maxf(wet, damage * 0.6)
 	var bob := sin(time * 2.3) * 0.0012
 	var sag := wet * 0.004 + damage * 0.003      # soggy, leaking paper rides lower
-	boat.position = pos + Vector3(0, -0.0065 - sag + bob, 0)
+	var sw := Swell.at(pos.x, pos.z)
+	boat.position = pos + Vector3(0, -0.0065 - sag + bob + sw.x, 0)
 	var roll := sin(time * 2.1 + 1.0) * 0.03 + heel
 	var pitch := sin(time * 1.7) * 0.035 + clampf((vel - (course.flow(where, pos) if where else Vector3.ZERO)).length() * 0.15, 0.0, 0.08)
 	if state == "fall":
@@ -419,6 +439,12 @@ func _apply_visuals(_dt: float) -> void:
 	if state == "sinking":
 		roll += _sink_t * 0.5 * (signf(heel) if absf(heel) > 0.1 else 1.0)
 		pitch += _sink_t * 0.3
+	if Swell.amp > 0.0:
+		# ride the wave faces: tilt with the water's slope under the hull
+		var fw := Vector2(sin(heading), cos(heading))
+		var sl := Vector2(sw.y, sw.z)
+		pitch -= atan(sl.dot(fw)) * 0.9
+		roll += atan(sl.dot(Vector2(fw.y, -fw.x))) * 0.9
 	boat.rotation = Vector3(pitch, heading, roll)
 
 

@@ -291,8 +291,34 @@ def storm():
     return finish(x, (2.0, 0.3, 4500), 0.8)
 
 
+def dawn():
+    """Chapter 2, the sea at first light: a slow piano and bowed air over a
+    wide pad, hopeful but not yet home. G major, 72 bpm."""
+    bpm, bb = 72, 4
+    beat = 60 / bpm
+    prog = [(43, False), (50, False), (52, True), (48, False), (43, False), (47, True), (48, False), (50, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for m in chord(r + 12, mi):
+            addw(x, t0, pad(m, bb * beat * 0.98, 0.35, 2000))
+        addw(x, t0, bowed(r, bb * beat * 0.95, 0.3))
+        for j, off in enumerate((0, 1.5, 2.5)):
+            addw(x, t0 + off * beat, piano(chord(r + 24, mi)[j % 3], beat * 1.5, 0.32))
+    air = [(74, 3), (71, 1), (72, 2), (74, 2), (76, 3), (74, 1), (71, 4),
+           (74, 3), (79, 1), (78, 2), (76, 2), (74, 3), (72, 1), (74, 4)]
+    t = 0.0
+    for m, b in air:
+        addw(x, t * beat, bowed(m, b * beat * 0.92, 0.28))
+        t += b
+    return finish(x, (3.0, 0.35, 4500))
+
+
 def main():
-    for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm)):
+    for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn)):
+        if len(sys.argv) > 1 and name not in sys.argv[1:]:
+            continue
         x = fn()
         st = np.stack([x, np.roll(x, int(0.011 * SR))], 1)   # a little width
         ga.write('music_' + name, st, 3)

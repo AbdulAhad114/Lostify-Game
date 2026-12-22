@@ -24,10 +24,33 @@ uniform float streaks = 0.5;                    // current lines drawn out along
 // up to four other things stirring the water (ducks, boats, rats): xyz + strength
 uniform vec4 stir[4];
 
+uniform vec4 swell = vec4(0.0, 2.0, 0.0, -1.0);   // amp, length, direction (x, z)
+uniform float swell_t = 0.0;
+
 varying vec3 wpos;
+
+// the same two waves as scripts/core/swell.gd: height and slope
+vec3 swell_at(vec2 p) {
+	vec3 o = vec3(0.0);
+	if (swell.x <= 0.0) return o;
+	for (int i = 0; i < 2; i++) {
+		float an = i == 0 ? 0.0 : 0.6;
+		vec2 d = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * swell.zw;
+		float L = i == 0 ? swell.y : swell.y * 0.63;
+		float a = i == 0 ? swell.x : swell.x * 0.4;
+		float k = 6.2831853 / L;
+		float c = sqrt(9.81 / k);
+		float ph = k * dot(d, p) - k * c * swell_t;
+		o += vec3(a * sin(ph), a * k * cos(ph) * d.x, a * k * cos(ph) * d.y);
+	}
+	return o;
+}
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 sw = swell_at(wpos.xz);
+	VERTEX.y += sw.x;
+	wpos.y += sw.x;
 }
 
 float lin_depth(vec2 uv, mat4 inv_proj) {
@@ -42,6 +65,8 @@ void fragment() {
 	vec2 uvb = (p - flow * TIME * 1.4) / (wave_tile * 0.53) + vec2(0.37, 0.71);
 	vec2 s = (texture(wave_a, uva).rg * 2.0 - 1.0) + (texture(wave_b, uvb).rg * 2.0 - 1.0) * 0.6;
 	s *= wave_strength;
+	vec3 sw = swell_at(p);
+	s += sw.yz;
 	s += rain_ripples(p, TIME, 16.0) * 0.55 * rain;
 	s += rain_ripples(p + 3.7, TIME * 1.3, 9.0) * 0.35 * rain;
 
@@ -81,7 +106,8 @@ void fragment() {
 
 	float fn = texture(foam_noise, (p - flow * TIME) * 7.0).r;
 	float edge = 1.0 - smoothstep(0.0, 0.01, thick);
-	float foam = smoothstep(0.5, 0.8, fn * (edge * 1.1 + exp(-jr * 10.0) * 1.6 + exp(-br * 40.0) * boat_speed * 5.0));
+	float crest = swell.x > 0.0 ? smoothstep(0.55, 1.0, sw.x / swell.x) * 0.55 : 0.0;
+	float foam = smoothstep(0.5, 0.8, fn * (crest + edge * 1.1 + exp(-jr * 10.0) * 1.6 + exp(-br * 40.0) * boat_speed * 5.0));
 	// current lines: foam noise stretched along the flow, drifting with it
 	float fl = length(flow);
 	if (fl > 0.01 && streaks > 0.0) {
