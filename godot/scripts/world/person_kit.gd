@@ -8,7 +8,7 @@ extends RefCounted
 
 const LOOKS := {
 	"nell": {"skin": Color(0.80, 0.64, 0.56), "hair": Color(0.72, 0.7, 0.68), "eyes": Color(0.35, 0.45, 0.55),
-		"Hat": [Color(0.42, 0.12, 0.1), 0], "Coat": [Color(0.16, 0.22, 0.16), 1], "CoatSkirt": [Color(0.16, 0.22, 0.16), 1],
+		"Hat": [Color(0.42, 0.12, 0.1), 0], "Coat": [Color(0.17, 0.21, 0.17), 4], "CoatSkirt": [Color(0.17, 0.21, 0.17), 4],
 		"Trousers": [Color(0.12, 0.12, 0.13), 2], "Boots": [Color(0.05, 0.05, 0.05), 3]},
 	"rower": {"skin": Color(0.76, 0.56, 0.45), "hair": Color(0.28, 0.18, 0.1), "eyes": Color(0.3, 0.38, 0.25),
 		"Hat": [Color(0.55, 0.1, 0.08), 0], "Jumper": [Color(0.1, 0.13, 0.22), 0],
@@ -160,16 +160,19 @@ static func _material(who: String, part: String, look: Dictionary) -> Material:
 		s.vertex_color_use_as_albedo = true
 		s.vertex_color_is_srgb = true
 		s.albedo_color = Color.WHITE
-		s.roughness = 0.5
-		s.metallic_specular = 0.45
+		# skin: matt with a soft sheen, light glowing red through the thin
+		# parts (ears, nose), fine pores; a touch of warmth over the base
+		s.albedo_color = Color(0.97, 0.92, 0.87)
+		s.roughness = 0.62
+		s.metallic_specular = 0.3
 		s.rim_enabled = true
-		s.rim = 0.25
-		s.rim_tint = 0.6
+		s.rim = 0.18
+		s.rim_tint = 0.7
 		s.backlight_enabled = true
-		s.backlight = Color(0.5, 0.18, 0.12)
+		s.backlight = Color(0.6, 0.2, 0.12)
 		s.normal_enabled = true
 		s.normal_texture = _pores()
-		s.normal_scale = 0.35
+		s.normal_scale = 0.22
 		s.uv1_triplanar = true
 		s.uv1_scale = Vector3(60, 60, 60)
 		m = s
@@ -180,7 +183,11 @@ static func _material(who: String, part: String, look: Dictionary) -> Material:
 		m = e
 	elif part.begins_with("Lashes"):
 		var l := StandardMaterial3D.new()
-		l.albedo_color = Color(0.06, 0.05, 0.04)
+		# lashes the colour of the hair, thin and soft-edged rather than a
+		# painted line: see-through where the shell is thickest
+		var hc: Color = look.get("hair", Color(0.2, 0.14, 0.1))
+		l.albedo_color = Color(hc.r * 0.6, hc.g * 0.6, hc.b * 0.6, 0.55)
+		l.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		l.roughness = 0.8
 		m = l
 	elif part == "Hair" or part == "Beard":

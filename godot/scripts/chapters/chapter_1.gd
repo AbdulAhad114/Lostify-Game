@@ -109,7 +109,7 @@ var _route := [
 	[2, 1.0, 2.6, 0.04], [2, 3.6, 5.5, -0.04], [2, 5.6, 7.2, -0.04],
 	[7, 0.0, 3.0, 0.0],
 	[8, 1.5, 3.6, -0.06], [8, 4.2, 6.2, 0.06],
-	[9, 6.0, 11.0, 0.35], [9, 11.5, 25.5, 0.85], [9, 26.0, 40.0, -0.3],
+	[9, 3.5, 6.8, -0.5], [9, 7.0, 11.0, 0.02], [9, 11.5, 25.5, 0.85], [9, 26.0, 31.0, -0.3], [9, 31.5, 40.0, -0.2],
 	[10, 0.0, 15.0, 0.95], [10, 16.0, 30.0, 0.0],
 ]
 
@@ -768,9 +768,80 @@ func _build_town(b: WorldBuilder, world: Node3D, top: float) -> void:
 	wildlife.add_gull(Vector3(BRIDGES_X[0] - 1.06, top + 1.07, -56.55), PI * 0.5, Vector3(BRIDGES_X[0] + 7.0, top + 4.5, -52.0), 2.6)
 	wildlife.add_gull(Vector3(BRIDGES_X[1] + 1.06, top + 1.07, -58.6), -PI * 0.4, Vector3(BRIDGES_X[1] + 9.0, top + 5.0, -64.0), 2.4)
 	wildlife.add_gull(Vector3(BRIDGES_X[1] - 1.06, top + 1.07, -57.0), PI * 0.6, Vector3(BRIDGES_X[1] + 6.0, top + 6.0, -66.0), 3.2)
+	_canal_flotsam(cr)
 	# bunting across the canal by the first bridge and the steps
 	TownKit.bunting(world, Vector3(11.5, top + 3.6, -55.6), Vector3(11.5, top + 3.4, -60.2), 0.6, rng)
 	TownKit.bunting(world, Vector3(20.0, top + 3.2, -55.6), Vector3(20.5, top + 3.6, -60.2), 0.5, rng)
+
+
+## Things adrift in the canal, each one riding the water and solid to the
+## paper boat, set so the way down weaves from side to side: a baulk of
+## timber off the north quay, a lifebuoy lost off a boat, a jerrycan and a
+## crate washed out of a yard, a half-sunk oil drum past the steps. Rafts of
+## duckweed gather in the still corners under the quays.
+func _canal_flotsam(cr: WaterCourse.Reach) -> void:
+	var wood := Mats.pbr("wood", 0.6, {"wetness": 0.7, "tint": Color(0.82, 0.7, 0.54)})
+	var baulk := Node3D.new()
+	baulk.name = "Baulk"
+	var bm := MeshInstance3D.new()
+	var bx := BoxMesh.new()
+	bx.size = Vector3(0.16, 0.1, 1.15)
+	bm.mesh = bx
+	bm.material_override = wood
+	bm.position.y = -0.03
+	bm.rotation.z = 0.06
+	baulk.add_child(bm)
+	_set_adrift(baulk, cr.point(6.0, 0.92, 0.0), 0.12, 1.15, 0.17)
+	_set_adrift(_scan_float("lifebuoy", 0.62, true), cr.point(9.4, -0.55, 0.0), 0.9, 0.56, 0.56)
+	_set_adrift(_scan_float("plastic_jerrycan", 0.42, false, 0.55), cr.point(16.2, 1.27, 0.0), 2.2, 0.36, 0.2)
+	_set_adrift(_scan_float("plastic_crate_01", 0.5, false, 0.6), cr.point(14.6, -0.55, 0.0), 0.5, 0.46, 0.34)
+	_set_adrift(_scan_float("Barrel_01", 0.62, false, 0.62), cr.point(28.6, 0.5, 0.0), 0.0, 0.5, 0.5)
+	# duckweed under the quays, out of the current
+	var weed := StandardMaterial3D.new()
+	weed.albedo_texture = Props.round_tex()
+	weed.albedo_color = Color(0.32, 0.42, 0.14)
+	weed.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	weed.roughness = 0.55
+	for spot: Array in [[2.5, -1.35, 1.6], [11.0, 1.3, 2.2], [17.5, 1.35, 1.2], [26.5, -1.3, 2.6], [33.0, 1.3, 1.4]]:
+		for i in 7:
+			var q := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			var sz := rng.randf_range(0.35, 0.8) * float(spot[2]) * 0.5
+			pm.size = Vector2(sz, sz * rng.randf_range(0.5, 0.9))
+			q.mesh = pm
+			q.material_override = weed
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var dd := clampf(float(spot[1]) - signf(spot[1]) * rng.randf_range(0.0, 0.45), -1.46, 1.46)
+			q.position = cr.point(float(spot[0]) + rng.randf_range(-1.0, 1.0) * float(spot[2]), dd, 0.0) + Vector3(0, 0.004 + i * 0.0004, 0)
+			q.rotation.y = rng.randf() * TAU
+			traffic.add_child(q)
+
+
+## A scanned prop to set adrift, fitted to `size` across and laid flat if
+## `flat`; `sink` is how much of its height rides under the water.
+func _scan_float(id: String, size: float, flat := false, sink := 0.3) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = id
+	var n := Scans.make(id)
+	holder.add_child(n)
+	var b0 := Scans.bounds(n)
+	if flat and b0.size.y > minf(b0.size.x, b0.size.z):
+		# a ring stood on edge: lay it down on the water
+		if b0.size.z < b0.size.x:
+			n.rotation.x = PI * 0.5
+		else:
+			n.rotation.z = PI * 0.5
+	var rb := Transform3D(n.basis, Vector3.ZERO) * b0
+	n.scale = Vector3.ONE * (size / maxf(maxf(rb.size.x, rb.size.z), 0.01))
+	var lo := n.transform * b0
+	n.position.y = -(lo.position.y + lo.size.y * sink)
+	return holder
+
+
+func _set_adrift(n: Node3D, wl: Vector3, yaw: float, length: float, beam: float) -> void:
+	n.set_meta("length", length)
+	n.set_meta("beam", beam)
+	traffic.add_moored(n, wl, yaw, 0.5)
 
 
 ## Houses shoulder to shoulder from x0 to x1 with their fronts on the quay
@@ -859,12 +930,12 @@ func _build_harbour_finale(b: WorldBuilder, world: Node3D) -> void:
 	# on the far sides of the pier and pontoon, and out at anchor
 	var yaw := atan2(-hr.dir.x, -hr.dir.y) + PI
 	traffic.add_moored(BoatKit.fishing_boat(7.5, Color(0.12, 0.28, 0.5), 3, true), hr.point(9.0, -1.15, 0.0), yaw, 1.0)
-	traffic.add_moored(BoatKit.fishing_boat(8.5, Color(0.55, 0.12, 0.1), 4), hr.point(5.0, 4.95, 0.0), yaw + 0.05, 1.0)
-	traffic.add_moored(BoatKit.fishing_boat(7.0, Color(0.15, 0.35, 0.25), 6), hr.point(12.5, 4.9, 0.0), yaw - PI, 1.0)
-	traffic.add_moored(BoatKit.fishing_boat(8.0, Color(0.2, 0.22, 0.25), 8), hr.point(7.0, -6.0, 0.0), yaw + 0.1, 1.2)
+	traffic.add_moored(_named(BoatKit.fishing_boat(8.5, Color(0.55, 0.12, 0.1), 4), "mary_ann", 8.5, Color(0.55, 0.12, 0.1)), hr.point(5.0, 4.95, 0.0), yaw + 0.05, 1.0)
+	traffic.add_moored(_named(BoatKit.fishing_boat(7.0, Color(0.15, 0.35, 0.25), 6), "puffin", 7.0, Color(0.15, 0.35, 0.25)), hr.point(12.5, 4.9, 0.0), yaw - PI, 1.0)
+	traffic.add_moored(_named(BoatKit.fishing_boat(8.0, Color(0.2, 0.22, 0.25), 8), "sea_holly", 8.0, Color(0.2, 0.22, 0.25)), hr.point(7.0, -6.0, 0.0), yaw + 0.1, 1.2)
 	traffic.add_moored(BoatKit.launch(Color(0.85, 0.82, 0.74), Color(0.4, 0.2, 0.1), 9, false), hr.point(14.5, -5.6, 0.0), yaw - 0.3, 1.2)
-	traffic.add_moored(BoatKit.fishing_boat(9.0, Color(0.5, 0.45, 0.2), 10), hr.point(26.0, 8.0, 0.0), yaw + 0.8, 1.4)
-	traffic.add_moored(BoatKit.fishing_boat(7.5, Color(0.12, 0.2, 0.4), 11), hr.point(30.0, -9.0, 0.0), yaw - 0.5, 1.4)
+	traffic.add_moored(_named(BoatKit.fishing_boat(9.0, Color(0.5, 0.45, 0.2), 10), "harvest_moon", 9.0, Color(0.5, 0.45, 0.2)), hr.point(26.0, 8.0, 0.0), yaw + 0.8, 1.4)
+	traffic.add_moored(_named(BoatKit.fishing_boat(7.5, Color(0.12, 0.2, 0.4), 11), "bonny_lass", 7.5, Color(0.12, 0.2, 0.4)), hr.point(30.0, -9.0, 0.0), yaw - 0.5, 1.4)
 	# the harbour launch crosses the fairway between the pier end and the mooring
 	var ln := BoatKit.launch(Color(0.82, 0.8, 0.72), Color(0.12, 0.25, 0.45), 12)
 	traffic.add_shuttle(ln, [hr.point(L - 2.6, -14.0, 0.0), hr.point(L - 2.6, 14.0, 0.0)], 2.0, 3.5, 4.0)
@@ -1084,7 +1155,7 @@ func _build_water(world: Node3D) -> void:
 		var rain_k := 0.0 if r.covered else 1.0
 		var murk := Color(0.3, 0.26, 0.19)
 		if r.name == "canal":
-			murk = Color(0.1, 0.13, 0.12)
+			murk = Color(0.26, 0.3, 0.23)
 		elif r.name == "pipe":
 			murk = Color(0.05, 0.045, 0.035)
 		var m := Mats.water(rain_k, r.dir * r.speed, murk)
@@ -1310,6 +1381,7 @@ func _build_systems() -> void:
 		wildlife.boarded.connect(_on_boarded)
 	traffic.ctl = ctl
 	ctl.bumped.connect(_on_bumped)
+	ctl.swamped.connect(_on_swamped)
 	ctl.went_over.connect(_on_went_over)
 	ctl.landed.connect(_on_landed)
 	ctl.sank.connect(_on_sank)
@@ -1717,6 +1789,26 @@ func _on_boarded(kind: String) -> void:
 		hud.say(String(lines[kind]), 3.5)
 
 
+func _named(boat: Node3D, id: String, length: float, hull: Color) -> Node3D:
+	BoatKit.name_boat(boat, id.replace("_", " "), length, hull)
+	return boat
+
+
+## Painted names look darker and glossier while the rain is on them.
+func _wet_names() -> void:
+	var rain_k: float = weather.rain if weather else 0.0
+	for n in get_tree().get_nodes_in_group("boat_names"):
+		var dc := n as Decal
+		var base: Color = dc.get_meta("base", Color.WHITE)
+		dc.modulate = Color(base.r * (1.0 - 0.22 * rain_k), base.g * (1.0 - 0.22 * rain_k), base.b * (1.0 - 0.2 * rain_k), base.a)
+
+
+func _on_swamped(amount: float) -> void:
+	audio.sfx_at("sfx_splash_small", ctl.pos, linear_to_db(0.5 + amount * 4.0))
+	if state == "play" and not benchmark:
+		hud.flash("Water over the side!" if ctl.wet < 0.75 else "Water over the side — she's sinking!", 1.6)
+
+
 func _on_bumped(strength: float, tag: String) -> void:
 	var name_ := "sfx_bump"
 	if tag == "fall":
@@ -1840,7 +1932,95 @@ func _cp_journey() -> float:
 
 # ------------------------------------------------------------------ frame
 
+# ------------------------------------------------------------------ tide
+
+## Water that meets the sea rises and falls with the tide, a hand's breadth
+## over a few minutes: the open water, the boats on their moorings and the
+## stars and caps afloat on it all ride up and down together, and the weed
+## line on the quays shows where it has been.
+var sea_tide_now := 0.0
+var _sea_tide_spec: Array = []
+var _sea_tide_ready := false
+var _sea_tide_reaches: Array = []
+var _sea_tide_meshes: Array = []
+var _sea_tide_floats: Array = []
+var _sea_tide_boats: Array = []
+var _sea_tide_t := 0.0
+
+
+## [sea level, amplitude in metres, period in seconds], or [] for no tide.
+func _sea_tide() -> Array:
+	return [-1.9, 0.1, 300.0] if number == 1 else []
+
+
+func _sea_tide_setup() -> void:
+	_sea_tide_ready = true
+	_sea_tide_spec = _sea_tide()
+	if _sea_tide_spec.is_empty():
+		return
+	var lvl: float = _sea_tide_spec[0]
+	for r: WaterCourse.Reach in course.reaches:
+		if absf(r.y0 - lvl) < 0.01 and absf(r.y1 - lvl) < 0.01:
+			_sea_tide_reaches.append(r)
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_override == null or not Mats.waters.has(mi.material_override):
+			continue
+		var bb := mi.global_transform * mi.get_aabb()
+		if bb.size.y < 0.08 and absf(bb.get_center().y - lvl) < 0.06:
+			_sea_tide_meshes.append(mi)
+	for c: Dictionary in crayons:
+		if absf((c.pos as Vector3).y - lvl) < 0.15:
+			_sea_tide_floats.append(c)
+	for c: Dictionary in caps:
+		if absf((c.pos as Vector3).y - lvl) < 0.15:
+			_sea_tide_floats.append(c)
+	if traffic:
+		for c: Dictionary in traffic._boats:
+			var y: float = (c.pos as Vector3).y
+			if absf(y - lvl) < 0.5:
+				_sea_tide_boats.append(c)
+	if wildlife:
+		for c: Dictionary in wildlife._list:
+			if c.kind == "duck" and not (c.loop as Array).is_empty() and absf(((c.loop as Array)[0] as Vector3).y - lvl) < 0.15:
+				c.tidal = true
+	# start somewhere on the cycle, the same each time for a chapter
+	_sea_tide_t = float(_sea_tide_spec[2]) * fmod(number * 0.37, 1.0)
+
+
+func _step_sea_tide(dt: float) -> void:
+	if not _sea_tide_ready:
+		_sea_tide_setup()
+	if _sea_tide_spec.is_empty():
+		return
+	_sea_tide_t += dt
+	var h: float = float(_sea_tide_spec[1]) * sin(TAU * _sea_tide_t / float(_sea_tide_spec[2]))
+	var dy := h - sea_tide_now
+	if absf(dy) < 0.001:
+		return
+	sea_tide_now = h
+	if wildlife:
+		wildlife.water_lift = h
+	for r: WaterCourse.Reach in _sea_tide_reaches:
+		r.y0 += dy
+		r.y1 += dy
+	for mi: MeshInstance3D in _sea_tide_meshes:
+		mi.position.y += dy
+	for c: Dictionary in _sea_tide_floats:
+		c.pos = (c.pos as Vector3) + Vector3(0, dy, 0)
+		if c.has("base_y"):
+			c.base_y = float(c.base_y) + dy
+	for c: Dictionary in _sea_tide_boats:
+		c.pos = (c.pos as Vector3) + Vector3(0, dy, 0)
+		if c.has("pts"):
+			var pts: Array = c.pts
+			for i in pts.size():
+				pts[i] = (pts[i] as Vector3) + Vector3(0, dy, 0)
+
+
 func _physics_process(dt: float) -> void:
+	if state != "menu":
+		_step_sea_tide(dt)
 	if state in ["play", "outro", "menu", "release"]:
 		if state == "play":
 			if autopilot:
@@ -1891,10 +2071,12 @@ func _process(dt: float) -> void:
 			rain.set_covered(w.reach.covered and absf(w.d) < 1.2)
 	Mats.set_water_param("boat_pos", boat.global_position if boat.visible else Vector3(0, -100, 0))
 	Mats.set_water_param("boat_speed", ctl.speed_through_water() + ctl.vel.length() * 0.3)
+	if Engine.get_process_frames() % 30 == 0:
+		_wet_names()
 	Mats.set_water_param("boat_dir", Vector2(sin(ctl.heading), cos(ctl.heading)))
 	Mats.set_water_param("boat_size", boat.waterline)
 	# shadows on the water: full in clear sun, gentle under moonlight or cloud
-	Mats.set_water_param("shade", 0.45 * clampf(sun.light_energy / 1.3, 0.0, 1.0) if sun.visible else 0.0)
+	Mats.set_water_param("shade", 0.36 * clampf(sun.light_energy / 1.3, 0.0, 1.0) if sun.visible else 0.0)
 	Mats.set_water_param("jet_pos", Vector3(StreetKit.CURB_X - 0.11, -0.03, -4.0))
 	Mats.set_water_param("stir", PackedVector4Array(wildlife.stirrers()))
 	if _beam:
@@ -2548,3 +2730,31 @@ func _build_life() -> void:
 		if names.has(r.name):
 			var c := r.point(r.length * 0.5, 0.0, 0.0)
 			life.add_flock(c, clampf(r.length * 0.3, 5.0, 14.0), 7.0 + r.length * 0.08, 4 + (r.name.length() % 3))
+	# ducks paddling about off the course line, out of the current
+	for i in _duck_spec().size():
+		var ds: Array = _duck_spec()[i]
+		var dr: WaterCourse.Reach = null
+		for r: WaterCourse.Reach in course.reaches:
+			if r.name == ds[0]:
+				dr = r
+		if dr == null or wildlife == null:
+			continue
+		var s0: float = ds[1]
+		var d0: float = ds[2]
+		var room := maxf(minf(dr.hw(s0) - absf(d0) - 0.15, 0.6), 0.12)
+		var loop: Array = []
+		for a in 8:
+			var t := TAU * a / 8.0 * (1.0 if i % 2 == 0 else -1.0)
+			loop.append(dr.point(s0 + cos(t) * room * 2.5, d0 + sin(t) * room, 0.0))
+		if i % 2 == 0:
+			var mum := wildlife.add_duck(loop, -1, float(i), "hen")
+			for dl in 2 + i % 3:
+				wildlife.add_duck([], mum, dl * 0.22)
+		else:
+			var drake := wildlife.add_duck(loop, -1, float(i), "drake")
+			wildlife.add_duck([], drake, 0.15, "hen")
+
+
+## [reach name, s, d] for each family of ducks.
+func _duck_spec() -> Array:
+	return []

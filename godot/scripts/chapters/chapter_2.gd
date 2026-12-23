@@ -621,10 +621,7 @@ static func make_kestrel() -> Node3D:
 	var k := BoatKit.fishing_boat(8.0, Color(0.1, 0.3, 0.45), 40)
 	k.name = "Kestrel"
 	# her name, sign-written on the bulwarks either side of the bow
-	BoatKit.tag_layer(k, 11)
-	for sx: float in [-1.0, 1.0]:
-		BoatKit.painted_name(k, "res://assets/gen/name_kestrel.png", Vector3(sx * 0.8, 1.02, -2.45),
-			Vector3(sx, 0, 0), Vector3(0, 0, -sx), 1.2, 0.7, 1 << 11)
+	BoatKit.name_boat(k, "KESTREL", 8.0, Color(0.1, 0.3, 0.45))
 	var pp := PersonKit.make("papa")
 	pp.name = "Papa"
 	k.add_child(pp)
@@ -677,6 +674,12 @@ func _build_water(world: Node3D) -> void:
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	far.name = "Water_far"
 	world.add_child(far)
+
+
+## The sea chapters have a tide; the river race and Saltmere (which has
+## its own, much bigger one) don't.
+func _sea_tide() -> Array:
+	return [SEA_Y, 0.12, 300.0] if number in [2, 3, 5] else []
 
 
 func _build_light_volumes(_world: Node3D) -> void:
@@ -992,6 +995,10 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 func _xz(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
 
+
+
+func _duck_spec() -> Array:
+	return [["loch", 9.0, -1.3], ["harbour2", 12.0, 1.4], ["creek", 14.0, -1.0]] if number == 2 else []
 
 
 func _life_spec() -> Array:

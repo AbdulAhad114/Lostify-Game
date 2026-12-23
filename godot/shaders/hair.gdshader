@@ -5,7 +5,7 @@ render_mode cull_disabled;
 uniform vec3 col : source_color = vec3(0.3, 0.2, 0.12);
 uniform float strands = 900.0;   // per metre across
 uniform float clump = 0.35;
-uniform float shine = 0.5;
+uniform float shine = 0.25;
 varying vec3 mp;
 varying vec3 mn;
 
@@ -30,7 +30,12 @@ void fragment() {
 	float cl = vnoise(vec2(around * 60.0, mp.y * 6.0));
 	vec3 c = col * mix(0.55, 1.15, s) * mix(1.0 - clump, 1.0, cl);
 	ALBEDO = c;
-	ROUGHNESS = mix(0.55, 0.35, shine);
+	// a soft fringe of strands where the hair meets the skin (vertex alpha
+	// falls to 0 on the shell's edge): the strands thin out, not a cut edge
+	float fringe = COLOR.a + (s - 0.5) * 0.7 + (cl - 0.5) * 0.25;
+	ALPHA = smoothstep(0.42, 0.58, fringe);
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ROUGHNESS = mix(0.7, 0.45, shine);
 	SPECULAR = 0.35 * shine + 0.1;
 	ANISOTROPY = 0.6;
 	ANISOTROPY_FLOW = vec2(0.0, 1.0);

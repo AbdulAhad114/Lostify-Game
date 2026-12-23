@@ -193,12 +193,12 @@ func _controltest() -> void:
 	await _wait(0.3)
 	var c := chapter
 	# 1. steering across the current, keyboard: the canal is wide enough to show it
-	var base := await _ct_run(9, 8.0, 0.0, 2.5)
+	var base := await _ct_run(9, 11.8, 0.15, 2.5)
 	var base_d := base.d
 	var base_s := base.s
-	var right := await _ct_run(9, 8.0, 0.0, 2.5, KEY_D)
+	var right := await _ct_run(9, 11.8, 0.15, 2.5, KEY_D)
 	var right_d := right.d
-	var left := await _ct_run(9, 8.0, 0.0, 2.5, KEY_A)
+	var left := await _ct_run(9, 11.8, 0.15, 2.5, KEY_A)
 	var left_d := left.d
 	_check("steer right (D) moves the boat right", right_d - base_d > 0.12, "d %.2f vs %.2f drifting" % [right_d, base_d])
 	_check("steer left (A) moves the boat left", base_d - left_d > 0.12, "d %.2f vs %.2f drifting" % [left_d, base_d])
@@ -304,6 +304,28 @@ func _at(idx: int, s: float, d: float, yaw_off := 0.0, settle := 1.2) -> void:
 	await _wait(settle)
 
 
+## Chapter 1: over the culvert lip into the town canal and down it.
+func _shots1_canal(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	await _at(8, 7.8, 0.0, 0.0, 0.3)
+	chapter.state = "play"
+	chapter.ctl.invulnerable = true
+	await _wait(1.2)
+	await _snap(dir, "22_waterfall")
+	await _wait(6.5)
+	await _snap(dir, "23_town_arrival")
+	await _at(9, 5.0, -0.5, 0.0)
+	await _snap(dir, "23a_baulk")
+	await _at(9, 9.5, 0.4, 0.3)
+	await _snap(dir, "23b_town_dinghy")
+	await _at(9, 13.0, 0.85, 0.0)
+	await _snap(dir, "23b1_flotsam")
+	await _at(9, 17.0, 0.85, 0.0)
+	await _snap(dir, "23b2_narrowboat")
+	await _at(9, 27.0, -0.3, 0.0)
+	await _snap(dir, "23b3_drum")
+
+
 ## Paper Run: the run itself on autopilot, a find, the camera modes, and the
 ## end card when the boat goes down.
 func _shots_run(dir: String) -> void:
@@ -367,6 +389,9 @@ func _shots(dir: String) -> void:
 	chapter.audio.set_enabled(false)
 	chapter.weather.set_kind("rain")
 	await _wait(2.5)
+	if only == "canal":
+		await _shots1_canal(dir)
+		return
 	await _snap(dir, "00_title")
 	chapter.start_intro()
 	await _wait(3.0)
@@ -430,17 +455,7 @@ func _shots(dir: String) -> void:
 	await _wait(1.0)
 	await _snap(dir, "21d_pipe_wildlife")
 	chapter.cam.release(0.0)
-	await _at(8, 7.8, 0.0, 0.0, 0.3)
-	chapter.state = "play"
-	chapter.ctl.invulnerable = true
-	await _wait(1.2)
-	await _snap(dir, "22_waterfall")
-	await _wait(4.0)
-	await _snap(dir, "23_town_arrival")
-	await _at(9, 9.5, 0.4, 0.3)
-	await _snap(dir, "23b_town_dinghy")
-	await _at(9, 17.0, 0.85, -0.25)
-	await _snap(dir, "23b2_narrowboat")
+	await _shots1_canal(dir)
 	chapter.cam.shot(Vector3(10.0, 0.2, -56.5), Vector3(20.0, -1.9, -58.6), 0.0, 55.0)
 	await _wait(1.0)
 	await _snap(dir, "23b3_narrowboat_quay")
@@ -1006,8 +1021,8 @@ func _zoo(dir: String) -> void:
 		["tiny", 0.09, [AnimalKit.roach(), AnimalKit.spider(), AnimalKit.moth()], [Vector3(-0.03, 0, 0.0), Vector3(0.005, 0, 0.012), Vector3(0.03, 0.008, -0.01)]],
 	]
 	if people_mode:
-		var who := ["nell", "rower", "skipper", "deckhand"]
-		var poses := ["lantern", "row_catch", "helm", "work"]
+		var who := ["mira", "papa", "nell", "rower"]
+		var poses := ["stand", "stand", "lantern", "row_catch"]
 		var ns: Array = []
 		for i in who.size():
 			var pp := PersonKit.make(who[i])

@@ -29,6 +29,7 @@ var _fish_t := 4.0
 var _ripples: Array[Dictionary] = []
 var _ripple_mat: StandardMaterial3D
 var extra_stirrers: Array = []   # Vector4s fed by moving boats
+var water_lift := 0.0            # the tide's rise: ducks marked tidal ride it
 
 
 func _ready() -> void:
@@ -433,7 +434,8 @@ func _duck(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
 	var vel: Vector3 = (p - n.position) / maxf(dt, 1e-4)
 	if vel.length() > 2.0:
 		vel = Vector3.ZERO       # first frame, or a reset: it was put there, not swimming
-	n.position = Vector3(p.x, p.y + sin(_t * 2.0 + c.ph) * 0.006, p.z)
+	var lift := water_lift if c.leader < 0 and c.get("tidal", false) else 0.0
+	n.position = Vector3(p.x, p.y + lift + sin(_t * 2.0 + c.ph) * 0.006, p.z)
 	if vel.length() > 0.02:
 		var cur := -n.basis.z
 		var want_dir := Vector3(vel.x, 0, vel.z).normalized()

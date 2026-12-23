@@ -337,6 +337,10 @@ func _build_gameplay() -> void:
 	debris.add_floater(Props.twig_mesh(), 0.05, 0.007, R6_HIGH, R6_SQUARE, 0.002, Vector3(0.5, 0.5, 0.1))
 
 
+func _duck_spec() -> Array:
+	return [["square", 6.0, 2.6], ["gardens", 15.0, -2.2], ["sea", 8.0, 1.4]]
+
+
 func _life_spec() -> Array:
 	return [["square", "gardens"], ["sea", "square"]]
 
@@ -350,6 +354,11 @@ func _set_tide(y: float) -> void:
 		r.y1 = y
 	for n: Node3D in _sea_meshes:
 		n.position.y = y
+	if wildlife:
+		wildlife.water_lift = y - TIDE_LOW
+		for c: Dictionary in wildlife._list:
+			if c.kind == "duck":
+				c.tidal = true
 	# walls, headstones and pews go under
 	for t: Dictionary in _tidewalls:
 		var sh: Colliders.Shape = t.shape

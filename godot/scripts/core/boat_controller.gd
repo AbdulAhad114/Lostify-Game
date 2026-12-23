@@ -18,6 +18,7 @@ extends Node
 ## Hull condition: `damage` 0 (sound) .. 1 (broken up, sinks).
 
 signal bumped(strength: float, tag: String)
+signal swamped(amount: float)         # a hard knock slopped water in over the side
 signal went_over(height: float)        # left the water at a drop
 signal landed(height: float)           # back on water after a fall
 signal sank(reason: String)            # soaked through, wrecked, capsized, or down a drain
@@ -52,6 +53,8 @@ const BUMP_SOAK := 0.035
 const LEAK := 0.018              # wet per second at full hull damage
 const CREASE_SPEED := 0.16       # strikes slower than this don't crease the hull
 const CREASE := 0.5            # damage per m/s of strike above that
+const SWAMP_SPEED := 0.25       # strikes faster than this ship water over the side
+const SWAMP := 0.6              # wet per m/s of strike above that
 
 ## how much the world fights back
 const DIFFICULTY := {
@@ -356,6 +359,16 @@ func _strike(normal: Vector3, into: float, hard: float, tag: String) -> void:
 	omega += normal.cross(vel).y * 6.0
 	if not invulnerable and into > CREASE_SPEED:
 		damage = minf(damage + (into - CREASE_SPEED) * CREASE * hard * 2.0 * diff.damage * float(model.damage), 1.0)
+	# a hard knock rocks the boat over and the water comes in over the
+	# side: a few of those and paper is done for. A wall's edge or a solid
+	# object in the water (hard >= 0.9) throws it over much further.
+	if not invulnerable and into > SWAMP_SPEED and _bump_cool <= 0.0:
+		var slop: float = (into - SWAMP_SPEED) * SWAMP * hard * diff.soak * float(model.soak)
+		wet = minf(wet + slop, 1.0)
+		if hard >= 0.9:
+			heel_v += -normal.dot(side) * into * 4.5 + signf(heel_v) * into * 2.0
+		if slop > 0.02:
+			swamped.emit(slop)
 	_bump(into, hard, tag)
 
 

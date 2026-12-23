@@ -394,6 +394,10 @@ func _build_gameplay() -> void:
 	debris.add_floater(Props.twig_mesh(), 0.05, 0.007, R4_MEAD, R4_GORGE, 0.002, Vector3(0.5, 0.5, 0.1))
 
 
+func _duck_spec() -> Array:
+	return [["meadow", 8.0, 1.1], ["mill", 5.0, -0.9], ["town", 12.0, 1.2], ["reservoir", 10.0, -1.5]]
+
+
 func _life_spec() -> Array:
 	return [["meadow", "mill", "town"], ["reservoir", "meadow", "gorge"]]
 

@@ -256,8 +256,9 @@ func _ready() -> void:
 	toast.anchor_right = 0.8
 	toast.offset_left = 0
 	toast.offset_right = 0
-	toast.offset_top = 22
-	toast.offset_bottom = 50
+	# under the route bar, never on top of it
+	toast.offset_top = 82
+	toast.offset_bottom = 110
 	root.add_child(toast)
 
 	perf = _label("", 12, Color(0.8, 1, 0.8, 0.85))

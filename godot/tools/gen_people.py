@@ -250,6 +250,24 @@ class Part:
         self.C = colours
 
 
+def edge_fade(P, T, width):
+    """Per-vertex colour whose alpha rises from 0 on the open edges of a
+    shell (the hairline, the edge of a beard) to 1 `width` in, so the hair
+    shader can thin the strands out there instead of ending on a cut edge."""
+    from collections import Counter
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+    cnt = Counter(map(tuple, e))
+    bv = sorted({v for (a, b), c in cnt.items() if c == 1 for v in (a, b)})
+    C = np.ones((len(P), 4))
+    if bv:
+        B = P[bv]
+        d = np.full(len(P), 1e9)
+        for i in range(0, len(B), 256):
+            d = np.minimum(d, np.linalg.norm(P[:, None, :] - B[None, i:i + 256, :], axis=2).min(1))
+        C[:, 3] = np.clip(d / width, 0, 1)
+    return C
+
+
 def body_weights_for(P, bodyP, bodyW, k=4):
     tree = cKDTree(bodyP)
     d, i = tree.query(P, k=k)
@@ -466,7 +484,8 @@ def build_person(spec, V0, F, G):
         if res is None:
             continue
         P, T = res
-        parts.append((g['name'], P, T, None, body_weights_for(P, bodyP, bodyW)))
+        C = edge_fade(P, T, 0.014 if kind == 'hair' else 0.008) if kind in ('hair', 'beard') else None
+        parts.append((g['name'], P, T, C, body_weights_for(P, bodyP, bodyW)))
     return parts, parent, head, tail
 
 
@@ -590,7 +609,7 @@ PEOPLE = {
                  covers=['sleeves'],
                  clothes=[dict(kind='hair', name='Hair', hairline=0.05, thick=0.007),
                           dict(kind='beard', name='Beard', thick=0.005),
-                          dict(kind='jumper', name='Jumper', thick=0.009, hem=None),
+                          dict(kind='jumper', name='Jumper', thick=0.014, hem=None),
                           dict(kind='trousers', name='Trousers', thick=0.009),
                           dict(kind='boots', name='Boots', thick=0.013)]),
     # a younger deckhand on a fishing boat

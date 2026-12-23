@@ -3,6 +3,8 @@ chapters use, all drawn in code:
 
     python3 godot/tools/gen_world_textures.py
 
+  letters/letter_A..Z.png  worn sign-written capitals, laid one by one
+                     along a fishing boat's sheer so its name follows the hull
   name_kestrel.png   the Kestrel's name, sign-written in white enamel on the
                      bow: worn letters with chips and brush marks, transparent
                      round them, projected onto the hull as a decal
@@ -169,9 +171,51 @@ def bark_ring(path, seed=5, w=256, h=512):
     img.save(path)
 
 
+def letters(outdir, seed=21):
+    """Sign-writer's capitals, one image per letter (letter_A.png ...), the
+    same worn white enamel as the name plates. The game lays them one by
+    one along a hull's sheer line so a name follows the boat's curve. Every
+    image is 200 px high for the same cap height; widths fit the letter."""
+    os.makedirs(outdir, exist_ok=True)
+    rnd = random.Random(seed)
+    S = 2
+    H = 200
+    font = ImageFont.truetype(FONT, int(H * S * 0.78))
+    for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+        d0 = ImageDraw.Draw(Image.new('L', (1, 1)))
+        cw = int(d0.textlength(c, font=font))
+        w = cw // S + 16
+        img = Image.new('L', (w * S, H * S), 0)
+        d = ImageDraw.Draw(img)
+        d.text((w * S * 0.5, H * S * 0.5), c, fill=255, font=font, anchor='mm')
+        img = img.resize((w, H), Image.LANCZOS)
+        px = img.load()
+        for _ in range(int(w * H * 0.0015)):
+            cx, cy, r = rnd.randrange(w), rnd.randrange(H), rnd.uniform(0.5, 2.2)
+            for yy in range(int(cy - r), int(cy + r) + 1):
+                for xx in range(int(cx - r), int(cx + r) + 1):
+                    if 0 <= xx < w and 0 <= yy < H and (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r:
+                        px[xx, yy] = int(px[xx, yy] * rnd.uniform(0.0, 0.35))
+        drag = Image.effect_noise((w, H), 60).resize((max(w // 24, 1), H), Image.BILINEAR).resize((w, H), Image.BILINEAR)
+        dp = drag.load()
+        for y in range(H):
+            for x in range(w):
+                if px[x, y]:
+                    px[x, y] = int(px[x, y] * min(1.0, 0.78 + dp[x, y] / 255.0 * 0.35))
+        alpha = img.filter(ImageFilter.GaussianBlur(0.5))
+        rgba = Image.new('RGBA', (w, H), (240, 236, 226, 0))
+        rgba.putalpha(alpha)
+        rgba.save(os.path.join(outdir, 'letter_%s.png' % c))
+
+
 def main():
+    import sys
     os.makedirs(OUT, exist_ok=True)
     name_plate('KESTREL', os.path.join(OUT, 'name_kestrel.png'))
+    letters(os.path.join(OUT, 'letters'))
+    if 'names' in sys.argv[1:]:
+        print('ok')
+        return
     fir_branch(os.path.join(OUT, 'fir_branch.png'))
     fir_branch(os.path.join(OUT, 'fir_branch_snow.png'), snow=True)
     palm_frond(os.path.join(OUT, 'palm_frond.png'))

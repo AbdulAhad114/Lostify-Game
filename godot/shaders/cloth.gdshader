@@ -41,9 +41,16 @@ void fragment() {
 		// waxed cotton / PVC oilskin: glossy, creased, scuffed paler on the creases
 		c *= mix(0.85, 1.1, f1);
 		c = mix(c, c * 1.35 + 0.04, smoothstep(0.62, 0.8, f2) * 0.4);
-		rough = mix(0.32, 0.55, f2);
-		spec = 0.55;
-		nm *= 1.6;
+		rough = mix(0.42, 0.65, f2);
+		spec = 0.42;
+		nm *= 1.0;
+	} else if (kind == 4) {
+		// melton wool: a dense felted cloth, matt, faint twill
+		float tw = sin((mp.y * 900.0 + atan(mp.x, mp.z) * 140.0));
+		c *= mix(0.9, 1.04, tw * 0.5 + 0.5) * mix(0.88, 1.06, vn(mp * 180.0));
+		rough = 0.97;
+		spec = 0.12;
+		nm *= 0.6;
 	} else if (kind == 2) {
 		float w = sin(mp.y * 1800.0) * sin(atan(mp.x, mp.z) * 280.0);
 		c *= mix(0.88, 1.05, w * 0.5 + 0.5) * mix(0.9, 1.05, f2);

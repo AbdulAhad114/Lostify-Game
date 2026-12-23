@@ -12,6 +12,7 @@ const RECT := Rect2(-70.0, -172.0, 160.0, 162.0)
 const VX0 := -14.0
 const VX1 := 46.0
 const VZ0 := -112.0
+const PAVE_TOP := -0.42          # the footways: a hand above low water, the doors open onto them
 
 var ch: Chapter6
 var course: WaterCourse
@@ -37,6 +38,7 @@ func _build(b: WorldBuilder, world: Node3D) -> void:
 	b.define("cottage", Mats.pbr("stone_wall", 1.3, {"wetness": 0.55, "streaks": 0.8, "tint": Color(0.86, 0.84, 0.8)}))
 	b.define("c6_wall", Mats.pbr("stone_wall", 1.1, {"wetness": 0.75, "streaks": 0.6, "tint": Color(0.7, 0.7, 0.68)}))
 	b.define("c6_church", Mats.pbr("sandstone", 1.6, {"wetness": 0.5, "streaks": 0.9, "tint": Color(0.78, 0.74, 0.68)}))
+	b.define("c6_paving", Mats.pbr("paving", 1.0, {"wetness": 0.6, "tint": Color(0.92, 0.9, 0.86)}))
 	b.define("c6_cobble", Mats.pbr("cobble", 0.9, {"wetness": 0.6, "tint": Color(0.78, 0.77, 0.72)}))
 	b.define("c6_timber", Mats.pbr("wood", 1.0, {"wetness": 0.7, "tint": Color(0.42, 0.36, 0.3)}))
 	b.define("c6_slate", Mats.pbr("roof", 1.2, {"wetness": 0.5, "tint": Color(0.62, 0.66, 0.7)}))
@@ -180,7 +182,12 @@ func _row(b: WorldBuilder, world: Node3D, idx: int, s0: float, s1: float, side: 
 		i += 1
 	var dir3 := Vector3(r.dir.x, 0, r.dir.y)
 	var right3 := Vector3(r.right.x, 0, r.right.y)
-	var y := Chapter6.FLOOR
+	var y := PAVE_TOP
+	# the footway in front of the row (and under it), kerbed at the street
+	var edge := minf(r.hw(s0), r.hw(s1)) + 0.03
+	b.xf = Transform3D(Basis(right3, Vector3.UP, -dir3) if side > 0.0 else Basis(-right3, Vector3.UP, dir3), r.point(s0 if side < 0.0 else s1, 0.0) * Vector3(1, 0, 1))
+	_footway(b, edge, off + 3.7, s1 - s0)
+	b.xf = Transform3D.IDENTITY
 	if side < 0.0:
 		Buildings.row(b, r.point(s0, -off) * Vector3(1, 0, 1) + Vector3(0, y, 0), dir3, -right3, houses, rng, world)
 	else:
@@ -205,8 +212,25 @@ func _row_at(b: WorldBuilder, world: Node3D, origin: Vector2, along: Vector3, in
 		houses.append(h)
 		left -= w
 		i += 1
-	Buildings.row(b, Vector3(origin.x, Chapter6.FLOOR, origin.y), along, into, houses, rng, world)
+	b.xf = Transform3D(Basis(into, Vector3.UP, along), Vector3(origin.x, 0.0, origin.y))
+	_footway(b, -1.0, 3.7, length)
 	b.xf = Transform3D.IDENTITY
+	Buildings.row(b, Vector3(origin.x, PAVE_TOP, origin.y), along, into, houses, rng, world)
+	b.xf = Transform3D.IDENTITY
+
+
+## A raised flagstone footway in the current frame: local x from `x0`
+## (the kerb, at the street) back to `x1`, z along 0..`length`.
+func _footway(b: WorldBuilder, x0: float, x1: float, length: float) -> void:
+	if b.xf.basis.determinant() < 0.0:
+		# a mirrored frame would turn the boxes inside out: flip z instead
+		b.xf = Transform3D(Basis(b.xf.basis.x, b.xf.basis.y, -b.xf.basis.z), b.xf.origin + b.xf.basis.z * length)
+	var lo := Chapter6.FLOOR
+	b.k("c6_paving").box(Vector3(x0 + 0.22, lo, 0.0), Vector3(x1, PAVE_TOP, length))
+	# the kerb: dressed granite, a shade higher than the flags
+	b.k("stone").box(Vector3(x0, lo, 0.0), Vector3(x0 + 0.22, PAVE_TOP + 0.02, length))
+	# a dark band of weed and wet where the tide washes it
+	b.k("c6_weed").box(Vector3(x0 - 0.01, lo, -0.01), Vector3(x0 + 0.005, Chapter6.TIDE_LOW + 0.04, length + 0.01))
 
 
 func _streets(b: WorldBuilder, world: Node3D) -> void:
@@ -249,6 +273,16 @@ func _ropewalk(b: WorldBuilder) -> void:
 		c.face([Vector3(-hw, y0, zz), Vector3(hw, y0, zz), Vector3(hw, y0 + wh, zz), Vector3(0, y0 + wh + 1.0, zz), Vector3(-hw, y0 + wh, zz)], n)
 	b.k("c6_slate").face([Vector3(-hw - 0.2, y0 + wh - 0.1, 0), Vector3(-hw - 0.2, y0 + wh - 0.1, len), Vector3(0, y0 + wh + 1.05, len), Vector3(0, y0 + wh + 1.05, 0)], Vector3(-0.6, 0.8, 0))
 	b.k("c6_slate").face([Vector3(hw + 0.2, y0 + wh - 0.1, len), Vector3(hw + 0.2, y0 + wh - 0.1, 0), Vector3(0, y0 + wh + 1.05, 0), Vector3(0, y0 + wh + 1.05, len)], Vector3(0.6, 0.8, 0))
+	# each end: a wide loading door, a window over it, a name board
+	for zz: float in [0.0, len]:
+		var o := -0.03 if zz == 0.0 else 0.03
+		b.k("c6_timber").box(Vector3(-0.7, y0, zz + o - 0.02), Vector3(0.7, y0 + 2.0, zz + o + 0.02))
+		b.k("stone").box(Vector3(-0.85, y0 + 2.0, zz + o * 2.0 - 0.04), Vector3(0.85, y0 + 2.15, zz + o * 2.0 + 0.04))
+		b.k("interior").box(Vector3(-0.35, y0 + 2.45, zz + o - 0.02), Vector3(0.35, y0 + 3.15, zz + o + 0.02))
+		b.k("paint").box(Vector3(-0.32, y0 + 2.48, zz + o * 1.6 - 0.01), Vector3(-0.3, y0 + 3.12, zz + o * 1.6 + 0.01))
+		b.k("paint").box(Vector3(0.3, y0 + 2.48, zz + o * 1.6 - 0.01), Vector3(0.32, y0 + 3.12, zz + o * 1.6 + 0.01))
+		b.k("paint").box(Vector3(-0.32, y0 + 2.79, zz + o * 1.6 - 0.01), Vector3(0.32, y0 + 2.81, zz + o * 1.6 + 0.01))
+		b.k("c6_iron").box(Vector3(-0.04, y0 + 1.95, zz + o * 1.5 - 0.02), Vector3(0.04, y0 + 2.4, zz + o * 1.5 + 0.02))
 	# small square windows along both sides, dark inside
 	var z := 2.0
 	while z < len - 1.5:

@@ -2,15 +2,15 @@ shader_type spatial;
 // An eyeball whose UV.y runs from the front pole (0) to the back (1): a
 // wet cornea over an iris with radial fibres, a dark limbal ring and pupil.
 uniform vec3 iris_col : source_color = vec3(0.32, 0.42, 0.5);
-uniform float iris_size = 0.17;
-uniform float pupil = 0.065;
+uniform float iris_size = 0.145;
+uniform float pupil = 0.05;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 void fragment() {
 	float th = UV.y;                       // 0 at the front
 	float ang = UV.x * 6.2831853;
-	vec3 sclera = vec3(0.86, 0.83, 0.8) * mix(1.0, 0.85, smoothstep(0.25, 0.5, th));
+	vec3 sclera = vec3(0.8, 0.77, 0.73) * mix(1.0, 0.85, smoothstep(0.25, 0.5, th));
 	// a few red veins towards the corners
 	float vein = smoothstep(0.93, 1.0, sin(ang * 23.0 + th * 40.0) * 0.5 + 0.5) * smoothstep(0.2, 0.45, th);
 	sclera = mix(sclera, vec3(0.7, 0.35, 0.32), vein * 0.25);

@@ -346,6 +346,138 @@ static func painted_name(parent: Node3D, tex_path: String, centre: Vector3, out:
 	return dc
 
 
+## A fishing boat's hull at t (0 stern .. 1 stem): half-beam at the deck,
+## sheer height, keel depth, and the bulwark flare. fishing_boat builds from
+## it; name_boat follows it.
+static func fb_shape(t: float, beam := 2.6) -> Vector4:
+	var w := beam * 0.5 * (0.82 + 0.18 * sin(clampf(t * 1.1, 0.0, 1.0) * PI)) * (1.0 - pow(maxf(t - 0.6, 0.0) / 0.4, 1.8) * 0.97)
+	var sheer := 0.75 + 0.35 * pow(maxf(t - 0.4, 0.0) / 0.6, 2.0)
+	return Vector4(w, sheer, -0.75 * (1.0 - pow(maxf(t - 0.75, 0.0) / 0.25, 2.0) * 0.7), 0.25)
+
+
+## Sign-writes `text` on both bows of a fishing boat `length` long, the way
+## a sign-writer does it: each letter painted on its own, standing a hand
+## above the sheer line on the bulwark, so the name sweeps up with the bow
+## and turns round the hull's curve with it. Reads left to right from
+## outside on both sides. Cream on a dark hull, near-black on a pale one,
+## a little worn; the chapter darkens them as rain wets the hull (group
+## "boat_names").
+static func name_boat(boat: Node3D, text: String, length: float, hull: Color) -> void:
+	tag_layer(boat, 11)
+	var lum := hull.r * 0.3 + hull.g * 0.59 + hull.b * 0.11
+	var ink := Color(0.12, 0.1, 0.09, 0.9) if lum > 0.33 else Color(0.9, 0.87, 0.78, 0.9)
+	const CAP := 0.16          # letter height on the hull, m
+	const GAP := 0.008
+	const LIFT := 0.05         # baseline above the sheer line
+	const T_MID := 0.74
+	# the letters and how wide each stands
+	var texs: Array = []
+	var widths: Array = []
+	var total := 0.0
+	for ch in text.to_upper():
+		if ch == " ":
+			texs.append(null)
+			widths.append(CAP * 0.45)
+		else:
+			var tx: Texture2D = load("res://assets/gen/letters/letter_%s.png" % ch)
+			texs.append(tx)
+			widths.append(CAP * 1.25 * float(tx.get_width()) / float(tx.get_height()))
+		total += float(widths.back()) + GAP
+	total -= GAP
+	# the hull's top edge as a polyline, measured along its length
+	var N := 120
+	var pts: Array = []
+	var arc: Array = [0.0]
+	for i in N + 1:
+		var t := lerpf(0.4, 0.97, float(i) / N)
+		var sh := fb_shape(t)
+		pts.append(Vector3(sh.x, sh.y + LIFT, (0.5 - t) * length))
+		if i > 0:
+			var a: Vector3 = pts[i - 1]
+			var b: Vector3 = pts[i]
+			arc.append(float(arc[i - 1]) + Vector2(a.x - b.x, a.z - b.z).length())
+	var mid := 0.0
+	for i in N + 1:
+		if lerpf(0.4, 0.97, float(i) / N) <= T_MID:
+			mid = arc[i]
+	const PPM := 1000.0        # texture pixels per metre (letters are 200 px for CAP * 1.25)
+	for side: float in [-1.0, 1.0]:
+		# from outside, starboard reads towards the bow, port towards the stern
+		var sgn := 1.0 if side > 0.0 else -1.0
+		var u := -total * 0.5
+		var spots: Array = []     # [texture, hull point (letter centre, on its baseline), width]
+		for k in texs.size():
+			var wk: float = widths[k]
+			var a_here := mid + sgn * (u + wk * 0.5)
+			u += wk + GAP
+			if texs[k] == null:
+				continue
+			var i := 0
+			while i < N - 1 and float(arc[i + 1]) < a_here:
+				i += 1
+			var f := clampf((a_here - float(arc[i])) / maxf(float(arc[i + 1]) - float(arc[i]), 1e-5), 0.0, 1.0)
+			var p: Vector3 = (pts[i] as Vector3).lerp(pts[i + 1], f)
+			p.x *= side
+			spots.append([texs[k], p, wk])
+		# one decal a side (phones draw only a few decals on any one mesh):
+		# the letters are laid into its image where they fall on the hull,
+		# each standing on the sheer line, so the name steps up with the bow
+		var p0: Vector3 = spots[0][1]
+		var p1: Vector3 = spots.back()[1]
+		var along := Vector3(p1.x - p0.x, 0.0, p1.z - p0.z).normalized()
+		var out := Vector3.UP.cross(along).normalized()
+		if out.x * side < 0.0:
+			out = -out
+		var o := (p0 + p1) * 0.5
+		var umin := INF
+		var umax := -INF
+		var vmin := INF
+		var vmax := -INF
+		var dmin := INF
+		var dmax := -INF
+		for sp: Array in spots:
+			var q: Vector3 = sp[1] - o
+			var uu := q.dot(along)
+			var hw := float(sp[2]) * 0.5
+			umin = minf(umin, uu - hw)
+			umax = maxf(umax, uu + hw)
+			vmin = minf(vmin, q.y)
+			vmax = maxf(vmax, q.y + CAP * 1.25)
+			dmin = minf(dmin, q.dot(out))
+			dmax = maxf(dmax, q.dot(out))
+		var iw := int(ceil((umax - umin) * PPM)) + 4
+		var ih := int(ceil((vmax - vmin) * PPM)) + 4
+		var img := Image.create(iw, ih, false, Image.FORMAT_RGBA8)
+		for sp: Array in spots:
+			var q: Vector3 = sp[1] - o
+			var li: Image = (sp[0] as Texture2D).get_image()
+			if li.is_compressed():
+				li.decompress()
+			li.convert(Image.FORMAT_RGBA8)
+			var want := Vector2i(int(float(sp[2]) * PPM), int(CAP * 1.25 * PPM))
+			if li.get_size() != want:
+				li.resize(want.x, want.y, Image.INTERPOLATE_BILINEAR)
+			var x0 := int((q.dot(along) - float(sp[2]) * 0.5 - umin) * PPM) + 2
+			var y0 := int((vmax - (q.y + CAP * 1.25)) * PPM) + 2
+			img.blend_rect(li, Rect2i(Vector2i.ZERO, li.get_size()), Vector2i(x0, y0))
+		var dc := Decal.new()
+		dc.name = "Name"
+		dc.texture_albedo = ImageTexture.create_from_image(img)
+		dc.size = Vector3(float(iw) / PPM, 0.3 + (dmax - dmin), float(ih) / PPM)
+		var centre := o + along * (umin + umax) * 0.5 + Vector3.UP * (vmin + vmax) * 0.5 + out * (dmin + dmax) * 0.5
+		# image rows run down the hull: the decal's z axis points down
+		dc.transform = Transform3D(Basis(along, out, along.cross(out)), centre)
+		dc.cull_mask = 1 << 11
+		dc.normal_fade = 0.2
+		dc.upper_fade = 0.0
+		dc.lower_fade = 0.0
+		dc.albedo_mix = 1.0
+		dc.modulate = ink
+		dc.set_meta("base", ink)
+		dc.add_to_group("boat_names")
+		boat.add_child(dc)
+
+
 ## Puts every mesh under `n` on render layer `bit` as well as its own, so a
 ## decal can single it out.
 static func tag_layer(n: Node, bit: int) -> void:
@@ -362,9 +494,7 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	root.name = "FishingBoat"
 	var beam := 2.6
 	var shape := func(t: float) -> Vector4:
-		var w := beam * 0.5 * (0.82 + 0.18 * sin(clampf(t * 1.1, 0.0, 1.0) * PI)) * (1.0 - pow(maxf(t - 0.6, 0.0) / 0.4, 1.8) * 0.97)
-		var sheer := 0.75 + 0.35 * pow(maxf(t - 0.4, 0.0) / 0.6, 2.0)
-		return Vector4(w, sheer, -0.75 * (1.0 - pow(maxf(t - 0.75, 0.0) / 0.25, 2.0) * 0.7), 0.25)
+		return fb_shape(t, beam)
 	var col := func(_t: float, _u: float, p: Vector3) -> Color:
 		var nz := _n(p, 4.0)
 		if p.y > 0.68 + 0.35 * pow(maxf(_t - 0.4, 0.0) / 0.6, 2.0) - 0.0:
