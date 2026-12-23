@@ -341,7 +341,11 @@ func _shots(dir: String) -> void:
 		await _shots3(dir)
 		return
 	if chapter.number == 2:
-		await _shots2(dir)
+		var only := ""
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--only="):
+				only = a.substr(7)
+		await _shots2(dir, only)
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
 	chapter.audio.set_enabled(false)
@@ -544,54 +548,78 @@ func _shots3(dir: String) -> void:
 
 
 ## Chapter 2's review screenshots (--chapter=2 --shots=DIR).
-func _shots2(dir: String) -> void:
+func _shots2(dir: String, only := "") -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var c := chapter as Chapter2
 	c.audio.set_enabled(false)
 	c.weather.set_kind("clearing")
 	await _wait(2.5)
-	await _snap(dir, "c2_00_title")
-	c.start_intro()
-	await _wait(2.0)
-	await _snap(dir, "c2_01_intro_harbour")
-	await _wait(4.5)
-	await _snap(dir, "c2_02_intro_lighthouse")
-	await _wait(5.0)
-	await _snap(dir, "c2_03_intro_nell")
-	await _wait(5.0)
-	await _snap(dir, "c2_04_launch")
+	if only == "":
+		await _snap(dir, "c2_00_title")
+		c.start_intro()
+		await _wait(2.0)
+		await _snap(dir, "c2_01_intro_harbour")
+		await _wait(4.5)
+		await _snap(dir, "c2_02_intro_lighthouse")
+		await _wait(5.0)
+		await _snap(dir, "c2_03_intro_nell")
+		await _wait(5.0)
+		await _snap(dir, "c2_04_launch")
 	c.state = "play"
-	for spec: Array in [[0, 6.0, 0.0, 0.0, "c2_10_harbour"], [0, 18.0, 0.3, 0.5, "c2_11_breakwater"], [1, 6.0, -0.3, 0.0, "c2_12_mouth"],
-			[1, 11.0, 0.5, -0.6, "c2_13_marker"], [2, 4.0, 0.6, 0.0, "c2_14_headland"], [2, 12.0, -0.4, 0.7, "c2_15_rocks"],
-			[2, 26.0, -0.4, 0.0, "c2_16_teeth"], [3, 2.0, 0.0, 0.0, "c2_17_gully"], [3, 6.0, 0.0, 0.0, "c2_18_arch"],
-			[4, 3.0, -0.8, 0.0, "c2_19_open"], [4, 14.0, 0.8, -0.5, "c2_20_swell"], [4, 19.0, 0.6, 0.6, "c2_21_launch"],
-			[4, 30.0, 0.0, 0.0, "c2_22_wreck"], [5, 4.0, 0.0, 0.0, "c2_23_kestrel"]]:
+	var C := Chapter2
+	var tour := [[0, 6.0, 0.0, 0.0, "c2_10_harbour"], [1, 6.0, -0.3, 0.0, "c2_12_mouth"],
+			[2, 12.0, -0.4, 0.7, "c2_15_rocks"], [3, 6.0, 0.0, 0.0, "c2_18_arch"],
+			[C.R_LOCH, 3.0, 0.4, 0.0, "c2_40_loch"], [C.R_LOCH, 20.0, 0.0, 0.0, "c2_41_loch_lock"], [C.R_LOCK, 3.0, 0.0, 0.0, "c2_42_lock_in"],
+			[C.R_SUMMIT, 2.0, 0.0, 0.0, "c2_43_summit"], [C.R_SUMMIT, 8.0, 0.0, 2.6, "c2_44_summit_view"], [C.R_BURN, 3.0, -0.2, 0.0, "c2_45_burn"],
+			[C.R_FORK, 3.5, -0.4, 0.0, "c2_46_fork"], [C.R_FORK, 10.0, -1.25, 0.0, "c2_47_chute"], [C.R_FORK, 10.0, 1.3, 0.0, "c2_48_pools"],
+			[C.R_FALLS, 4.0, 0.0, 0.0, "c2_49_falls"], [C.R_WADI, 4.0, 0.0, 0.0, "c2_50_wadi"], [C.R_WADI, 18.0, 0.0, 0.0, "c2_51_wadi_end"],
+			[C.R_FALAJ, 6.0, 0.0, 0.0, "c2_52_falaj"], [C.R_CANAL, 2.0, 0.0, 0.0, "c2_53_canal"], [C.R_CANAL, 14.0, -1.4, 0.0, "c2_54_souk"],
+			[C.R_CANAL, 14.0, 1.45, 0.0, "c2_55_promenade"], [C.R_CANAL, 14.0, 1.45, -1.3, "c2_56_road"], [C.R_CANAL, 28.0, 0.8, 0.0, "c2_57_bridge"],
+			[C.R_CREEK, 4.0, 0.0, 0.0, "c2_58_creek"], [C.R_CREEK, 16.0, 0.0, 0.0, "c2_59_abra"],
+			[C.R_OPEN, 3.0, -0.8, 0.0, "c2_19_open"], [C.R_OPEN, 30.0, 0.0, 0.0, "c2_22_wreck"], [C.R_KES, 4.0, 0.0, 0.0, "c2_23_kestrel"]]
+	for spec: Array in tour:
+		if only != "" and not String(spec[4]).contains(only):
+			continue
 		Swell.amp = c._swell_for(spec[0]).x
 		Swell.length = c._swell_for(spec[0]).y
 		await _at(spec[0], spec[1], spec[2], spec[3], 2.0)
 		await _snap(dir, spec[4])
+	if only != "":
+		get_tree().quit()
+		return
 	for m: String in ["close", "high", "wide"]:
 		c.cam.set_mode(m)
-		await _at(4, 14.0, 0.0, c.cam.yaw_off, 1.5)
+		await _at(C.R_FORK, 8.0, -1.2, c.cam.yaw_off, 1.5)
 		await _snap(dir, "c2_24_cam_%s" % m)
 	c.cam.set_mode("chase")
-	c.cam.shot(Vector3(12.0, 6.0, -20.0), Vector3(30.0, 1.0, -80.0), 0.0, 55.0)
-	await _wait(1.0)
-	await _snap(dir, "c2_25_overview")
-	c.cam.shot(Vector3(30.0, 2.0, -100.0), Chapter2.SHIP + Vector3(0, 8.0, 0), 0.0, 40.0)
-	await _wait(1.0)
-	await _snap(dir, "c2_26_tall_ship")
+	for ov: Array in [[Vector3(30.0, 22.0, -60.0), Vector3(60.0, 4.0, -100.0), "c2_60_over_loch"], [Vector3(70.0, 16.0, -88.0), Vector3(95.0, 2.0, -130.0), "c2_61_over_burn"],
+			[Vector3(100.0, 18.0, -150.0), Vector3(132.0, 2.0, -210.0), "c2_62_over_town"], [Vector3(160.0, 30.0, -190.0), Vector3(128.0, 4.0, -210.0), "c2_63_over_towers"],
+			[Vector3(-10.0, 40.0, -40.0), Vector3(80.0, 10.0, -130.0), "c2_64_over_range"]]:
+		c.cam.shot(ov[0], ov[1], 0.0, 55.0)
+		await _wait(1.0)
+		await _snap(dir, ov[2])
+	# the lock at work
+	await _at(C.R_LOCK, C.LOCK_S1 - 3.0, 0.0, 0.0, 0.5)
+	c.ctl.invulnerable = true
+	c._work_lock()
+	await _wait(2.0)
+	await _snap(dir, "c2_65_lock_gates")
+	await _wait(5.0)
+	await _snap(dir, "c2_66_lock_fill")
+	await _wait(6.0)
+	await _snap(dir, "c2_67_lock_full")
+	await _wait(6.0)
 	c.cam.release(0.0)
 	c.set_night(true)
 	await _at(1, 4.0, 0.0, 0.4, 1.5)
 	await _snap(dir, "c2_27_night_lighthouse")
 	c.set_night(false)
 	c.weather.set_kind("storm")
-	await _at(4, 14.0, 0.0, 0.0, 3.0)
+	await _at(C.R_OPEN, 14.0, 0.0, 0.0, 3.0)
 	await _snap(dir, "c2_28_storm_sea")
 	c.weather.set_kind("clearing")
-	var kr: WaterCourse.Reach = c.course.reaches[5]
-	await _at(5, kr.length - 1.6, 0.0, 0.0, 0.3)
+	var kr: WaterCourse.Reach = c.course.reaches[C.R_KES]
+	await _at(C.R_KES, kr.length - 1.6, 0.0, 0.0, 0.3)
 	c.state = "play"
 	c.ctl.invulnerable = true
 	await _wait(3.0)
@@ -741,6 +769,8 @@ func _zoo(dir: String) -> void:
 			["narrowboat", 8.5, [BoatKit.narrowboat()], [Vector3.ZERO]],
 		]
 		sets.append(["cone", 1.6, [StreetKit.cone_node(1), StreetKit.cone_node(2)], [Vector3(-0.25, 0, 0), Vector3(0.25, 0, 0.1)]])
+		sets.append(["kestrel_stbd", 6.5, [Chapter2.make_kestrel()], [Vector3.ZERO]])
+		sets.append(["kestrel_port", 6.5, [Chapter2.make_kestrel()], [Vector3.ZERO]])
 	for st: Array in sets:
 		var nodes: Array = st[2]
 		var pos: Array = st[3]
@@ -749,11 +779,16 @@ func _zoo(dir: String) -> void:
 			chapter.add_child(n)
 			n.position = base + (pos[i] as Vector3)
 			n.rotation.y = 0.9 + i * 0.4 if not people_mode else (0.35 if st[1] < 5.0 else 2.3)
+			if String(st[0]).begins_with("kestrel"):
+				n.rotation.y = PI * 0.5 + 0.35 if st[0] == "kestrel_stbd" else -PI * 0.5 + 0.35
 		var dist: float = st[1]
 		var look := base + Vector3(0, dist * 0.08, 0)
 		if people_mode:
 			look = base + Vector3(0, 0.85, 0) if st[0] == "people" else base + Vector3(0, 0.3 if st[1] < 5.0 else 0.8, 0)
 		chapter.cam.shot(base + Vector3(dist * 0.55, dist * 0.42, dist * 0.8) * (Vector3(0.3, 0.5, 1.0) if people_mode else Vector3.ONE) + (Vector3(0, 0.6, 0) if people_mode else Vector3.ZERO), look, 0.0, 40.0)
+		if String(st[0]).begins_with("kestrel"):
+			var bow: Vector3 = (nodes[0] as Node3D).to_global(Vector3(0, 1.0, -2.4))
+			chapter.cam.shot(bow + Vector3(1.2, 0.5, 3.4), bow, 0.0, 40.0)
 		await _wait(1.0)
 		await _snap(dir, "zoo_" + str(st[0]))
 		for n: Node3D in nodes:

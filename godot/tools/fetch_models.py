@@ -21,9 +21,13 @@ BUDGET = {'coast_rocks_01': 14000, 'coast_rocks_02': 14000, 'coast_land_rocks_03
           'coastal_cliff_01': 22000, 'ship_pinnace': 26000, 'modular_wooden_pier': 14000,
           'rock_moss_set_01': 9000,
           # many copies on every boat: keep them light
+          'mountainside': 16000, 'rock_face_01': 6000, 'rock_face_02': 6000, 'boulder_01': 2500,
+          'namaqualand_boulder_02': 2500, 'namaqualand_cliff_02': 9000, 'quiver_tree_01': 7000,
+          'dead_tree_trunk': 3000, 'tree_stump_01': 1500, 'fern_02': 2500, 'rock_moss_set_02': 8000,
+          'shrub_02': 3000, 'modular_street_seating': 2500, 'coastal_cliff_04': 16000,
           'old_tyre': 1500, 'plastic_crate_01': 1800, 'lifebuoy': 1500, 'plastic_jerrycan': 1500}
 # these keep 1k textures; the rest are cut to 512
-BIG = {'coastal_cliff_01', 'coast_rocks_01', 'coast_rocks_02', 'coast_land_rocks_03'}
+BIG = {'coastal_cliff_01', 'coast_rocks_01', 'coast_rocks_02', 'coast_land_rocks_03', 'mountainside', 'coastal_cliff_04'}
 # id: texture resolution. 1k keeps the APK light; the cliff gets 2k.
 MODELS = {
     'ship_pinnace': '1k', 'lifebuoy': '1k', 'ocean_buoy': '1k', 'lateral_sea_marker': '1k',
@@ -31,7 +35,12 @@ MODELS = {
     'street_lamp_01': '1k', 'fire_hydrant': '1k', 'water_manhole_cover': '1k', 'can_rusted': '1k',
     'old_tyre': '1k', 'plastic_crate_01': '1k', 'plastic_jerrycan': '1k', 'trashbag': '1k', 'metal_trash_can': '1k',
     'coast_rocks_01': '1k', 'coast_rocks_02': '1k', 'coast_land_rocks_03': '1k', 'coastal_cliff_01': '1k',
-    'rock_moss_set_01': '1k', 'rubber_duck_toy': '1k', 'cardboard_box_01': '1k', 
+    'rock_moss_set_01': '1k', 'rubber_duck_toy': '1k', 'cardboard_box_01': '1k',
+    # mountains, desert, ice and forest
+    'mountainside': '1k', 'rock_face_01': '1k', 'rock_face_02': '1k', 'boulder_01': '1k',
+    'namaqualand_boulder_02': '1k', 'namaqualand_cliff_02': '1k', 'quiver_tree_01': '1k',
+    'dead_tree_trunk': '1k', 'tree_stump_01': '1k', 'fern_02': '1k', 'rock_moss_set_02': '1k',
+    'shrub_02': '1k', 'modular_street_seating': '1k', 'coastal_cliff_04': '1k',
     
 }
 

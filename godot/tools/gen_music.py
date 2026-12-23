@@ -362,8 +362,120 @@ def home():
     return finish(x, (3.0, 0.35, 5000))
 
 
+def frame_drum(low=True, vel=0.5):
+    """A hand drum: a pitched thump in the middle, a dry slap at the rim."""
+    n = int(0.5 * SR)
+    t = np.arange(n) / SR
+    if low:
+        f = 70 + 40 * np.exp(-t / 0.03)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.18)
+    else:
+        x = rng.standard_normal(n) * np.exp(-t / 0.025)
+        x = np.convolve(x, np.ones(6) / 6, 'same')
+        x += np.sin(2 * np.pi * 320 * t) * np.exp(-t / 0.04) * 0.5
+    return x * vel
+
+
+def mountain():
+    """Chapter 2, the mountains: open fifths, a plucked harp running up and
+    down, a whistle tune that climbs. D mixolydian, 84 bpm."""
+    bpm, bb = 84, 4
+    beat = 60 / bpm
+    prog = [(38, False), (36, False), (38, False), (43, False), (38, False), (36, False), (31, False), (38, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    addw(x, 0, drone(26, T, 0.2))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        addw(x, t0, pad(r + 12, bb * beat * 0.98, 0.25, 1600))
+        addw(x, t0, pad(r + 19, bb * beat * 0.98, 0.2, 1600))
+        arp = [r + 24, r + 31, r + 36, r + 31, r + 28, r + 31, r + 36, r + 40]
+        for j, m in enumerate(arp):
+            addw(x, t0 + j * beat * 0.5, pluck(m, beat * 1.4, 0.3))
+    air = [(74, 2), (76, 1), (78, 1), (81, 4), (79, 2), (78, 1), (76, 1), (74, 4),
+           (72, 2), (74, 1), (76, 1), (79, 3), (78, 1), (76, 2), (74, 2), (74, 4)]
+    t = 0.0
+    for m, b in air:
+        addw(x, t * beat, whistle(m, b * beat * 0.9, 0.3))
+        t += b
+    return finish(x, (2.6, 0.3, 5500))
+
+
+def desert():
+    """Chapter 2, the desert town: a plucked lute over a hand drum's pattern,
+    a reed tune with the bright augmented second. E, 96 bpm."""
+    bpm, bb = 96, 4
+    beat = 60 / bpm
+    scale = [52, 53, 56, 57, 59, 60, 62, 64]          # E F G# A B C D E
+    bars = 8
+    T = loop_len(bars, bb, bpm)
+    x = np.zeros(int(T * SR))
+    addw(x, 0, drone(40, T, 0.22))
+    for i in range(bars):
+        t0 = i * bb * beat
+        addw(x, t0, pad(52, bb * beat * 0.98, 0.18, 1400))
+        addw(x, t0, pad(59, bb * beat * 0.98, 0.14, 1400))
+        for j, (off, low) in enumerate([(0, True), (1, False), (1.5, False), (2, True), (3, False), (3.5, False)]):
+            addw(x, t0 + off * beat, frame_drum(low, 0.45 if low else 0.25))
+        figure = [0, 2, 1, 2, 3, 2, 1, 0] if i % 2 == 0 else [3, 4, 3, 2, 1, 2, 1, 0]
+        for j, k in enumerate(figure):
+            addw(x, t0 + j * beat * 0.5, pluck(scale[k] - 12, beat * 0.8, 0.32, 1.3))
+    tune = [(4, 2), (5, 1), (4, 1), (3, 2), (2, 2), (1, 1), (2, 1), (3, 2), (2, 4),
+            (4, 1), (6, 1), (7, 2), (6, 1), (5, 1), (4, 2), (3, 1), (2, 1), (1, 2), (0, 4)]
+    t = 0.0
+    for k, b in tune:
+        addw(x, t * beat, reed(scale[k] + 12, b * beat * 0.92, 0.28))
+        t += b
+    return finish(x, (2.0, 0.28, 6000))
+
+
+def ice():
+    """Chapter 3, the ice: glassy music-box bells over a cold high pad, a
+    slow bowed line; A minor, 60 bpm."""
+    bpm, bb = 60, 4
+    beat = 60 / bpm
+    prog = [(45, True), (41, False), (43, False), (40, True), (45, True), (48, False), (43, False), (40, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for m in chord(r + 24, mi):
+            addw(x, t0, pad(m, bb * beat * 0.98, 0.22, 3200))
+        addw(x, t0, bowed(r + 12, bb * beat * 0.95, 0.22))
+        bells = chord(r + 36, mi)
+        for j, off in enumerate((0.5, 1.5, 2.25, 3.0)):
+            addw(x, t0 + off * beat, musicbox(bells[j % 3] + (12 if j == 3 else 0), 0.18))
+    return finish(x, (4.5, 0.45, 6500))
+
+
+def forest():
+    """Chapter 3, the forest canal: a walking pluck, a reed melody, warm
+    and green; F major, 80 bpm."""
+    bpm, bb = 80, 4
+    beat = 60 / bpm
+    prog = [(41, False), (46, False), (43, True), (48, False), (41, False), (38, True), (46, False), (48, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for m in chord(r + 12, mi):
+            addw(x, t0, pad(m, bb * beat * 0.98, 0.22, 2200))
+        c = chord(r + 24, mi)
+        for j in range(8):
+            addw(x, t0 + j * beat * 0.5, pluck([c[0], c[1], c[2], c[1]][j % 4], beat * 0.9, 0.26))
+        addw(x, t0, pluck(r, beat * 3.5, 0.35, 0.6))
+    air = [(72, 2), (74, 1), (76, 1), (77, 3), (76, 1), (74, 2), (72, 2), (69, 4),
+           (70, 2), (72, 1), (74, 1), (76, 3), (74, 1), (72, 2), (70, 2), (72, 4)]
+    t = 0.0
+    for m, b in air:
+        addw(x, t * beat, reed(m, b * beat * 0.9, 0.26))
+        t += b
+    return finish(x, (2.4, 0.3, 5000))
+
+
 def main():
-    for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn), ('fog', fog), ('home', home)):
+    for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn), ('fog', fog), ('home', home),
+                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest)):
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
         x = fn()

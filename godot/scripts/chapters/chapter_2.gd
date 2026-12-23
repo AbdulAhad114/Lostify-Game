@@ -5,7 +5,14 @@ extends Chapter1
 ## no boat came in. At first light she sets Mira's paper boat on the ebbing
 ## tide at the harbour slipway: out past the breakwater and the lighthouse,
 ## along the rocks under the headland, through the gully between the stacks
-## and across the open swell, to find the Kestrel drifting with a dead engine.
+## and up the sea loch into the mountains. A deep lock lifts it to the canal
+## along the mountainside; the overflow spills it into a mountain stream that
+## tumbles down the hills (left or right round the island, by the chute or the
+## pools), and out on the dry side of the range into a desert: a wadi, the
+## stone channel that waters a palm grove, a canal through a new town of glass
+## towers and traffic (under the souk's arcade or along the promenade), the
+## creek with its water taxis, and the open sea, where the Kestrel drifts with
+## a dead engine.
 ##
 ## It is Chapter 1's machinery (the same boat physics, camera, weather, HUD,
 ## saves) with its own course, world, story beats and ending.
@@ -13,7 +20,27 @@ extends Chapter1
 const C2_START_S := 0.7
 const SEA_Y := 0.0
 const LIGHT2 := Vector3(-4.6, 0.0, -36.5)     # the lighthouse on the breakwater end
-const SHIP := Vector3(78.0, 0.0, -96.0)       # a tall ship riding out the night at anchor
+const SHIP := Vector3(186.0, 0.0, -270.0)     # a tall ship riding out the night at anchor
+const LOCK_RISE := 5.0                        # the deep lock at the head of the loch
+const LOCK_S0 := 4.0                          # its chamber, along the lock reach
+const LOCK_S1 := 20.1 
+# the stretches, by index
+const R_HARB := 0
+const R_MOUTH := 1
+const R_HEAD := 2
+const R_GULLY := 3
+const R_LOCH := 4
+const R_LOCK := 5
+const R_SUMMIT := 6
+const R_BURN := 7
+const R_FORK := 8
+const R_FALLS := 9
+const R_WADI := 10
+const R_FALAJ := 11
+const R_CANAL := 12
+const R_CREEK := 13
+const R_OPEN := 14
+const R_KES := 15
 const QUAY_TOP := 1.4
 const ARCH_S := 6.2                           # the sea arch over the gully
 
@@ -21,26 +48,48 @@ var kestrel: Node3D
 var papa: Node3D
 var _floating: Array = []                     # [{node, pos, yaw, ph}] storm wreckage riding the swell
 var _swell_target := 0.0
+var lock: LockKit.Lock                        # Chapter 2's lock (null elsewhere)
+var _lock_busy := false
+var _sky_mat: ShaderMaterial
+var _sky_pos := -1.0                          # 0 dawn .. 1 mountains .. 2 desert
+var keeper: Node3D                            # the lock-keeper
+var town: Ch2Town
 
 
 func _init() -> void:
 	number = 2
 	title_text = "Chapter 2 — The Kestrel"
 	checkpoints = [
-		{"idx": 0, "s": C2_START_S, "name": "The slipway"},
-		{"idx": 1, "s": 0.5, "name": "The lighthouse"},
-		{"idx": 3, "s": 0.4, "name": "The gully"},
-		{"idx": 4, "s": 1.0, "name": "Open water"},
+		{"idx": R_HARB, "s": C2_START_S, "name": "The slipway"},
+		{"idx": R_MOUTH, "s": 0.5, "name": "The lighthouse"},
+		{"idx": R_GULLY, "s": 0.4, "name": "The gully"},
+		{"idx": R_LOCH, "s": 1.0, "name": "The sea loch"},
+		{"idx": R_SUMMIT, "s": 0.4, "name": "The mountain canal"},
+		{"idx": R_FORK, "s": 0.4, "name": "The island"},
+		{"idx": R_WADI, "s": 0.5, "name": "The wadi"},
+		{"idx": R_CANAL, "s": 0.4, "name": "The new town"},
+		{"idx": R_OPEN, "s": 1.0, "name": "Open water"},
 	]
-	pars = [45, 105, 25, 115]
-	cp_beats = {1: ["tide", "light"], 2: ["rocks", "seal_rock", "gully"], 3: ["open", "ship"]}
+	pars = [45, 105, 25, 90, 60, 60, 80, 90, 115]
+	cp_beats = {1: ["tide", "light"], 2: ["rocks", "seal_rock", "gully"], 3: ["loch", "lock_see"], 4: ["summit", "weir"],
+		5: ["burn", "fork", "falls"], 6: ["wadi", "falaj"], 7: ["canal", "souk", "creek"], 8: ["open", "ship"]}
 	_route = [
-		[0, 0.0, 22.0, 0.0],
-		[1, 0.0, 16.0, -0.3],
-		[2, 0.0, 10.0, 0.6], [2, 10.0, 17.0, -0.5], [2, 17.0, 24.0, 0.6], [2, 24.0, 33.0, -0.4],
-		[3, 0.0, 13.0, 0.0],
-		[4, 0.0, 12.0, -0.8], [4, 12.0, 26.0, 0.8], [4, 26.0, 40.0, 0.0],
-		[5, 0.0, 20.0, 0.0],
+		[R_HARB, 0.0, 22.0, 0.0],
+		[R_MOUTH, 0.0, 16.0, -0.3],
+		[R_HEAD, 0.0, 10.0, 0.6], [R_HEAD, 10.0, 17.0, -0.5], [R_HEAD, 17.0, 24.0, 0.6], [R_HEAD, 24.0, 33.0, -0.4],
+		[R_GULLY, 0.0, 13.0, 0.0],
+		[R_LOCH, 0.0, 12.0, 0.6], [R_LOCH, 12.0, 40.0, 0.0],
+		[R_LOCK, 0.0, 21.0, 0.0],
+		[R_SUMMIT, 0.0, 14.0, 0.0],
+		[R_BURN, 0.0, 7.0, -0.22], [R_BURN, 7.0, 15.0, 0.22],
+		[R_FORK, 0.0, 2.5, -0.6], [R_FORK, 2.5, 21.0, -1.25], [R_FORK, 21.0, 25.0, -0.4],
+		[R_FALLS, 0.0, 8.5, -0.22], [R_FALLS, 8.5, 19.0, 0.22],
+		[R_WADI, 0.0, 25.0, 0.0],
+		[R_FALAJ, 0.0, 25.0, 0.0],
+		[R_CANAL, 0.0, 4.0, 0.9], [R_CANAL, 4.0, 31.0, 1.45], [R_CANAL, 31.0, 36.0, 0.5],
+		[R_CREEK, 0.0, 28.0, 0.0],
+		[R_OPEN, 0.0, 12.0, -0.8], [R_OPEN, 12.0, 26.0, 0.8], [R_OPEN, 26.0, 40.0, 0.0],
+		[R_KES, 0.0, 20.0, 0.0],
 	]
 
 
@@ -100,30 +149,101 @@ func _build_course() -> void:
 	gully.eddy = 1.5
 	gully.bank = 0.6
 	gully.ceiling = 0.95           # under the sea arch
+	# up the sea loch on the flood, into the mountains
+	var loch := c.add("loch", Vector2(19, -78), Vector2(46, -92), SEA_Y, SEA_Y, 2.2, 0.3)
+	loch.cam_scale = 2.3
+	loch.wind = 0.8
+	loch.eddy = 1.0
+	loch.open = true
+	# the lock at the head of the loch: a cut in the rock, then the deep chamber
+	var lk := c.add("lock", Vector2(46, -92), Vector2(65, -99), SEA_Y, SEA_Y, 1.0, 0.16)
+	lk.cam_scale = 1.5
+	lk.cam_left = 0.7
+	lk.cam_right = 0.7
+	lk.wind = 0.25
+	lk.eddy = 0.5
+	# the canal along the mountainside, still and high; it spills over a weir
+	var sm := c.add("summit", Vector2(65, -99), Vector2(78, -104), SEA_Y + LOCK_RISE, SEA_Y + LOCK_RISE, 0.75, 0.2)
+	sm.cam_scale = 1.4
+	sm.wind = 0.6
+	sm.eddy = 0.4
+	sm.drop = true
+	# the mountain stream, tumbling down the hillside in steps
+	var bn := c.add("burn", Vector2(78, -104), Vector2(87, -115), 4.6, 3.9, 0.6, 0.55)
+	bn.cam_scale = 1.3
+	bn.eddy = 1.7
+	bn.wind = 0.5
+	bn.drop = true
+	# it splits round a rocky island: the chute on the left, the pools on the right
+	var fk := c.add("fork", Vector2(87, -115), Vector2(101, -133), 3.6, 2.6, 2.0, 0.42)
+	fk.cam_scale = 1.8
+	fk.eddy = 1.4
+	fk.wind = 0.5
+	fk.drop = true
+	# down to the falls at the foot of the range
+	var fl := c.add("falls", Vector2(101, -133), Vector2(108, -149), 2.3, 1.8, 0.7, 0.55)
+	fl.cam_scale = 1.3
+	fl.eddy = 1.6
+	fl.wind = 0.6
+	fl.drop = true
+	# the far side is dry: a wadi out on to the desert
+	var wd := c.add("wadi", Vector2(108, -149), Vector2(120, -168), 1.3, 0.9, 1.0, 0.33)
+	wd.cam_scale = 1.6
+	wd.eddy = 1.0
+	wd.wind = 1.0
+	wd.half_w_end = 0.45
+	# the falaj: a stone channel that waters the palm grove and the old town
+	var fj := c.add("falaj", Vector2(120, -168), Vector2(127, -190), 0.9, 0.7, 0.3, 0.5)
+	fj.cam_scale = 1.1
+	fj.eddy = 0.6
+	fj.wind = 0.6
+	fj.bank = 0.4
+	fj.drop = true
+	# the new town's canal: an island of palms down the middle
+	var cn := c.add("canal", Vector2(127, -190), Vector2(135, -224), 0.55, 0.55, 2.3, 0.24)
+	cn.cam_scale = 1.9
+	cn.wind = 0.7
+	cn.eddy = 0.8
+	cn.bank = 0.9
+	cn.drop = true
+	# the creek: water taxis crossing, dhows along the wharf
+	var ck := c.add("creek", Vector2(135, -224), Vector2(142, -250), SEA_Y, SEA_Y, 2.8, 0.28)
+	ck.cam_scale = 2.2
+	ck.wind = 0.9
+	ck.eddy = 1.0
+	ck.bank = 0.9
 	# open water: the lobster-pot floats mark where the tide sets you back
-	var open := c.add("open", Vector2(19, -78), Vector2(36, -112), SEA_Y, SEA_Y, 3.2, 0.2)
+	var open := c.add("open", Vector2(142, -250), Vector2(159, -284), SEA_Y, SEA_Y, 3.2, 0.2)
 	open.cam_scale = 2.6
 	open.wind = 1.15
 	open.eddy = 1.0
 	open.open = true
 	# the Kestrel, drifting
-	var kes := c.add("kestrel", Vector2(36, -112), Vector2(40, -124), SEA_Y, SEA_Y, 2.4, 0.12)
+	var kes := c.add("kestrel", Vector2(159, -284), Vector2(163, -296), SEA_Y, SEA_Y, 2.4, 0.12)
 	kes.cam_scale = 2.4
 	kes.wind = 1.0
 	kes.open = true
 	for r: WaterCourse.Reach in c.reaches:
 		r.rain = 1.0
+	# the chute side of the island runs faster, the pools side slower
+	var mid := fk.point(fk.length * 0.5, -1.25)
+	c.add_force(Vector2(mid.x, mid.z), 7.0, fk.dir * 0.22)
+	var mid2 := fk.point(fk.length * 0.5, 1.3)
+	c.add_force(Vector2(mid2.x, mid2.z), 6.0, -fk.dir * 0.12)
 
 
 ## How big the swell runs on each stretch (metres) and its wavelength.
 func _swell_for(idx: int) -> Vector2:
 	match idx:
-		0: return Vector2(0.006, 1.4)
-		1: return Vector2(0.022, 1.8)
-		2: return Vector2(0.03, 2.1)
-		3: return Vector2(0.026, 1.5)
-		4: return Vector2(0.045, 2.4)
-		_: return Vector2(0.04, 2.4)
+		R_HARB: return Vector2(0.006, 1.4)
+		R_MOUTH: return Vector2(0.022, 1.8)
+		R_HEAD: return Vector2(0.03, 2.1)
+		R_GULLY: return Vector2(0.026, 1.5)
+		R_LOCH: return Vector2(0.014, 1.8)
+		R_CREEK: return Vector2(0.004, 1.4)
+		R_OPEN: return Vector2(0.045, 2.4)
+		R_KES: return Vector2(0.04, 2.4)
+		_: return Vector2(0.0, 2.0)          # rivers and canals: no swell
 
 
 # ------------------------------------------------------------- environment
@@ -132,9 +252,11 @@ func _build_environment() -> void:
 	super()
 	var hdr := Mats.tex("res://assets/hdri/dawn.hdr")
 	if hdr:
-		var psm := PanoramaSkyMaterial.new()
-		psm.panorama = hdr
-		env.sky.sky_material = psm
+		_sky_mat = ShaderMaterial.new()
+		_sky_mat.shader = load("res://shaders/sky_blend.gdshader")
+		_sky_mat.set_shader_parameter("sky_a", hdr)
+		_sky_mat.set_shader_parameter("sky_b", Mats.tex("res://assets/hdri/mountain.hdr"))
+		env.sky.sky_material = _sky_mat
 	_base_fog = 0.012
 	env.fog_density = _base_fog
 	env.fog_light_color = Color(0.78, 0.68, 0.6)
@@ -145,9 +267,57 @@ func _build_environment() -> void:
 
 
 func _dawn_sun() -> void:
-	# low in the east, ahead and to the right of the boat: the sea shines
-	sun.rotation_degrees = Vector3(-9, 155, 0)
-	sun.light_color = Color(1.0, 0.78, 0.55)
+	# low in the east, ahead and to the right of the boat: the sea shines;
+	# higher and whiter as the morning goes on, overhead in the desert
+	var p := maxf(_sky_pos, 0.0)
+	var dawn := Vector3(-9, 155, 0)
+	var morning := Vector3(-34, 130, 0)
+	var noon := Vector3(-62, 110, 0)
+	sun.rotation_degrees = dawn.lerp(morning, clampf(p, 0.0, 1.0)) if p <= 1.0 else morning.lerp(noon, clampf(p - 1.0, 0.0, 1.0))
+	var c_dawn := Color(1.0, 0.78, 0.55)
+	var c_morning := Color(1.0, 0.94, 0.86)
+	var c_noon := Color(1.0, 0.95, 0.88)
+	sun.light_color = c_dawn.lerp(c_morning, clampf(p, 0.0, 1.0)) if p <= 1.0 else c_morning.lerp(c_noon, clampf(p - 1.0, 0.0, 1.0))
+
+
+## Where the journey has got to, for the sky and the light: 0 dawn at the
+## harbour, 1 a clear morning in the mountains, 2 noon in the desert.
+func _journey_sky() -> float:
+	if ctl == null or ctl.where == null or number != 2:
+		return 0.0
+	var w := ctl.where
+	var t := clampf(w.s / w.reach.length, 0.0, 1.0)
+	match w.idx:
+		R_HARB, R_MOUTH, R_HEAD, R_GULLY: return 0.0
+		R_LOCH: return smoothstep(0.2, 1.0, t)
+		R_LOCK, R_SUMMIT, R_BURN, R_FORK: return 1.0
+		R_FALLS: return 1.0 + 0.45 * t
+		R_WADI: return 1.45 + 0.55 * t
+	return 2.0
+
+
+func _apply_sky(p: float) -> void:
+	if _sky_mat == null or absf(p - _sky_pos) < 0.01:
+		return
+	var crossed := (p > 1.0) != (_sky_pos > 1.0) or _sky_pos < 0.0
+	_sky_pos = p
+	if crossed:
+		var a := "dawn" if p <= 1.0 else "mountain"
+		var b := "mountain" if p <= 1.0 else "desert"
+		_sky_mat.set_shader_parameter("sky_a", Mats.tex("res://assets/hdri/%s.hdr" % a))
+		_sky_mat.set_shader_parameter("sky_b", Mats.tex("res://assets/hdri/%s.hdr" % b))
+	var k := p if p <= 1.0 else p - 1.0
+	_sky_mat.set_shader_parameter("mix_k", k)
+	# clear mountain air, then the desert's warm haze
+	_base_fog = lerpf(0.012, 0.005, clampf(p, 0.0, 1.0)) if p <= 1.0 else lerpf(0.005, 0.007, p - 1.0)
+	_fog_tint = Color(0.78, 0.68, 0.6).lerp(Color(0.72, 0.8, 0.9), clampf(p, 0.0, 1.0)) if p <= 1.0 \
+		else Color(0.72, 0.8, 0.9).lerp(Color(0.92, 0.84, 0.7), p - 1.0)
+	_base_sun = lerpf(1.8, 2.1, clampf(p, 0.0, 1.0)) if p <= 1.0 else lerpf(2.1, 2.5, p - 1.0)
+	if not night:
+		_dawn_sun()
+
+
+var _fog_tint := Color(0.78, 0.68, 0.6)
 
 
 func set_night(on: bool) -> void:
@@ -213,6 +383,12 @@ func _build_world() -> void:
 	b.flush(world)
 	_build_coast(world)
 	_build_open_sea(b, world)
+	b.flush(world)
+	# up the loch, over the mountains and through the desert town
+	Ch2Land.build(self, b, world)
+	b.flush(world)
+	town = Ch2Town.new()
+	town.build(self, b, world)
 	b.flush(world)
 	_build_kestrel(world)
 	_build_water(world)
@@ -317,13 +493,7 @@ func _build_coast(world: Node3D) -> void:
 	var cyaw := atan2(-hd.dir.y, hd.dir.x)      # its long side (x) along the shore
 	var cl := Scans.place(world, "coastal_cliff_01", hd.point(hd.length * 0.5, 9.5, -0.6), cyaw, 0.55)
 	cl.name = "Cliff"
-	# grassy top of the headland behind the cliff
-	var top := MeshKit.new()
-	var tops := [hd.point(-6.0, 11.0, 5.0), hd.point(hd.length + 20.0, 11.0, 5.0), hd.point(hd.length + 20.0, 60.0, 9.0), hd.point(-6.0, 60.0, 9.0)]
-	top.face(tops, Vector3.UP, Color(0.36, 0.4, 0.22))
-	var tm := MeshInstance3D.new()
-	tm.mesh = top.build(Mats.pbr("soil", 3.0, {"tint": Color(0.55, 0.62, 0.38)}))
-	world.add_child(tm)
+	# (the headland behind the cliff, and the mountains beyond, are Ch2Land's)
 	# rock shelves along the starboard edge, waves breaking on them
 	var s := 1.0
 	var i := 0
@@ -371,17 +541,17 @@ func _build_coast(world: Node3D) -> void:
 func _build_open_sea(b: WorldBuilder, world: Node3D) -> void:
 	b.zone = "open"
 	var R := course.reaches
-	for idx: int in [1, 2, 4, 5]:
+	for idx: int in [R_MOUTH, R_HEAD, R_OPEN, R_KES]:
 		var rr: WaterCourse.Reach = R[idx]
 		var s := 1.5
 		while s < rr.length:
-			for side: float in ([-1.0] if idx == 2 else [-1.0, 1.0]):
+			for side: float in ([-1.0] if idx == R_HEAD else [-1.0, 1.0]):
 				_pot_float(b, world, rr.point(s, side * (rr.hw(s) + 0.4), 0.0), s * 1.7 + side)
 			s += 4.5
 	# wreckage from the night's storm
-	var wreck := [[4, 6.0, 1.2, "wooden_crate_01", 0.5], [4, 15.0, -1.6, "Barrel_01", 0.35], [4, 22.0, 0.3, "cardboard_box_01", 0.6],
-		[4, 30.0, -0.6, "plastic_crate_01", 0.7], [2, 17.0, -1.4, "wooden_crate_01", 0.45], [5, 4.0, 1.1, "trashbag", 0.5],
-		[1, 13.0, -0.9, "can_rusted", 0.6], [4, 9.0, -2.2, "rubber_duck_toy", 0.35]]
+	var wreck := [[R_OPEN, 6.0, 1.2, "wooden_crate_01", 0.5], [R_OPEN, 15.0, -1.6, "Barrel_01", 0.35], [R_OPEN, 22.0, 0.3, "cardboard_box_01", 0.6],
+		[R_OPEN, 30.0, -0.6, "plastic_crate_01", 0.7], [R_HEAD, 17.0, -1.4, "wooden_crate_01", 0.45], [R_KES, 4.0, 1.1, "trashbag", 0.5],
+		[R_MOUTH, 13.0, -0.9, "can_rusted", 0.6], [R_OPEN, 9.0, -2.2, "rubber_duck_toy", 0.35], [R_LOCH, 14.0, -1.3, "Barrel_01", 0.4]]
 	for w: Array in wreck:
 		var rr: WaterCourse.Reach = R[w[0]]
 		var p: Vector3 = rr.point(w[1], w[2], 0.0)
@@ -392,14 +562,15 @@ func _build_open_sea(b: WorldBuilder, world: Node3D) -> void:
 		_floating.append({"node": n, "pos": p - Vector3(0, bx.position.y + bx.size.y * sink, 0), "yaw": rng.randf() * TAU, "ph": rng.randf() * 10.0})
 		colliders.circle(_xz(p), maxf(bx.size.x, bx.size.z) * 0.5 + 0.03, 0.9, "wreck")
 	# a launch crossing the open water, its wake to ride
-	var ow: WaterCourse.Reach = R[4]
+	var ow: WaterCourse.Reach = R[R_OPEN]
 	var ln := BoatKit.launch(Color(0.8, 0.8, 0.76), Color(0.5, 0.12, 0.1), 31)
 	traffic.add_shuttle(ln, [ow.point(20.0, -16.0, 0.0), ow.point(20.0, 16.0, 0.0)], 2.2, 5.0, 6.0)
 	# the tall ship on the horizon
 	var ship := Scans.place(world, "ship_pinnace", SHIP, 2.2, 1.0, 0.07)
 	ship.name = "TallShip"
 	var ship2 := BoatKit.fishing_boat(8.0, Color(0.5, 0.45, 0.2), 32)
-	traffic.add_moored(ship2, Vector3(58.0, SEA_Y, -70.0), 1.2, 1.4)
+	var lc: WaterCourse.Reach = R[R_LOCH]
+	traffic.add_moored(ship2, lc.point(9.0, 5.5, 0.0), atan2(lc.dir.x, lc.dir.y) + 0.3, 1.0)
 	# a gull riding the swell out here, lifting off as the boat comes by
 	wildlife.add_gull(ow.point(25.0, 0.9, 0.02), 0.0, ow.point(40.0, 8.0, 6.0), 1.6, ow.point(24.0, 0.6, 0.0))
 
@@ -417,7 +588,7 @@ func _pot_float(b: WorldBuilder, world: Node3D, p: Vector3, yaw: float) -> void:
 
 ## The Kestrel, broadside on and drifting, Papa on deck.
 func _build_kestrel(world: Node3D) -> void:
-	var kr: WaterCourse.Reach = course.reaches[5]
+	var kr: WaterCourse.Reach = course.reaches[R_KES]
 	var at := kr.point(kr.length + 3.2, 0.6, 0.0)
 	var yaw := atan2(-kr.dir.x, -kr.dir.y) + PI * 0.5
 	kestrel = make_kestrel()
@@ -439,21 +610,21 @@ func _build_kestrel(world: Node3D) -> void:
 static func make_kestrel() -> Node3D:
 	var k := BoatKit.fishing_boat(8.0, Color(0.1, 0.3, 0.45), 40)
 	k.name = "Kestrel"
+	# her name, sign-written on the bulwarks either side of the bow
+	BoatKit.tag_layer(k, 11)
 	for sx: float in [-1.0, 1.0]:
-		var lbl := Label3D.new()
-		lbl.text = "KESTREL"
-		lbl.font_size = 96
-		lbl.pixel_size = 0.004
-		lbl.modulate = Color(0.95, 0.94, 0.9)
-		lbl.outline_size = 0
-		lbl.position = Vector3(sx * 1.33, 0.55, -2.4)
-		lbl.rotation.y = sx * PI * 0.5
-		k.add_child(lbl)
+		BoatKit.painted_name(k, "res://assets/gen/name_kestrel.png", Vector3(sx * 0.8, 1.02, -2.45),
+			Vector3(sx, 0, 0), Vector3(0, 0, -sx), 1.2, 0.7, 1 << 11)
 	var pp := PersonKit.make("papa")
 	pp.name = "Papa"
 	k.add_child(pp)
 	PersonKit.pose(pp, "stand")
 	return k
+
+
+## Where the sea is finely divided so the swell shows: (centre x, z, size x, z).
+func _sea_patches() -> Array:
+	return [[30.0, -60.0, 100.0, 160.0], [160.0, -280.0, 80.0, 80.0]]
 
 
 func _build_water(world: Node3D) -> void:
@@ -463,23 +634,33 @@ func _build_water(world: Node3D) -> void:
 	m.set_shader_parameter("wave_strength", 0.35)
 	m.set_shader_parameter("absorb", Vector3(3.0, 1.6, 1.2))
 	m.set_shader_parameter("streaks", 0.15)
-	var near := PlaneMesh.new()
-	near.size = Vector2(110, 160)
-	near.subdivide_width = 180
-	near.subdivide_depth = 260
-	var mi := MeshInstance3D.new()
-	mi.mesh = near
-	mi.material_override = m
-	mi.position = Vector3(25, SEA_Y, -62)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.name = "Water_sea"
-	world.add_child(mi)
-	# the far sea, flat, to the horizon
+	for pt: Array in _sea_patches():
+		var near := PlaneMesh.new()
+		near.size = Vector2(pt[2], pt[3])
+		near.subdivide_width = int(pt[2] * 1.64)
+		near.subdivide_depth = int(pt[3] * 1.64)
+		var mi := MeshInstance3D.new()
+		mi.mesh = near
+		mi.material_override = m
+		mi.position = Vector3(pt[0], SEA_Y, pt[1])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.name = "Water_sea"
+		world.add_child(mi)
+	# the far sea, flat, to the horizon: 20 m squares round the patches
 	var k := MeshKit.new()
 	var y := SEA_Y - 0.002
-	k.face([Vector3(-30, y, -142), Vector3(-30, y, 18), Vector3(-400, y, 18), Vector3(-400, y, -142)], Vector3.UP)
-	k.face([Vector3(80, y, -142), Vector3(80, y, 18), Vector3(400, y, 18), Vector3(400, y, -142)], Vector3.UP)
-	k.face([Vector3(-400, y, -142), Vector3(400, y, -142), Vector3(400, y, -500), Vector3(-400, y, -500)], Vector3.UP)
+	var cell := 20.0
+	for gx in range(-20, 22):
+		for gz in range(-26, 2):
+			var x0 := gx * cell
+			var z0 := gz * cell
+			var hole := false
+			for pt: Array in _sea_patches():
+				if x0 >= pt[0] - pt[2] * 0.5 - 0.01 and x0 + cell <= pt[0] + pt[2] * 0.5 + 0.01 \
+						and z0 >= pt[1] - pt[3] * 0.5 - 0.01 and z0 + cell <= pt[1] + pt[3] * 0.5 + 0.01:
+					hole = true
+			if not hole:
+				k.face([Vector3(x0, y, z0 + cell), Vector3(x0 + cell, y, z0 + cell), Vector3(x0 + cell, y, z0), Vector3(x0, y, z0)], Vector3.UP)
 	var far := MeshInstance3D.new()
 	far.mesh = k.build()
 	far.material_override = m
@@ -501,8 +682,12 @@ func _build_gameplay() -> void:
 	add_child(props)
 	# lucky stars, blown out to sea in the storm
 	var star_cols := [Color(1.0, 0.45, 0.55), Color(0.35, 0.65, 1.0), Color(1.0, 0.8, 0.2), Color(0.5, 0.9, 0.5), Color(0.8, 0.55, 1.0), Color(1.0, 0.6, 0.25)]
-	var spots := [[0, 8.0, 0.4], [0, 17.0, -0.5], [1, 7.0, 0.6], [2, 4.0, 0.5], [2, 16.5, -0.2], [2, 29.0, 1.2],
-		[3, 6.0, 0.0], [4, 7.0, -1.8], [4, 18.0, 1.6], [4, 33.0, -0.4], [5, 6.0, 0.8]]
+	var spots := [[R_HARB, 8.0, 0.4], [R_HARB, 17.0, -0.5], [R_MOUTH, 7.0, 0.6], [R_HEAD, 4.0, 0.5], [R_HEAD, 16.5, -0.2], [R_HEAD, 29.0, 1.2],
+		[R_GULLY, 6.0, 0.0], [R_LOCH, 8.0, -1.4], [R_LOCH, 21.0, 1.2], [R_LOCK, 2.5, 0.3], [R_SUMMIT, 6.0, -0.3],
+		[R_BURN, 5.0, -0.22], [R_FORK, 6.0, -1.3], [R_FORK, 10.0, -1.1], [R_FORK, 14.0, -1.4], [R_FORK, 11.0, 1.35],
+		[R_FALLS, 8.0, -0.2], [R_WADI, 6.0, 0.4], [R_WADI, 16.0, -0.5], [R_FALAJ, 9.0, 0.0], [R_FALAJ, 18.0, 0.0],
+		[R_CANAL, 9.0, -1.4], [R_CANAL, 15.0, -1.5], [R_CANAL, 21.0, 1.5], [R_CANAL, 27.0, 1.3], [R_CREEK, 9.0, -1.2], [R_CREEK, 19.0, 1.4],
+		[R_OPEN, 7.0, -1.8], [R_OPEN, 18.0, 1.6], [R_OPEN, 33.0, -0.4], [R_KES, 6.0, 0.8]]
 	for i in spots.size():
 		var sp: Array = spots[i]
 		var rr: WaterCourse.Reach = R[sp[0]]
@@ -533,6 +718,14 @@ func _physics_process(dt: float) -> void:
 	Swell.amp = lerpf(Swell.amp, sw.x, 1.0 - exp(-dt * 0.5))
 	Swell.length = lerpf(Swell.length, sw.y, 1.0 - exp(-dt * 0.5))
 	Swell.dir = Vector2(-0.35, 1.0).normalized()
+	if number == 2:
+		_apply_sky(_journey_sky() if state != "menu" else 0.0)
+	if _lock_busy and lock:
+		# the boat rides the rising water in the chamber
+		var y := lock.r.water_y(LOCK_S0) + LOCK_RISE * lock.level
+		var tgt := lock.r.point(LOCK_S1 - 1.4, 0.0)
+		ctl.pos = Vector3(lerpf(ctl.pos.x, tgt.x, 1.0 - exp(-dt * 0.3)), y, lerpf(ctl.pos.z, tgt.z, 1.0 - exp(-dt * 0.3)))
+		ctl.heading = lerp_angle(ctl.heading, atan2(lock.r.dir.x, lock.r.dir.y), 1.0 - exp(-dt * 0.4))
 	for f: Dictionary in _floating:
 		var n: Node3D = f.node
 		var p: Vector3 = f.pos
@@ -553,19 +746,43 @@ func _check_world_events(_dt: float) -> void:
 			_update_crayon_label()
 			if not benchmark:
 				hud.flash("A lucky star — %d of %d" % [_star_count(), _star_total()], 2.0)
-	_beat("tide", w.idx == 0 and w.s > 3.0, "The tide is going out. It will carry me — just keep off the wall.")
-	_beat("light", w.idx == 1 and w.s > 2.0, "Nell's lighthouse. It burned all night, and still no Kestrel.")
-	_beat("rocks", w.idx == 2 and w.s > 2.0, "Rocks under the headland. The waves break white on them — stay out in the swell.")
-	_beat("seal_rock", w.idx == 2 and w.s > 18.0, "Papa calls these the Teeth. He always goes round the outside.")
-	_beat("gully", w.idx == 3 and w.s > 0.5, "The gully — narrow, but the sea is calmer in here.")
-	_beat("open", w.idx == 4 and w.s > 1.5, "Open sea. The swell is bigger out here: let it lift you, don't fight it.")
-	_beat("ship", w.idx == 4 and w.s > 8.0, "A tall ship riding at anchor. Even she waited out the storm.")
-	_beat("launch2", w.idx == 4 and w.s > 15.0, "A launch — ride its wake, but not too close.")
-	_beat("see", w.idx == 5 and w.s > 1.0, "There — a blue hull, low in the water. KESTREL.")
-	if w.idx == 5 and w.s > w.reach.length - 1.2 and state == "play":
+	_beat("tide", w.idx == R_HARB and w.s > 3.0, "The tide is going out. It will carry me — just keep off the wall.")
+	_beat("light", w.idx == R_MOUTH and w.s > 2.0, "Nell's lighthouse. It burned all night, and still no Kestrel.")
+	_beat("rocks", w.idx == R_HEAD and w.s > 2.0, "Rocks under the headland. The waves break white on them — stay out in the swell.")
+	_beat("seal_rock", w.idx == R_HEAD and w.s > 18.0, "Papa calls these the Teeth. He always goes round the outside.")
+	_beat("gully", w.idx == R_GULLY and w.s > 0.5, "The gully — narrow, but the sea is calmer in here.")
+	_beat("open", w.idx == R_OPEN and w.s > 1.5, "Open sea. The swell is bigger out here: let it lift you, don't fight it.")
+	_beat("loch", w.idx == R_LOCH and w.s > 2.0, "The flood tide is running up the loch, into the mountains. No Kestrel out here — Papa would have run for shelter.")
+	_beat("lock_see", w.idx == R_LOCH and w.s > 22.0, "A lock at the head of the loch — and the canal climbs on up the mountainside.")
+	_beat("lock_in", w.idx == R_LOCK and w.s > 1.0, "Into the lock. The walls go up and up.")
+	if w.idx == R_LOCK and w.s > LOCK_S1 - 2.6 and state == "play" and not _lock_busy and lock and lock.level < 0.5:
+		_work_lock()
+	_beat("summit", w.idx == R_SUMMIT and w.s > 1.0, "Up on the mountain canal. Snow on the tops, and the whole loch below.")
+	_beat("weir", w.idx == R_SUMMIT and w.s > 9.0, "The canal spills over a weir into a mountain stream. Down we go!")
+	_beat("burn", w.idx == R_BURN and w.s > 1.5, "The stream tumbles down the hill in steps. Keep off the rocks!")
+	_beat("fork", w.idx == R_FORK and w.s > 0.5, "An island splits the stream: the chute on the left is fast, with stars in it; the pools on the right are gentle.")
+	_beat("falls", w.idx == R_FALLS and w.s > 1.0, "Falls ahead — over the edge and down to the plain.")
+	_beat("wadi", w.idx == R_WADI and w.s > 1.0, "The other side of the mountains is dry. Sand, and a riverbed that's mostly stones.")
+	_beat("falaj", w.idx == R_FALAJ and w.s > 0.8, "A stone channel carries the water to the palms — and on into town.")
+	_beat("canal", w.idx == R_CANAL and w.s > 1.0, "A canal through the new town. Palms down the middle: the souk's shady arcade on the left, the promenade and the traffic on the right.")
+	_beat("souk", w.idx == R_CANAL and w.s > 5.0 and w.d < -0.5, "Under the arcade: cool and dry, and it smells of spice.")
+	_beat("creek", w.idx == R_CREEK and w.s > 1.0, "The creek. Water taxis cross all day — mind their wakes.")
+	_beat("ship", w.idx == R_OPEN and w.s > 8.0, "A tall ship riding at anchor. Even she waited out the storm.")
+	_beat("launch2", w.idx == R_OPEN and w.s > 15.0, "A launch — ride its wake, but not too close.")
+	_beat("see", w.idx == R_KES and w.s > 1.0, "There — a blue hull, low in the water. KESTREL.")
+	if w.idx == R_KES and w.s > w.reach.length - 1.2 and state == "play":
 		_begin_outro()
-	ctl.sheltered = w.idx == 3 and absf(w.s - ARCH_S) < 2.2
-	_beat("arch", ctl.sheltered, "Under the rock arch — out of the wind and the showers. The paper can dry a little.")
+	ctl.sheltered = (w.idx == R_GULLY and absf(w.s - ARCH_S) < 2.2) or (town != null and town.in_arcade(ctl.pos))
+	_beat("arch", w.idx == R_GULLY and ctl.sheltered, "Under the rock arch — out of the wind and the showers. The paper can dry a little.")
+	# no rain in the desert, whatever the morning was doing
+	if weather.kind == "changing" and _sky_pos > 0.6 and weather.cycle.size() > 1:
+		weather.cycle = [["clearing", 999.0]]
+		weather.set_kind("changing")
+	# hot dry air: whatever the sky does, the paper dries fast out here
+	if number == 2:
+		var hot := clampf(_sky_pos - 1.0, 0.0, 1.0)
+		ctl.rain_scale = lerpf(0.45, 0.12, hot)
+		ctl.air_dry = lerpf(0.012, 0.035, hot)
 
 
 func _update_crayon_label() -> void:
@@ -592,6 +809,22 @@ func _audio_zones() -> void:
 			v = {"amb_sea": 0.6, "amb_waterfall": 0.45, "amb_channel": 0.6, "amb_rain_open": 0.6 * weather.rain}
 		"headland":
 			v = {"amb_sea": 0.85, "amb_waterfall": 0.3, "amb_rain_open": 0.7 * weather.rain}
+		"loch":
+			v = {"amb_sea": 0.55, "amb_wind": 0.4, "amb_rain_open": 0.6 * weather.rain}
+		"lock":
+			v = {"amb_channel": 0.5, "amb_waterfall": 0.9 if _lock_busy else 0.15, "amb_wind": 0.15}
+		"summit":
+			v = {"amb_channel": 0.35, "amb_wind": 0.6, "amb_waterfall": 0.25 + 0.6 * (ctl.where.t if ctl.where else 0.0)}
+		"burn", "fork", "falls":
+			v = {"amb_brook": 1.0, "amb_waterfall": 0.45, "amb_wind": 0.35}
+		"wadi":
+			v = {"amb_brook": 0.55, "amb_wind": 0.6}
+		"falaj":
+			v = {"amb_channel": 0.8, "amb_city": 0.25, "amb_wind": 0.25}
+		"canal":
+			v = {"amb_channel": 0.4, "amb_city": 0.9}
+		"creek":
+			v = {"amb_sea": 0.4, "amb_city": 0.6, "amb_engine": 0.25}
 		_:
 			v = {"amb_sea": 1.0, "amb_rain_open": 0.8 * weather.rain}
 	_set_beds(v)
@@ -599,12 +832,14 @@ func _audio_zones() -> void:
 		var track := "harbour"
 		match n:
 			"gully": track = "tunnel"
+			"loch", "lock", "summit", "burn", "fork", "falls": track = "mountain"
+			"wadi", "falaj", "canal", "creek": track = "desert"
 			"open", "kestrel": track = "dawn"
 		if weather.storminess > 0.75:
 			track = "storm"
 		audio.zone_music(track, 0.3)
-	audio.echo(n == "gully")
-	env.fog_light_color = env.fog_light_color.lerp(Color(0.05, 0.06, 0.08) if night else Color(0.78, 0.68, 0.6), 0.05)
+	audio.echo(n == "gully" or (n == "lock" and ctl.where != null and ctl.where.s > LOCK_S0))
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.05, 0.06, 0.08) if night else _fog_tint, 0.05)
 
 
 # ------------------------------------------------------------------ ending
@@ -642,10 +877,10 @@ func _begin_outro() -> void:
 	cam.shot(papa.global_position + papa.global_basis.z * 1.6 + Vector3(0, 1.6, 0), papa.global_position + Vector3(0, 1.45, 0), 1.5, 35.0)
 	hud.say("Inside, in his daughter's crayon: \"PAPA — COME HOME. THE LIGHT IS FOR YOU.\"", 5.0)
 	await get_tree().create_timer(5.2).timeout
-	# he turns, and sees the lighthouse beam sweeping the dawn
-	var lh := LIGHT2 + Vector3(0, 15.0, 0)
-	cam.shot(kp + (kp - lh).normalized() * 6.0 + Vector3(0, 3.0, 0), lh, 3.0, 40.0)
-	hud.say("Far behind, the lighthouse is still turning. Nell kept it lit all night — so he could find his way.", 5.0)
+	# he looks back the way the little boat came: the town, the mountains
+	var back := Vector3(130.0, 6.0, -205.0)
+	cam.shot(kp + (kp - back).normalized() * 6.0 + Vector3(0, 3.0, 0), back, 3.0, 40.0)
+	hud.say("Up the loch, over the mountains, through the town — all that way, to find him. Home is the long way round the coast.", 5.5)
 	await get_tree().create_timer(5.4).timeout
 	hud.say("He goes below. A cough, a splutter… the engine catches.", 4.0)
 	audio.sfx("sfx_engine", -3.0, 0.0)
@@ -671,6 +906,73 @@ func _begin_outro() -> void:
 	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d\n\n%s\n\nNext: Chapter 3 — Homecoming" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), _bank_run()])
 	if benchmark:
 		_show_bench()
+
+
+## The deep lock: gates shut behind, the paddles drawn, the chamber fills and
+## lifts the boat up the walls; then the top gates swing open on the canal.
+func _work_lock() -> void:
+	_lock_busy = true
+	ctl.state = "frozen"
+	ctl.vel = Vector3.ZERO
+	var r := lock.r
+	var side := Vector3(r.right.x, 0, r.right.y)
+	var fwd := Vector3(r.dir.x, 0, r.dir.y)
+	var mid := r.point((LOCK_S0 + LOCK_S1) * 0.5, 0.0, 0.0)
+	if keeper:
+		keeper.visible = true
+		PersonKit.pose(keeper, "work")
+	cam.shot(mid + side * 3.2 + fwd * -5.0 + Vector3(0, LOCK_RISE + 2.4, 0), ctl.pos, 1.5, 50.0)
+	hud.say("The lock-keeper leans on the beams. The bottom gates swing shut behind you.", 3.5)
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void: lock.set_gates(1.0 - k, 0.0), 0.0, 1.0, 3.0).set_trans(Tween.TRANS_SINE)
+	audio.sfx("sfx_bump", -6.0, 0.0)
+	await get_tree().create_timer(3.4).timeout
+	if state != "play":
+		return
+	lock.boil.emitting = true
+	cam.shot(ctl.pos + side * 0.9 - fwd * 1.6 + Vector3(0, 0.25, 0), ctl.pos + fwd * 2.0 + Vector3(0, 2.5, 0), 2.0, 55.0)
+	hud.say("The paddles are up. Water thunders in, and the boat rises — up the dripping walls, five metres, to the sky.", 5.0)
+	var fill := create_tween()
+	fill.tween_method(func(k: float) -> void: lock.set_level(k), 0.0, 1.0, 10.0).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(5.0).timeout
+	if state != "play":
+		return
+	cam.shot(mid + side * 4.5 + fwd * 3.0 + Vector3(0, LOCK_RISE + 3.2, 0), ctl.pos, 3.0, 45.0)
+	await get_tree().create_timer(5.2).timeout
+	if state != "play":
+		return
+	lock.boil.emitting = false
+	var op := create_tween()
+	op.tween_method(func(k: float) -> void: lock.set_gates(0.0, k), 0.0, 1.0, 3.0).set_trans(Tween.TRANS_SINE)
+	hud.say("The top gates open on the mountain canal.", 3.0)
+	await get_tree().create_timer(2.6).timeout
+	if state != "play":
+		return
+	_lock_busy = false
+	var sm: WaterCourse.Reach = course.reaches[R_SUMMIT]
+	ctl.place(sm.point(0.3, 0.0), atan2(sm.dir.x, sm.dir.y), ctl.wet, ctl.damage)
+	_on_reach_changed(R_SUMMIT)
+	cam.release(1.5)
+	if keeper:
+		PersonKit.pose(keeper, "wave")
+
+
+## The lock as the boat finds it, starting from checkpoint `cp`.
+func _reset_lock(cp: int) -> void:
+	if lock == null:
+		return
+	_lock_busy = false
+	var above := cp < checkpoints.size() and int(checkpoints[cp].idx) > R_LOCK
+	lock.set_level(1.0 if above else 0.0)
+	lock.set_gates(0.0 if above else 1.0, 1.0 if above else 0.0)
+	lock.boil.emitting = false
+	if keeper:
+		PersonKit.pose(keeper, "stand")
+
+
+func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
+	super(cp, reset_run, keep_pos)
+	_reset_lock(cp)
 
 
 func _xz(p: Vector3) -> Vector2:

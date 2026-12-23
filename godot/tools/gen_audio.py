@@ -455,6 +455,69 @@ def engine_start():
     return reverb(x, 1.2, 0.2)
 
 
+# --------------------------------------------------- mountains, desert, ice
+def brook(sec, ch):
+    """A mountain stream over stones: dense bright bubbles, a churning bed."""
+    n = int((sec + 0.6) * SR)
+    mod = np.interp(np.arange(n), np.linspace(0, n, 70), rng.uniform(0.6, 1.0, 70))
+    x = band(rng.standard_normal(n), 400, 5000) * 0.11 * mod
+    x += band(pink(n), 80, 600) * 0.12
+    for _ in range(int(sec * 260)):
+        add(x, rng.uniform(0, n), bubble(rng.uniform(500, 2600), rng.uniform(0.004, 0.018), rise=rng.uniform(1.1, 1.6)), rng.lognormal(-2.8, 0.7))
+    return loopify(x)
+
+
+def wind(sec, ch, lo=120, hi=900, gusts=8, whistle=0.0):
+    """Wind over rock and snow: brown noise swept by slow gusts, a high hiss
+    on the strongest; with `whistle`, a faint resonant moan."""
+    n = int((sec + 0.6) * SR)
+    g = np.interp(np.arange(n), np.linspace(0, n, gusts + 2), rng.uniform(0.25, 1.0, gusts + 2)) ** 1.6
+    x = band(brown(n), lo, hi) * 0.6 * g
+    x += band(rng.standard_normal(n), 2500, 7000) * 0.03 * g ** 2
+    if whistle > 0:
+        t = np.arange(n) / SR
+        f = 420 + 60 * np.sin(2 * np.pi * t / sec * 2)
+        x += np.sin(2 * np.pi * np.cumsum(f) / SR) * whistle * g ** 3 * 0.05
+    return loopify(x)
+
+
+def city(sec, ch):
+    """A town at noon from the water: traffic hum, tyres passing, a far horn."""
+    n = int((sec + 0.6) * SR)
+    x = band(pink(n), 50, 700) * 0.25
+    for _ in range(int(sec * 0.9)):
+        m = int(rng.uniform(2.0, 4.0) * SR)
+        t = np.linspace(-1, 1, m)
+        swell = np.exp(-t ** 2 * 5)
+        car = band(rng.standard_normal(m), 150, 2200) * swell * 0.35
+        add(x, rng.uniform(0, n - m), car, rng.uniform(0.4, 1.0))
+    for _ in range(2):
+        m = int(0.35 * SR)
+        t = np.arange(m) / SR
+        f0 = rng.uniform(380, 480)
+        horn = (np.sin(2 * np.pi * f0 * t) + 0.5 * np.sin(2 * np.pi * f0 * 1.26 * t)) * np.minimum(1, t / 0.02) * np.minimum(1, (0.35 - t) / 0.05)
+        add(x, rng.uniform(0, n - m), band(horn, 200, 3000), 0.05)
+    return loopify(x)
+
+
+def birds(sec, ch):
+    """Woodland: a few small birds, chirps and short trills, far and near."""
+    n = int((sec + 0.6) * SR)
+    x = band(pink(n), 200, 3000) * 0.02
+    for _ in range(int(sec * 3)):
+        f0 = rng.uniform(2800, 5200)
+        notes = rng.integers(1, 6)
+        at = rng.uniform(0, n - SR)
+        amp = rng.lognormal(-2.2, 0.6)
+        for k in range(notes):
+            m = int(rng.uniform(0.04, 0.09) * SR)
+            t = np.arange(m) / SR
+            f = f0 * (1 + rng.uniform(-0.15, 0.25) * t / t[-1])
+            c = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / t[-1]) ** 2
+            add(x, at + k * rng.uniform(0.07, 0.12) * SR, c, amp)
+    return loopify(reverb(x, 1.2, 0.25))
+
+
 def main():
     write('amb_rain_open', norm(stereo(rain_open, 12), 0.7))
     write('amb_rain_roof', norm(stereo(rain_roof, 10), 0.7))
@@ -489,6 +552,13 @@ if __name__ == '__main__':
         write('sfx_foghorn', norm(foghorn(), 0.9))
         write('sfx_bell', norm(bell_buoy(), 0.7))
         write('amb_engine', norm(stereo(lambda s, c: engine_run(), 6), 0.6))
+        sys.exit(0)
+    if 'lands' in sys.argv:
+        write('amb_brook', norm(stereo(brook, 10), 0.75))
+        write('amb_wind', norm(stereo(lambda s, c: wind(s, c), 14), 0.6))
+        write('amb_ice', norm(stereo(lambda s, c: wind(s, c, 90, 700, 6, 1.0), 16), 0.6))
+        write('amb_city', norm(stereo(city, 16), 0.6))
+        write('amb_birds', norm(stereo(birds, 14), 0.6))
         sys.exit(0)
     if 'sea' in sys.argv:
         write('amb_sea', norm(stereo(sea, 16), 0.7))

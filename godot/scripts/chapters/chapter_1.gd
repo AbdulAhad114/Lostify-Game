@@ -899,16 +899,11 @@ func _build_harbour_finale(b: WorldBuilder, world: Node3D) -> void:
 	buoy.add_child(ring)
 	# a lit navigation buoy (photo-scanned) marks the edge of the fairway
 	Scans.place(world, "ocean_buoy", hr.point(24.0, -7.5, 0.0), 0.0, 1.0, 0.3)
-	var lbl := Label3D.new()
-	lbl.text = "KESTREL"
-	lbl.font_size = 40
-	lbl.pixel_size = 0.0022
-	lbl.modulate = Color(0.95, 0.93, 0.88)
-	lbl.outline_size = 0
-	lbl.position = Vector3(0, 0.62, 0)
-	lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	lbl.no_depth_test = false
-	buoy.add_child(lbl)
+	# the boat's name painted on the buoy, facing up the harbour
+	bm.layers |= 1 << 11
+	var back := -Vector3(hr.dir.x, 0, hr.dir.y)
+	BoatKit.painted_name(buoy, "res://assets/gen/name_kestrel.png", Vector3(0, 0.17, 0) + back * 0.25,
+		back, back.cross(Vector3.UP), 0.4, 0.4, 1 << 11)
 	colliders.circle(Vector2(buoy.position.x, buoy.position.z), 0.3, 0.3, "buoy")
 	# tyres hung on the pier face as fenders, a lifebuoy, gear on the pier
 	var rt := atan2(hr.right.x, hr.right.y)

@@ -31,6 +31,18 @@ SLOTS = {
     'corrugated': (['corrugated_iron', 'corrugated_iron_02', 'corrugated_iron_03'], ['corrugated'], '1k'),
     'cobble': (['cobblestone_floor_001', 'cobblestone_05', 'cobblestone_floor_03', 'cobblestone_pavement'], ['cobble', 'sett'], '1k'),
     'stone_wall': (['stone_wall', 'stone_brick_wall_001', 'castle_wall_slates', 'stone_wall_04'], ['stone wall', 'masonry'], '1k'),
+    # Chapter 2's mountains and desert town, Chapter 3's ice and forest
+    'grass_rock': (['aerial_grass_rock', 'grass_path_2'], ['grass rock'], '1k'),
+    'snow': (['snow_02', 'snow_01', 'snow_floor'], ['snow'], '1k'),
+    'sand': (['aerial_sand', 'sand_01', 'dense_sand'], ['sand'], '1k'),
+    'forest_floor': (['forest_floor', 'forest_ground_04', 'forest_leaves_02'], ['forest'], '1k'),
+    'stucco': (['beige_wall_001', 'white_stucco', 'clay_plaster'], ['stucco', 'plaster'], '1k'),
+    'sandstone': (['large_sandstone_blocks_01', 'sandstone_blocks_05', 'large_sandstone_blocks'], ['sandstone'], '1k'),
+    'mossy_wall': (['mossy_stone_wall', 'mossy_brick', 'stone_wall'], ['mossy'], '1k'),
+    'paving': (['granite_tile', 'large_grey_tiles', 'stone_tiles'], ['tile'], '1k'),
+    'palm_bark': (['palm_tree_bark', 'palm_bark'], ['palm'], '1k'),
+    'pine_bark': (['pine_bark', 'knotted_pine_bark', 'bark_brown_02'], ['bark'], '1k'),
+    'black_sand': (['coast_sand_05', 'coast_sand_01', 'damp_beach_sand'], ['beach'], '1k'),
 }
 HDRI = (['overcast_soil_puresky', 'kloofendal_overcast_puresky', 'cloudy_vondelpark', 'overcast_sky'], ['overcast'], '2k')
 # Chapter 2's dawn after the storm
@@ -120,6 +132,21 @@ def main():
         url = file_url(get_json(f'{API}/files/{aid}'), ['hdri'], res, 'hdr')
         open(dawn, 'wb').write(get(url))
         print(f'dawn: {aid} ({res})')
+
+    # one sky per new place: the mountains in the morning, the desert at
+    # noon, the ice under a white sky and the forest in mist (1k: the sky is
+    # backdrop, the light comes from the sun)
+    for name, prefs, words in [('mountain', ['kloofendal_43d_clear_puresky', 'kloofendal_48d_partly_cloudy_puresky'], ['clear']),
+                               ('desert', ['qwantani_noon_puresky', 'syferfontein_1d_clear_puresky'], ['noon']),
+                               ('ice', ['snow_field_puresky', 'winter_sky'], ['snow']),
+                               ('forest', ['kloofendal_misty_morning_puresky', 'kloofendal_28d_misty_puresky'], ['misty'])]:
+        aid, info = pick('hdris', prefs, words)
+        credits.append((f'sky ({name})', aid, info.get('name', aid)))
+        path = os.path.join(ROOT, 'hdri', f'{name}.hdr')
+        if not os.path.exists(path):
+            url = file_url(get_json(f'{API}/files/{aid}'), ['hdri'], '1k', 'hdr')
+            open(path, 'wb').write(get(url))
+            print(f'{name}: {aid} (1k)')
 
     # keep the sections other tools write (## People, ## Props)
     cred = os.path.join(ROOT, 'CREDITS.md')

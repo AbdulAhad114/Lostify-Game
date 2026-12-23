@@ -319,6 +319,40 @@ static func narrowboat(length := 9.0, cabin_col := Color(0.12, 0.3, 0.2), trim :
 
 ## A harbour fishing boat: a beamy V hull, a wheelhouse aft, a mast and boom,
 ## a net drum, fish boxes and orange buoys.
+## A name sign-written on a surface: a decal projected inward along -`out`
+## (the outward normal of the surface), the letters running along `along`,
+## so it lies on the hull's curve like paint. Only meshes on `mask`'s render
+## layers take it, so nothing else nearby gets lettered.
+static func painted_name(parent: Node3D, tex_path: String, centre: Vector3, out: Vector3, along: Vector3, width: float, depth: float, mask: int) -> Decal:
+	var dc := Decal.new()
+	dc.name = "Name"
+	dc.texture_albedo = load(tex_path)
+	var tex := dc.texture_albedo
+	var h := width * float(tex.get_height()) / float(tex.get_width())
+	dc.size = Vector3(width, depth, h)
+	var y := out.normalized()
+	var x := along.normalized()
+	var z := x.cross(y).normalized()
+	dc.transform = Transform3D(Basis(x, y, z), centre)
+	dc.cull_mask = mask
+	dc.normal_fade = 0.35
+	dc.upper_fade = 0.0
+	dc.lower_fade = 0.0
+	dc.albedo_mix = 1.0
+	dc.modulate = Color(1, 1, 1, 0.95)
+	parent.add_child(dc)
+	return dc
+
+
+## Puts every mesh under `n` on render layer `bit` as well as its own, so a
+## decal can single it out.
+static func tag_layer(n: Node, bit: int) -> void:
+	if n is VisualInstance3D:
+		(n as VisualInstance3D).layers |= 1 << bit
+	for c in n.get_children():
+		tag_layer(c, bit)
+
+
 static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ := 3, hand := false) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
