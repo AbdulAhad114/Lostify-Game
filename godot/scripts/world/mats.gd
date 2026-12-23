@@ -111,6 +111,11 @@ static func water(rain := 1.0, speed := Vector2(0, -0.28), murk := Color(0.26, 0
 	m.set_shader_parameter("rain", rain)
 	m.set_shader_parameter("flow", speed)
 	m.set_shader_parameter("murk", murk)
+	# a second pass lays the sun's shadows on the surface
+	var sh := ShaderMaterial.new()
+	sh.shader = load("res://shaders/water_shadow.gdshader")
+	sh.render_priority = 1          # after the water itself, so it lands on top
+	m.next_pass = sh
 	waters.append(m)
 	return m
 
@@ -124,6 +129,8 @@ static func _shared(key: String, make: Callable) -> Variant:
 static func set_water_param(param: String, value: Variant) -> void:
 	for m in waters:
 		m.set_shader_parameter(param, value)
+		if m.next_pass is ShaderMaterial and (param == "swell" or param == "swell_t" or param == "shade"):
+			(m.next_pass as ShaderMaterial).set_shader_parameter(param, value)
 
 
 static func reset() -> void:

@@ -1891,6 +1891,10 @@ func _process(dt: float) -> void:
 			rain.set_covered(w.reach.covered and absf(w.d) < 1.2)
 	Mats.set_water_param("boat_pos", boat.global_position if boat.visible else Vector3(0, -100, 0))
 	Mats.set_water_param("boat_speed", ctl.speed_through_water() + ctl.vel.length() * 0.3)
+	Mats.set_water_param("boat_dir", Vector2(sin(ctl.heading), cos(ctl.heading)))
+	Mats.set_water_param("boat_size", boat.waterline)
+	# shadows on the water: full in clear sun, gentle under moonlight or cloud
+	Mats.set_water_param("shade", 0.45 * clampf(sun.light_energy / 1.3, 0.0, 1.0) if sun.visible else 0.0)
 	Mats.set_water_param("jet_pos", Vector3(StreetKit.CURB_X - 0.11, -0.03, -4.0))
 	Mats.set_water_param("stir", PackedVector4Array(wildlife.stirrers()))
 	if _beam:

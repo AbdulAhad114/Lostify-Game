@@ -41,6 +41,7 @@ var _twin: Node3D
 ## The paper folds (Rewards.BOATS) and how each one stretches the fold.
 const PAPER_FOLDS := {"paper": Vector3.ONE, "canoe": Vector3(0.8, 0.72, 1.45), "tub": Vector3(1.25, 0.85, 0.8),
 	"tall": Vector3(0.92, 1.35, 1.0), "waxed": Vector3.ONE, "card": Vector3(1.05, 0.95, 1.05), "twin": Vector3(0.62, 0.75, 0.8)}
+var waterline := Vector2(0.058, 0.026)   # half length, half beam where it meets the water
 var throttle := 0.0          # for the RC boat's propeller
 
 
@@ -82,6 +83,14 @@ func set_model(id: String) -> void:
 			_model = ToyBoats.rc()
 	if _model:
 		add_child(_model)
+	# the waterline's footprint, for the water's contact shading
+	var fs: Vector3 = PAPER_FOLDS.get(id, Vector3.ONE)
+	var size := Vector2(0.058 * fs.z, 0.026 * fs.x)
+	match id:
+		"twin": size = Vector2(0.048, 0.072)
+		"wooden": size = Vector2(0.075, 0.032)
+		"rc": size = Vector2(0.085, 0.032)
+	waterline = size
 
 
 var boosting := false:

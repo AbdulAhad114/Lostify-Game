@@ -271,8 +271,10 @@ func _shoals(b: WorldBuilder) -> void:
 		var top: float = sp[5]
 		var basis := Basis(Vector3(r.right.x, 0, r.right.y), Vector3.UP, Vector3(r.dir.x, 0, r.dir.y))
 		b.xf = Transform3D(basis, r.point(s0, 0.0) * Vector3(1, 0, 1))
-		b.k("c6_cobble").rbox(Vector3(d0, Chapter6.FLOOR - 0.1, 0.0), Vector3(d1, top, s1 - s0), 0.18)
-		b.k("c6_weed").box(Vector3(d0 - 0.01, Chapter6.FLOOR, 0.15), Vector3(d1 + 0.01, top - 0.12, s1 - s0 - 0.15))
+		# a kerbed hump: setts on top, a dressed kerb round it, weed below the waterline
+		b.k("c6_cobble").box(Vector3(d0 + 0.12, Chapter6.FLOOR, 0.12), Vector3(d1 - 0.12, top, s1 - s0 - 0.12))
+		b.k("stone").box(Vector3(d0, Chapter6.FLOOR, 0.0), Vector3(d1, top - 0.03, s1 - s0))
+		b.k("c6_weed").box(Vector3(d0 - 0.01, Chapter6.FLOOR, -0.01), Vector3(d1 + 0.01, Chapter6.TIDE_LOW - 0.02, s1 - s0 + 0.01))
 		b.xf = Transform3D.IDENTITY
 		var dm := (d0 + d1) * 0.5
 		var rr := (d1 - d0) * 0.5

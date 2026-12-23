@@ -215,8 +215,8 @@ func _build_environment() -> void:
 
 
 func _dawn_sun() -> void:
-	# low in the east, over the sea: long light down the streets
-	sun.rotation_degrees = Vector3(-16, 115, 0)
+	# low over the sea behind the boat: light straight down the streets, shadows thrown ahead
+	sun.rotation_degrees = Vector3(-30, -17, 0)
 	sun.light_color = Color(1.0, 0.84, 0.64)
 
 
@@ -598,15 +598,17 @@ func _begin_outro() -> void:
 	await get_tree().create_timer(4.8).timeout
 	if state != "outro":
 		return
-	cam.shot(mp + Vector3(-1.2, 0.9, -1.4), mp + Vector3(0, 0.55, 0), 2.0, 38.0)
+	cam.shot(mp + Vector3(1.5, 0.85, -2.1), mp + Vector3(0, 0.6, 0), 2.0, 30.0)
 	hud.say("A tobacco tin, rusted shut. Scratched in the lid, very small: FOR NELL. Papa doesn't open it. \"That's not ours to open,\" he says. \"We'll take it to her.\"", 6.0)
 	await get_tree().create_timer(6.4).timeout
 	if state != "outro":
 		return
 	var tw: WaterCourse.Reach = course.reaches[R6_NAVE]
 	var spire := tw.point(tw.length + 1.0, 0.0, 0.0)
-	cam.shot(KES6 + Vector3(-5.0, 2.2, 6.0), Vector3(spire.x, 9.0, spire.z), 3.0, 40.0)
-	hud.say("Behind them the sea fills Saltmere up again, street by street, until only the roofs and the spire are left. The bell is still swinging.", 5.5)
+	cam.shot(KES6 + Vector3(-5.0, 3.4, 6.0), Vector3(spire.x, 9.0, spire.z), 3.0, 40.0)
+	hud.say("Behind them the tide comes flooding back into Saltmere: over the doorsteps, over the windowsills, street by street. High in the tower, the bell is still swinging.", 5.5)
+	_bell_swing = 0.3
+	create_tween().tween_method(_set_tide, tide, 1.7, 7.0).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(6.0).timeout
 	hud.fade_to(0.7, 1.5)
 	await get_tree().create_timer(1.5).timeout

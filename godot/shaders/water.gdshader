@@ -19,6 +19,8 @@ uniform float refract_strength = 0.025;
 uniform float rain = 1.0;
 uniform vec3 boat_pos = vec3(0.0, -100.0, 0.0);
 uniform float boat_speed = 0.0;
+uniform vec2 boat_dir = vec2(0.0, 1.0);          // the hull's heading on the water (x, z)
+uniform vec2 boat_size = vec2(0.06, 0.03);       // half length, half beam at the waterline
 uniform vec3 jet_pos = vec3(0.0, -100.0, 0.0);
 uniform float streaks = 0.5;                    // current lines drawn out along the flow
 // up to four other things stirring the water (ducks, boats, rats): xyz + strength
@@ -117,8 +119,14 @@ void fragment() {
 		foam = max(foam, smoothstep(0.62, 0.9, ln) * 0.55 * streaks * clamp(thick * 60.0, 0.0, 1.0));
 	}
 
-	// the hull shades the water right under and beside it
-	float hull = 1.0 - 0.55 * exp(-br * br * 2200.0);
+	// where the hull sits in the water: an ellipse the shape of its
+	// waterline. Darker under and right round it (the hull shades it and the
+	// paper soaks it), with a thin bright meniscus where the water climbs the
+	// hull, so it reads as sitting in the water, not hovering over it.
+	vec2 bl = vec2(dot(bd, boat_dir), dot(bd, vec2(-boat_dir.y, boat_dir.x))) / boat_size;
+	float be = length(bl);
+	float hull = 1.0 - 0.6 * exp(-max(be - 0.75, 0.0) * max(be - 0.75, 0.0) * 9.0) * step(0.0, boat_pos.y + 50.0);
+	foam = max(foam, exp(-(be - 1.02) * (be - 1.02) * 220.0) * 0.45 * step(0.0, boat_pos.y + 50.0));
 	ALBEDO = mix(murk * (1.0 - trans), vec3(0.72, 0.71, 0.67), foam) * hull;
 	EMISSION = under * trans * (1.0 - fres) * (1.0 - foam) * hull;
 	ROUGHNESS = mix(0.035, 0.55, foam);
