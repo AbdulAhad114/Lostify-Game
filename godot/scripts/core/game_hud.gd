@@ -69,7 +69,7 @@ var bank_label: Label
 var run_btn: Button
 var _chapter := 1
 ## chapter number -> its name, for the menu
-const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel", 3: "Chapter 3 — Homecoming", 4: "Chapter 4 — The Regatta"}
+const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel", 3: "Chapter 3 — Homecoming", 4: "Chapter 4 — The Regatta", 5: "Chapter 5 — The Lamp"}
 var _hull_fill: ColorRect
 var _progress_fill: ColorRect
 var _progress_mark: ColorRect

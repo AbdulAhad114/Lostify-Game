@@ -83,6 +83,9 @@ jobs:
       - name: Race the Regatta in Chapter 4 on autopilot (headless)
         run: timeout 600 godot --headless --path godot -- --chapter=4 --autotest
 
+      - name: Fetch the lamp glass in Chapter 5 on autopilot (headless)
+        run: timeout 600 godot --headless --path godot -- --chapter=5 --autotest
+
       - name: Sail 800 m of the endless Paper Run on autopilot (headless)
         run: timeout 900 godot --headless --path godot -- --chapter=0 --autotest
 

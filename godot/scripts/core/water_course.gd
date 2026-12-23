@@ -74,6 +74,7 @@ class Force:
 	var radius := 0.1
 	var push := Vector2.ZERO     # constant push inside the radius (fades to the edge)
 	var pull := 0.0              # m/s towards the centre
+	var swirl := 0.0             # m/s round the centre (a whirlpool), anticlockwise seen from above
 
 var reaches: Array[Reach] = []
 var forces: Array[Force] = []
@@ -159,6 +160,9 @@ func flow(w: Where, p: Vector3) -> Vector3:
 			v += f.push * k
 			if dist > 0.001:
 				v -= off / dist * f.pull * k
+				if f.swirl != 0.0:
+					# fastest near the eye, nothing at the rim
+					v += Vector2(off.y, -off.x) / dist * f.swirl * sqrt(k)
 	return Vector3(v.x, 0.0, v.y)
 
 

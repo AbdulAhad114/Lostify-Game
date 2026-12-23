@@ -527,9 +527,36 @@ def festival():
     return finish(x, (3.0, 0.35, 4500))
 
 
+def lamp():
+    """Chapter 5, the night crossing: a slow sea-song in 6/8. A drone like
+    the swell, a rocking harp, and a low whistle carrying the tune over the
+    dark water. A minor, 6/8 felt in two, 50 dotted beats a minute."""
+    bpm, bb = 150, 6          # quavers
+    beat = 60 / bpm
+    prog = [(45, True), (41, False), (43, False), (45, True), (45, True), (48, False), (43, False), (40, True)] * 2
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    addw(x, 0, drone(33, T, 0.2))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        third = 3 if mi else 4
+        addw(x, t0, pad(r + 12, bb * beat * 0.98, 0.2, 1200))
+        addw(x, t0, pad(r + 12 + third, bb * beat * 0.98, 0.14, 1200))
+        rock = [r, r + 7, r + 12, r + 12 + third, r + 12, r + 7]
+        for j, m in enumerate(rock):
+            addw(x, t0 + j * beat, pluck(m + 12, beat * 1.6, 0.2 if j % 3 == 0 else 0.13, 0.8))
+    tune = [(69, 3), (72, 2), (71, 1), (69, 3), (64, 3), (65, 3), (67, 2), (69, 1), (67, 6),
+            (69, 3), (72, 2), (74, 1), (76, 3), (74, 2), (72, 1), (71, 3), (67, 3), (69, 6)]
+    t = 6.0 * 2
+    for m, b in tune:
+        addw(x, t * beat, whistle(m, b * beat * 0.95, 0.26))
+        t += b
+    return finish(x, (4.0, 0.45, 3800))
+
+
 def main():
     for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn), ('fog', fog), ('home', home),
-                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest), ('regatta', regatta), ('festival', festival)):
+                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest), ('regatta', regatta), ('festival', festival), ('lamp', lamp)):
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
         x = fn()

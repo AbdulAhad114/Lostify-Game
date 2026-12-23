@@ -62,6 +62,7 @@ func load_chapter(n: int, mode := "menu") -> void:
 		2: chapter = Chapter2.new()
 		3: chapter = Chapter3.new()
 		4: chapter = Chapter4.new()
+		5: chapter = Chapter5.new()
 		_: chapter = Chapter1.new()
 	chapter.name = "Chapter%d" % n
 	add_child(chapter)
@@ -345,6 +346,9 @@ func _shots(dir: String) -> void:
 			only = a.substr(7)
 	if (only == "ui" or only == "fish") and chapter.number == 2:
 		await _shots_ui(dir, only == "fish")
+		return
+	if chapter.number == 5:
+		await _shots5(dir, only)
 		return
 	if chapter.number == 4:
 		await _shots4(dir, only)
@@ -650,6 +654,68 @@ func _shots4(dir: String, only := "") -> void:
 	await _wait(8.0)
 	await _snap(dir, "c4_43_end")
 	var _u := fn
+	get_tree().quit(0)
+
+
+## Chapter 5's review screenshots: the intro, every stretch at night, the
+## island from above, and the ending.
+func _shots5(dir: String, only := "") -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var c := chapter as Chapter5
+	c.audio.set_enabled(false)
+	await _wait(2.5)
+	if only == "":
+		await _snap(dir, "c5_00_title")
+		c.start_intro()
+		await _wait(2.0)
+		await _snap(dir, "c5_01_intro_harbour")
+		await _wait(5.5)
+		await _snap(dir, "c5_02_intro_island")
+		await _wait(5.0)
+		await _snap(dir, "c5_03_intro_mira")
+	else:
+		c.start_intro()
+		await _wait(0.5)
+	c.intro.skip()
+	await _wait(0.5)
+	var C := Chapter5
+	for spec: Array in [[C.R5_BAY, 4.0, 0.0, 0.0, "c5_04_start"], [C.R5_BAY, 18.0, 0.3, 2.8, "c5_05_look_back"], [C.R5_BAY, 34.0, 0.0, 0.0, "c5_06_bay"],
+			[C.R5_RACE, 4.0, 0.6, 0.0, "c5_07_race"], [C.R5_RACE, 8.5, -0.6, 0.0, "c5_08_whirl"], [C.R5_RACE, 30.0, 1.9, 0.0, "c5_09_race_late"],
+			[C.R5_REEF, 2.0, -0.8, 0.0, "c5_10_reef_split"], [C.R5_REEF, 9.0, -3.4, 0.0, "c5_11_teeth"], [C.R5_REEF, 12.0, 2.9, 0.0, "c5_12_backdoor"],
+			[C.R5_COVE, 3.0, 0.0, 0.0, "c5_13_cove"], [C.R5_COVE, 16.0, 0.0, 0.0, "c5_14_cove_end"],
+			[C.R5_CAVE, 5.0, 0.0, 0.0, "c5_15_cave"], [C.R5_HOUSE, 1.0, 0.0, 0.0, "c5_16_boathouse"]]:
+		if only != "" and not String(spec[4]).begins_with(only):
+			continue
+		await _at(spec[0], spec[1], spec[2], spec[3], 0.2)
+		c.ctl.state = "frozen"
+		await _wait(2.5)
+		await _snap(dir, spec[4])
+	if only == "" or only == "c5_3":
+		c.cam.shot(Vector3(40.0, 18.0, -150.0), Vector3(10.0, 2.0, -205.0), 0.0, 60.0)
+		await _wait(1.5)
+		await _snap(dir, "c5_30_island")
+		c.cam.shot(Vector3(-6.0, 14.0, -70.0), Vector3(20.0, 0.0, -130.0), 0.0, 60.0)
+		await _wait(1.5)
+		await _snap(dir, "c5_31_race_above")
+		c.cam.shot(Vector3(36.0, 10.0, -140.0), Vector3(24.0, 0.0, -150.0), 0.0, 60.0)
+		await _wait(1.5)
+		await _snap(dir, "c5_32_reef_above")
+	c.cam.release(0.0)
+	if only != "":
+		get_tree().quit()
+		return
+	await _at(C.R5_HOUSE, C.BOX_S - 1.5, 0.0, 0.0, 0.2)
+	c.ctl.state = "float"
+	await _wait(3.0)
+	await _snap(dir, "c5_40_box")
+	await _wait(6.0)
+	await _snap(dir, "c5_41_pull")
+	await _wait(9.0)
+	await _snap(dir, "c5_42_lamp")
+	await _wait(6.5)
+	await _snap(dir, "c5_43_mira")
+	await _wait(8.0)
+	await _snap(dir, "c5_44_end")
 	get_tree().quit(0)
 
 

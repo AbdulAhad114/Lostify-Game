@@ -36,7 +36,7 @@ const QUAY4 := 1.6              # the town quays stand this far above the water
 const BRIDGES4 := [52.0, 68.0]
 const PLACES := ["1st", "2nd", "3rd", "4th", "5th", "6th"]
 const PRIZES := [150, 90, 60, 40, 30, 20]
-const EPILOGUE := "At the prize-giving Old Nell takes Mira aside. The great lamp in the lighthouse is failing, and the only spare glass is on the old light out on the island, past the tide race. \"Small boats go where big ones can't,\" she says.\n\nNext: Chapter 5 — coming soon"
+const EPILOGUE := "At the prize-giving Old Nell takes Mira aside. The great lamp in the lighthouse is failing, and the only spare glass is on the old light out on the island, past the tide race. \"Small boats go where big ones can't,\" she says.\n\nNext: Chapter 5 — The Lamp"
 ## What each skipper calls out the first time the paper boat gets past them.
 const PASSED := {
 	"Leo": "Leo, winding his steamer's key on the bank: \"It just needs more turns!\"",
