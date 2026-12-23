@@ -294,11 +294,17 @@ func _build_harbour2(b: WorldBuilder, world: Node3D) -> void:
 	traffic.add_moored(BoatKit.launch(Color(0.85, 0.82, 0.74), Color(0.4, 0.2, 0.1), 24, false), Vector3(3.6, SEA_Y, -1.0), yaw, 0.8)
 	traffic.add_moored(BoatKit.rowing_boat(Color(0.2, 0.36, 0.5), Color(0.92, 0.88, 0.76), 25), Vector3(3.0, SEA_Y, -9.0), yaw + 0.4, 0.8)
 	# the channel marker off the breakwater end
-	Scans.place(world, "lateral_sea_marker", course.reaches[1].point(9.0, 3.6, 0.0), 0.0, 0.8, 0.12)
-	colliders.circle(_xz(course.reaches[1].point(9.0, 3.6)), 1.2, 1.0, "buoy")
+	var mk := _harbour_marker()
+	Scans.place(world, "lateral_sea_marker", mk, 0.0, 0.8, 0.12)
+	colliders.circle(_xz(mk), 1.2, 1.0, "buoy")
 	# gulls on the breakwater
 	wildlife.add_gull(Vector3(-1.8, QUAY_TOP + 0.55, -12.0), PI * 0.5, Vector3(10.0, 6.0, -20.0), 2.4, Vector3(0.0, 0, -12.5))
 	wildlife.add_gull(Vector3(-1.8, QUAY_TOP + 0.55, -26.0), PI * 0.4, Vector3(14.0, 7.0, -30.0), 2.6, Vector3(0.5, 0, -26.5))
+
+
+## Where the channel marker stands, off the breakwater end.
+func _harbour_marker() -> Vector3:
+	return course.reaches[1].point(9.0, 3.6, 0.0)
 
 
 ## The headland: a long cliff to starboard with rock shelves at its foot,
@@ -414,9 +420,25 @@ func _build_kestrel(world: Node3D) -> void:
 	var kr: WaterCourse.Reach = course.reaches[5]
 	var at := kr.point(kr.length + 3.2, 0.6, 0.0)
 	var yaw := atan2(-kr.dir.x, -kr.dir.y) + PI * 0.5
-	kestrel = BoatKit.fishing_boat(8.0, Color(0.1, 0.3, 0.45), 40)
-	kestrel.name = "Kestrel"
+	kestrel = make_kestrel()
 	traffic.add_moored(kestrel, at, yaw, 1.5)
+	papa = kestrel.get_node("Papa")
+	papa.position = Vector3(1.0, 0.74, -0.6)
+	papa.rotation.y = PI * 0.5
+	# his deck lamp, still burning from the night
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.78, 0.5)
+	l.light_energy = 1.2
+	l.omni_range = 4.0
+	l.position = Vector3(0, 2.4, 1.0)
+	kestrel.add_child(l)
+	colliders.circle(_xz(kr.point(kr.length + 1.0, 0.6)), 0.4, 0.5, "kestrel")
+
+
+## Papa's boat: a blue fishing boat with her name on the bow, Papa aboard.
+static func make_kestrel() -> Node3D:
+	var k := BoatKit.fishing_boat(8.0, Color(0.1, 0.3, 0.45), 40)
+	k.name = "Kestrel"
 	for sx: float in [-1.0, 1.0]:
 		var lbl := Label3D.new()
 		lbl.text = "KESTREL"
@@ -426,21 +448,12 @@ func _build_kestrel(world: Node3D) -> void:
 		lbl.outline_size = 0
 		lbl.position = Vector3(sx * 1.33, 0.55, -2.4)
 		lbl.rotation.y = sx * PI * 0.5
-		kestrel.add_child(lbl)
-	papa = PersonKit.make("papa")
-	papa.name = "Papa"
-	kestrel.add_child(papa)
-	papa.position = Vector3(1.0, 0.74, -0.6)
-	papa.rotation.y = PI * 0.5
-	PersonKit.pose(papa, "stand")
-	# his deck lamp, still burning from the night
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.78, 0.5)
-	l.light_energy = 1.2
-	l.omni_range = 4.0
-	l.position = Vector3(0, 2.4, 1.0)
-	kestrel.add_child(l)
-	colliders.circle(_xz(kr.point(kr.length + 1.0, 0.6)), 0.4, 0.5, "kestrel")
+		k.add_child(lbl)
+	var pp := PersonKit.make("papa")
+	pp.name = "Papa"
+	k.add_child(pp)
+	PersonKit.pose(pp, "stand")
+	return k
 
 
 func _build_water(world: Node3D) -> void:
@@ -655,7 +668,7 @@ func _begin_outro() -> void:
 	SaveGame.set_value("record", "chapters", maxi(int(SaveGame.get_value("record", "chapters", 0)), 2), false)
 	SaveGame.set_value("record", "stars_best_2", maxi(int(SaveGame.get_value("record", "stars_best_2", 0)), _star_count()))
 	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
-	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d\n\n%s\n\nNext: Chapter 3 — Homecoming (in development)" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), _bank_run()])
+	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d\n\n%s\n\nNext: Chapter 3 — Homecoming" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), _bank_run()])
 	if benchmark:
 		_show_bench()
 

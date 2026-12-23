@@ -60,6 +60,7 @@ func load_chapter(n: int, mode := "menu") -> void:
 	match n:
 		0: chapter = PaperRun.new()
 		2: chapter = Chapter2.new()
+		3: chapter = Chapter3.new()
 		_: chapter = Chapter1.new()
 	chapter.name = "Chapter%d" % n
 	add_child(chapter)
@@ -336,6 +337,9 @@ func _shots(dir: String) -> void:
 	if chapter is PaperRun:
 		await _shots_run(dir)
 		return
+	if chapter.number == 3:
+		await _shots3(dir)
+		return
 	if chapter.number == 2:
 		await _shots2(dir)
 		return
@@ -484,6 +488,59 @@ func _shots(dir: String) -> void:
 	await _wait(12.0)
 	await _snap(dir, "29b_end")
 	get_tree().quit()
+
+
+## Chapter 3's review screenshots (--chapter=3 --shots=DIR): the intro in
+## the fog, each stretch with the Kestrel astern, and the homecoming.
+func _shots3(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var c := chapter as Chapter3
+	c.audio.set_enabled(false)
+	await _wait(2.5)
+	await _snap(dir, "c3_00_title")
+	c.start_intro()
+	await _wait(2.0)
+	await _snap(dir, "c3_01_intro_fog")
+	await _wait(5.0)
+	await _snap(dir, "c3_02_intro_papa")
+	await _wait(5.0)
+	await _snap(dir, "c3_03_intro_launch")
+	c.intro.skip()
+	await _wait(0.5)
+	for spec: Array in [[0, 6.0, 0.0, 0.0, "c3_10_fog"], [0, 20.0, 0.0, 2.6, "c3_11_kestrel_astern"], [1, 1.0, -1.0, 0.0, "c3_12_skerries"],
+			[1, 3.0, -1.6, 0.4, "c3_13_gap"], [1, 9.0, 1.0, -0.5, "c3_14_reef"], [2, 2.0, -1.2, 0.0, "c3_15_kelp"],
+			[2, 8.5, 1.4, 0.5, "c3_16_kelp_side"], [3, 1.5, 0.0, 0.0, "c3_17_bell"], [3, 9.0, 0.0, -0.4, "c3_18_lighthouse"],
+			[4, 4.0, 0.0, 0.0, "c3_19_inside"], [5, 10.0, 0.0, 0.0, "c3_20_harbour"]]:
+		Swell.amp = c._swell_for(spec[0]).x
+		Swell.length = c._swell_for(spec[0]).y
+		await _at(spec[0], spec[1], spec[2], spec[3], 0.2)
+		c._place_kestrel_behind()
+		c.env.fog_density = c._fog_for(c.course.reaches[spec[0]].name)
+		await _wait(1.8)
+		await _snap(dir, spec[4])
+	c.cam.shot(Vector3(30.0, 9.0, -80.0), Vector3(22.0, 0.0, -72.0), 0.0, 55.0)
+	await _wait(1.0)
+	await _snap(dir, "c3_21_reef_above")
+	# the homecoming
+	c.cam.release(0.0)
+	c.cam.yaw_off = 0.0
+	var sl: WaterCourse.Reach = c.course.reaches[5]
+	await _at(5, sl.length - 2.0, 0.0, 0.0, 0.2)
+	c._place_kestrel_behind()
+	c.ctl.invulnerable = false
+	await _wait(3.0)
+	await _snap(dir, "c3_30_mira")
+	await _wait(5.0)
+	await _snap(dir, "c3_31_lift")
+	await _wait(5.5)
+	await _snap(dir, "c3_32_kestrel_in")
+	await _wait(5.0)
+	await _snap(dir, "c3_33_papa")
+	await _wait(5.0)
+	await _snap(dir, "c3_34_lighthouse")
+	await _wait(8.0)
+	await _snap(dir, "c3_35_end")
+	get_tree().quit(0)
 
 
 ## Chapter 2's review screenshots (--chapter=2 --shots=DIR).

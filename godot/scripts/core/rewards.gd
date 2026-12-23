@@ -109,13 +109,13 @@ static func daily(day := -1) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("paper sea daily %d" % day)
 	var g: Dictionary = GOALS[rng.randi() % GOALS.size()].duplicate()
-	var c := {"chapter": 1 + rng.randi() % 2, "goal": g.id, "day": day}
+	var c := {"chapter": 1 + rng.randi() % 3, "goal": g.id, "day": day}
 	match g.id:
 		"stars":
 			c.need = rng.randi_range(6, 9)
 			c.text = g.text % c.need
 		"fast":
-			c.need = (420 if c.chapter == 1 else 390) - rng.randi_range(0, 4) * 15
+			c.need = ({1: 420, 2: 390, 3: 400}[c.chapter] as int) - rng.randi_range(0, 4) * 15
 			c.text = g.text % [int(c.need) / 60, int(c.need) % 60]
 		_:
 			c.text = g.text

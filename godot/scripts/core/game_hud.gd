@@ -55,7 +55,7 @@ var bank_label: Label
 var run_btn: Button
 var _chapter := 1
 ## chapter number -> its name, for the menu
-const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel"}
+const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel", 3: "Chapter 3 — Homecoming"}
 var _hull_fill: ColorRect
 var _progress_fill: ColorRect
 var _progress_mark: ColorRect
@@ -331,7 +331,7 @@ func _ready() -> void:
 	left.add_child(continue_btn)
 	play_btn = _menu_button("New journey  —  Chapter 1", func(): play_pressed.emit())
 	left.add_child(play_btn)
-	chapter_btn = _menu_button("Chapter 2", func(): chapter_pressed.emit(2 if _chapter == 1 else 1))
+	chapter_btn = _menu_button("Chapter 2", func(): chapter_pressed.emit(_other_chapter()))
 	left.add_child(chapter_btn)
 	daily_btn = _menu_button("Daily challenge", func(): daily_pressed.emit())
 	daily_btn.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
@@ -475,12 +475,17 @@ func refresh_rewards() -> void:
 	bank_label.text = t
 
 
+## The chapter the title screen's chapter button goes to: the next one,
+## round to the first.
+func _other_chapter() -> int:
+	return _chapter % CHAPTERS.size() + 1
+
+
 func set_chapter(n: int, title_text: String) -> void:
 	_chapter = n
 	end_heading.text = title_text
 	play_btn.text = "New journey  —  Chapter %d" % n
-	var other := 2 if n == 1 else 1
-	chapter_btn.text = "Go to  " + String(CHAPTERS[other])
+	chapter_btn.text = "Go to  " + String(CHAPTERS[_other_chapter()]) + "  ›"
 	next_btn.visible = CHAPTERS.has(n + 1)
 
 

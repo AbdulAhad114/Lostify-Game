@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfnglye6th2be"
-path="res://.godot/imported/plastic_jerrycan_plastic_jerrycan_diff.jpg-ab78d5de2368dcff0efdbbdf1a156e62.ctex"
+path.s3tc="res://.godot/imported/plastic_jerrycan_plastic_jerrycan_diff.jpg-ab78d5de2368dcff0efdbbdf1a156e62.s3tc.ctex"
+path.etc2="res://.godot/imported/plastic_jerrycan_plastic_jerrycan_diff.jpg-ab78d5de2368dcff0efdbbdf1a156e62.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "48f02ab9f937904ec19a0ea9a4abaa11"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/plastic_jerrycan_plastic_jerrycan_diff.jpg"
-dest_files=["res://.godot/imported/plastic_jerrycan_plastic_jerrycan_diff.jpg-ab78d5de2368dcff0efdbbdf1a156e62.ctex"]
+dest_files=["res://.godot/imported/plastic_jerrycan_plastic_jerrycan_diff.jpg-ab78d5de2368dcff0efdbbdf1a156e62.s3tc.ctex", "res://.godot/imported/plastic_jerrycan_plastic_jerrycan_diff.jpg-ab78d5de2368dcff0efdbbdf1a156e62.etc2.ctex"]
 
 [params]
 

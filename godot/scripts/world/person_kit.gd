@@ -18,6 +18,8 @@ const LOOKS := {
 		"Trousers": [Color(0.15, 0.16, 0.2), 2], "Boots": [Color(0.06, 0.06, 0.06), 3]},
 	"papa": {"skin": Color(0.78, 0.58, 0.47), "hair": Color(0.12, 0.08, 0.05), "eyes": Color(0.32, 0.42, 0.5),
 		"Jumper": [Color(0.12, 0.16, 0.26), 0], "Trousers": [Color(0.18, 0.17, 0.15), 2], "Boots": [Color(0.06, 0.06, 0.06), 3]},
+	"mira": {"skin": Color(0.82, 0.64, 0.54), "hair": Color(0.14, 0.09, 0.06), "eyes": Color(0.36, 0.26, 0.16),
+		"Jacket": [Color(0.96, 0.74, 0.08), 1], "Trousers": [Color(0.14, 0.2, 0.36), 2], "Boots": [Color(0.72, 0.08, 0.06), 3]},
 	"deckhand": {"skin": Color(0.62, 0.45, 0.34), "hair": Color(0.08, 0.06, 0.05), "eyes": Color(0.2, 0.13, 0.08),
 		"Jacket": [Color(0.12, 0.3, 0.2), 1], "Trousers": [Color(0.9, 0.38, 0.06), 1], "Boots": [Color(0.12, 0.12, 0.12), 3]},
 }

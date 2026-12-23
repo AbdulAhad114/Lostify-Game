@@ -601,6 +601,14 @@ PEOPLE = {
                               dict(kind='jacket', name='Jacket', thick=0.012),
                               dict(kind='trousers', name='Trousers', thick=0.01),
                               dict(kind='boots', name='Boots', thick=0.013)]),
+    # Mira, ten: her yellow raincoat, jeans and red wellies, long dark hair
+    'mira': dict(gender=0.0, age=10, muscle=0.45, weight=0.45, height=0.5,
+                 skin=[0.82, 0.64, 0.54], lips=[0.68, 0.42, 0.4], brow=[0.2, 0.13, 0.08],
+                 covers=['sleeves'],
+                 clothes=[dict(kind='hair', name='Hair', hairline=0.04, nape=-0.09, thick=0.01),
+                          dict(kind='jacket', name='Jacket', thick=0.012),
+                          dict(kind='trousers', name='Trousers', thick=0.008),
+                          dict(kind='boots', name='Boots', thick=0.012)]),
 }
 
 

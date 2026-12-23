@@ -77,6 +77,9 @@ jobs:
       - name: Play through Chapter 2 on autopilot (headless)
         run: timeout 600 godot --headless --path godot -- --chapter=2 --autotest
 
+      - name: Lead the Kestrel home through Chapter 3 on autopilot (headless)
+        run: timeout 600 godot --headless --path godot -- --chapter=3 --autotest
+
       - name: Sail 800 m of the endless Paper Run on autopilot (headless)
         run: timeout 900 godot --headless --path godot -- --chapter=0 --autotest
 

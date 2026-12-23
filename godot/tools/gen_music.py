@@ -315,8 +315,55 @@ def dawn():
     return finish(x, (3.0, 0.35, 4500))
 
 
+def fog():
+    """Chapter 3, lost in the fog: a low drone, bowed strings that hang and
+    do not resolve, a music-box fragment of Mira's tune far off. D minor,
+    56 bpm."""
+    bpm, bb = 56, 4
+    beat = 60 / bpm
+    prog = [(38, True), (34, False), (36, False), (33, True), (38, True), (41, False), (36, False), (33, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    addw(x, 0, drone(26, T, 0.25))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for m in chord(r + 12, mi):
+            addw(x, t0, pad(m, bb * beat * 0.98, 0.28, 1200))
+        addw(x, t0 + beat, bowed(r + 24 + (3 if mi else 4), bb * beat * 0.7, 0.18))
+    tune = [(74, 1), (77, 1), (76, 2), (72, 4)]
+    t = 4 * bb
+    for m, b in tune:
+        addw(x, t * beat, musicbox(m, 0.22))
+        t += b
+    return finish(x, (4.0, 0.45, 3000))
+
+
+def home():
+    """Chapter 3, the harbour and home: Mira's tune at last in full, warm,
+    D major, 66 bpm."""
+    bpm, bb = 66, 4
+    beat = 60 / bpm
+    prog = [(38, False), (43, False), (45, False), (38, False), (35, True), (43, False), (45, False), (38, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for m in chord(r + 12, mi):
+            addw(x, t0, pad(m, bb * beat * 0.98, 0.32, 2400))
+        addw(x, t0, bowed(r, bb * beat * 0.95, 0.3))
+        for j in range(4):
+            addw(x, t0 + j * beat, piano(chord(r + 24, mi)[j % 3], beat * 1.2, 0.26))
+    air = [(74, 2), (76, 1), (78, 1), (81, 3), (78, 1), (76, 2), (74, 2), (71, 3), (74, 1), (76, 4),
+           (78, 2), (79, 1), (81, 1), (83, 3), (81, 1), (78, 2), (76, 2), (74, 4)]
+    t = 0.0
+    for m, b in air:
+        addw(x, t * beat, bowed(m, b * beat * 0.92, 0.3))
+        t += b
+    return finish(x, (3.0, 0.35, 5000))
+
+
 def main():
-    for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn)):
+    for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn), ('fog', fog), ('home', home)):
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
         x = fn()

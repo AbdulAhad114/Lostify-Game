@@ -386,6 +386,55 @@ def sea(sec, ch):
     return loopify(x)
 
 
+def foghorn():
+    """A lighthouse diaphone across the water: a deep two-tone blast,
+    the 'be-oo' ending in its grunt, with the long echo off the fog."""
+    dur = 3.6
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = np.where(t < 1.4, 178.0, 150.0) * (1 - 0.06 * np.clip((t - 2.9) / 0.5, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(np.sin(ph * k) / k ** 0.9 for k in range(1, 14))
+    x *= 1 + 0.25 * np.sin(2 * np.pi * 31 * t)          # the reed's rattle
+    env = np.minimum(1.0, t / 0.12) * np.clip((dur - 0.15 - t) / 0.4, 0, 1)
+    env *= np.where((t > 1.32) & (t < 1.46), 0.55, 1.0)  # the step between the tones
+    x = band(x * env, 80, 1600)
+    return reverb(x, 4.5, 0.55, 2500)
+
+
+def bell_buoy():
+    """A bell buoy rocking in the swell: a cast bell's inharmonic partials,
+    struck twice, ringing a long time."""
+    dur = 4.5
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    base = 392.0
+    for at, g in ((0.0, 1.0), (0.85, 0.6)):
+        m = n - int(at * SR)
+        tt = t[:m]
+        s = np.zeros(m)
+        for ratio, amp, tau in ((0.5, 0.5, 2.4), (1.0, 1.0, 1.8), (1.19, 0.6, 1.2), (1.5, 0.45, 1.0),
+                                (2.0, 0.5, 0.8), (2.52, 0.25, 0.5), (3.01, 0.18, 0.35)):
+            s += amp * np.sin(2 * np.pi * base * ratio * tt) * np.exp(-tt / tau)
+        s[:int(0.004 * SR)] *= np.linspace(0, 1, int(0.004 * SR))
+        add(x, int(at * SR), s, g)
+    return reverb(x, 3.0, 0.4, 5000)
+
+
+def engine_run():
+    """A diesel at slow ahead, heard from a little way off: a loop."""
+    sec = 6.0
+    n = int((sec + 0.6) * SR)
+    t = np.arange(n) / SR
+    rpm_hz = 9.5
+    puff = np.maximum(0, np.sin(2 * np.pi * rpm_hz * t)) ** 6
+    x = band(rng.standard_normal(n), 40, 400) * (0.3 + puff)
+    x += 0.25 * np.sin(2 * np.pi * rpm_hz * 2 * t) * (0.5 + 0.5 * puff)
+    x += band(pink(n), 600, 3000) * 0.04
+    return loopify(band(x, 30, 2500))
+
+
 def engine_start():
     """A cold diesel: two coughs, a stumble, then it catches and settles."""
     dur = 3.2
@@ -436,6 +485,11 @@ def main():
 
 if __name__ == '__main__':
     import sys
+    if 'fog' in sys.argv:
+        write('sfx_foghorn', norm(foghorn(), 0.9))
+        write('sfx_bell', norm(bell_buoy(), 0.7))
+        write('amb_engine', norm(stereo(lambda s, c: engine_run(), 6), 0.6))
+        sys.exit(0)
     if 'sea' in sys.argv:
         write('amb_sea', norm(stereo(sea, 16), 0.7))
         write('sfx_engine', norm(engine_start(), 0.85))
