@@ -30,7 +30,47 @@ func _init() -> void:
 	mi.mesh = _build()
 	mi.material_override = material
 	add_child(mi)
+	_paper_mi = mi
 	wet = wet
+
+
+var _paper_mi: MeshInstance3D
+var _model: Node3D
+var model_id := "paper"
+var throttle := 0.0          # for the RC boat's propeller
+
+
+## Which boat this is: "paper", "canoe" (the same paper, folded long and
+## low), "wooden" or "rc" (see Rewards.BOATS).
+func set_model(id: String) -> void:
+	model_id = id
+	if _model:
+		_model.queue_free()
+		_model = null
+	_paper_mi.visible = id == "paper" or id == "canoe"
+	_paper_mi.scale = Vector3(0.8, 0.72, 1.45) if id == "canoe" else Vector3.ONE
+	match id:
+		"wooden":
+			_model = ToyBoats.wooden()
+		"rc":
+			_model = ToyBoats.rc()
+	if _model:
+		add_child(_model)
+
+
+var boosting := false:
+	set(v):
+		boosting = v
+		var jet := _model.get_node_or_null("Jet") as GPUParticles3D if _model else null
+		if jet:
+			jet.emitting = v
+
+
+func _process(dt: float) -> void:
+	if _model and model_id == "rc":
+		var prop := _model.get_node_or_null("Prop") as Node3D
+		if prop:
+			prop.rotate_object_local(Vector3.UP, dt * (8.0 + throttle * 60.0))
 
 
 func _build() -> ArrayMesh:

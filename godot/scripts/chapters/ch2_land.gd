@@ -70,6 +70,8 @@ func _build(b: WorldBuilder, world: Node3D) -> void:
 	LockKit.define_materials(b)
 	ch.lock = LockKit.build(b, root, course.reaches[Chapter2.R_LOCK], Chapter2.LOCK_S0, Chapter2.LOCK_S1, Chapter2.LOCK_RISE, ch.colliders)
 	_lock_side(b, root)
+	var wr: WaterCourse.Reach = course.reaches[Chapter2.R_WADI]
+	TunnelKit.build(root, wr, Chapter2.WADI_CAVE[0], Chapter2.WADI_CAVE[1], 2.3, 2.9, "sandstone", ch.colliders, false)
 	_rivers(root)
 	_island(b, root)
 	_rocks(root)
@@ -163,6 +165,12 @@ func height(x: float, z: float) -> float:
 		Chapter2.R_WADI:
 			var e4 := maxf(edge, 0.0)
 			var v2 := lerpf(wy + 0.18 + e4 * 0.05, land, smoothstep(8.0, 45.0, e4))
+			# the ridge the river cave runs through
+			var wr: WaterCourse.Reach = course.reaches[Chapter2.R_WADI]
+			var ws := (Vector2(x, z) - wr.a).dot(wr.dir)
+			var ridge := smoothstep(-4.0, 1.0, ws) * (1.0 - smoothstep(8.0, 13.0, ws))
+			if ridge > 0.0 and edge > 1.0:
+				v2 = maxf(v2, lerpf(v2, wy + 6.0 + n_detail.get_noise_2d(x * 2.0, z * 2.0) * 1.2, ridge * smoothstep(1.0, 3.0, edge)))
 			return TerrainKit.carve(v2, wy, edge, 0.12, 0.25)
 		Chapter2.R_FALAJ, Chapter2.R_CANAL:
 			# stone-walled: the town builds the walls; the ground stands at quay height

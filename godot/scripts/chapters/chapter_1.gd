@@ -124,6 +124,8 @@ func _ready() -> void:
 	_build_environment()
 	_build_world()
 	_build_gameplay()
+	_build_caps()
+	_build_life()
 	_build_systems()
 	intro = _make_intro()
 	intro.chapter = self
@@ -1296,6 +1298,7 @@ func _build_systems() -> void:
 	ctl.name = "BoatController"
 	add_child(ctl)
 	ctl.setup(course, colliders, boat)
+	Rewards.apply_boat(boat, ctl)
 	weather = Weather.new()
 	weather.name = "Weather"
 	add_child(weather)
@@ -1335,6 +1338,15 @@ func _build_systems() -> void:
 	hud.benchmark_pressed.connect(start_benchmark)
 	hud.quality_changed.connect(apply_quality)
 	hud.sound_toggled.connect(func(on: bool): audio.set_enabled(on); SaveGame.set_value("settings", "sound", on))
+	hud.music_toggled.connect(func(on: bool):
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), not on)
+		SaveGame.set_value("settings", "music", on))
+	hud.controls_changed.connect(func(m: String): SaveGame.set_value("settings", "controls", m))
+	var mus: bool = SaveGame.get_value("settings", "music", true)
+	hud.set_music(mus, false)
+	if AudioServer.get_bus_index("Music") >= 0:
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), not mus)
+	hud.set_controls(String(SaveGame.get_value("settings", "controls", "stick")), false)
 	hud.continue_pressed.connect(continue_journey)
 	hud.set_chapter(number, title_text)
 	hud.chapter_pressed.connect(func(n: int): switch_chapter.emit(n, "menu"))
@@ -1346,6 +1358,7 @@ func _build_systems() -> void:
 			start_daily()
 		else:
 			switch_chapter.emit(int(c.chapter), "daily"))
+	hud.boat_changed.connect(func(): Rewards.apply_boat(boat, ctl))
 	hud.paper_pressed.connect(func():
 		Rewards.apply_paper(boat, Rewards.cycle_paper())
 		hud.refresh_rewards())
@@ -1470,6 +1483,9 @@ func _apply_option(key: String, value: String, store := true) -> void:
 
 func enter_menu() -> void:
 	state = "menu"
+	if _caps_unsaved > 0:
+		_caps_unsaved = 0
+		SaveGame.flush()
 	if daily_run:
 		# put the player's own settings back after a daily challenge
 		daily_run = false
@@ -1578,6 +1594,9 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 		for c: Dictionary in crayons:
 			c.got = false
 			c.node.visible = true
+		_reset_caps()
+		if life:
+			life.reset()
 		hud.end_panel.visible = false
 		weather.reset()
 	_cp = cp
@@ -1775,10 +1794,12 @@ func _physics_process(dt: float) -> void:
 		else:
 			ctl.input_dir = Vector3.ZERO
 		if state != "menu":
+			_boat_perks(dt)
 			ctl.step(dt)
 		debris.step(dt, _t)
 	weather.step(dt)
 	Swell.step(dt)
+	_step_caps()
 
 
 func _process(dt: float) -> void:
@@ -2236,3 +2257,217 @@ func _show_bench() -> void:
 	hud.end_body.text += "\n\n" + txt
 	benchmark = false
 	autopilot = false
+
+
+# ------------------------------------------------------------ bottle caps
+
+## Bottle caps: Mira's pocket money, washed into the water along every
+## route. They float, they glint, and they buy new boats (Rewards.BOATS).
+## Laid in short trails on and off the easy line; collected ones stay
+## collected until the run starts over.
+var caps: Array = []             # [{pos: Vector3, idx, got}]
+var caps_run := 0
+var _caps_mm: MultiMesh
+var _caps_unsaved := 0
+
+
+func _cap_mesh() -> Mesh:
+	var cy := CylinderMesh.new()
+	cy.top_radius = 0.0145
+	cy.bottom_radius = 0.0152
+	cy.height = 0.006
+	cy.radial_segments = 21
+	cy.rings = 1
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.metallic = 0.7
+	m.roughness = 0.3
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.85, 0.5)
+	m.emission_energy_multiplier = 0.25
+	cy.material = m
+	return cy
+
+
+func _route_d(idx: int, s: float) -> float:
+	for seg: Array in _route:
+		if seg[0] == idx and s >= seg[1] and s <= seg[2]:
+			return seg[3]
+	return 0.0
+
+
+func _cap_clear(p: Vector2) -> bool:
+	for shp in colliders.shapes:
+		if shp.owner != null:
+			continue
+		var c: Vector2 = Colliders.closest_on_segment(p, shp.a, shp.b)
+		if p.distance_to(c) < shp.r + 0.08:
+			return false
+	return true
+
+
+func _build_caps() -> void:
+	if self is PaperRun:
+		return
+	var crng := RandomNumberGenerator.new()
+	crng.seed = 4400 + number
+	var cols := [Color(0.85, 0.1, 0.08), Color(0.1, 0.35, 0.8), Color(0.15, 0.55, 0.2), Color(0.95, 0.75, 0.2), Color(0.9, 0.9, 0.88)]
+	var list: Array = []
+	var next_trail := 4.0
+	for i in course.reaches.size():
+		var r: WaterCourse.Reach = course.reaches[i]
+		if r.name.begins_with("lock") or r.pipe_r > 0.0 and r.pipe_r < 0.05:
+			continue
+		var s := 0.5
+		while s < r.length - (0.8 if r.drop else 0.3):
+			var prog := r.start_s + s
+			if prog < next_trail:
+				s += 0.5
+				continue
+			# a trail of five: on the easy line, or swung out to one side
+			var hw := r.hw(s)
+			var off := 0.0
+			if crng.randf() < 0.4:
+				off = (hw * 0.6) * (-1.0 if crng.randf() < 0.5 else 1.0)
+			var col: Color = cols[crng.randi() % cols.size()]
+			for k in 5:
+				var ss := s + k * 0.45
+				if ss > r.length - 0.3:
+					break
+				var d := clampf(_route_d(i, ss) + off * sin(PI * (k + 0.5) / 5.0), -hw * 0.8, hw * 0.8)
+				var p := r.point(ss, d, 0.0)
+				if not _cap_clear(Vector2(p.x, p.z)):
+					continue
+				list.append({"pos": p + Vector3(0, 0.003, 0), "idx": i, "got": false, "col": col, "open": r.open})
+			next_trail = prog + crng.randf_range(6.0, 9.0)
+			s += 2.5
+	caps = list
+	_caps_mm = MultiMesh.new()
+	_caps_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_caps_mm.use_colors = true
+	_caps_mm.mesh = _cap_mesh()
+	_caps_mm.instance_count = caps.size()
+	for j in caps.size():
+		var c: Dictionary = caps[j]
+		_caps_mm.set_instance_color(j, c.col)
+		_caps_mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, crng.randf() * TAU), c.pos))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = _caps_mm
+	mmi.name = "Caps"
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+
+func _reset_caps() -> void:
+	caps_run = 0
+	for j in caps.size():
+		var c: Dictionary = caps[j]
+		if c.got:
+			c.got = false
+			_caps_mm.set_instance_transform(j, Transform3D(Basis(), c.pos))
+	_update_caps_label()
+
+
+func _step_caps() -> void:
+	if caps.is_empty() or ctl == null:
+		return
+	var bp := ctl.pos
+	for j in caps.size():
+		var c: Dictionary = caps[j]
+		if c.got:
+			continue
+		var p: Vector3 = c.pos
+		var dx := p.x - bp.x
+		var dz := p.z - bp.z
+		var dd := dx * dx + dz * dz
+		if dd > 144.0:
+			continue
+		# ride the swell out on open water
+		var y := p.y
+		var tilt := Basis()
+		if c.open:
+			var sw := Swell.at(p.x, p.z)
+			y += sw.x
+			tilt = Basis(Vector3(1, 0, 0), sw.y * 0.5)
+		_caps_mm.set_instance_transform(j, Transform3D(tilt.rotated(Vector3.UP, float(j) * 1.7 + _t * 0.15), Vector3(p.x, y, p.z)))
+		if state == "play" and dd < 0.014 and absf(p.y - bp.y) < 0.3:
+			c.got = true
+			_caps_mm.set_instance_transform(j, Transform3D(Basis().scaled(Vector3.ZERO), p))
+			caps_run += 1
+			Rewards.add_caps(1, false)
+			_caps_unsaved += 1
+			if _caps_unsaved >= 10:
+				_caps_unsaved = 0
+				SaveGame.flush()
+			audio.sfx("sfx_pickup", -15.0, 0.15)
+			_update_caps_label()
+
+
+func _update_caps_label() -> void:
+	if hud and hud.caps_label:
+		hud.caps_label.text = "◉ %d caps   (%d banked)" % [caps_run, Rewards.caps()]
+
+
+# ------------------------------------------------------------- boat perks
+
+var _boost := 1.0                # RC battery, 0..1
+var _stuck_t := 0.0
+
+
+## What the bought boats can do: the RC boat boosts (a jet of water off the
+## stern, the battery drains and recharges); the wooden boat is heavy
+## enough to shoulder itself free when it's stuck against something.
+func _boat_perks(dt: float) -> void:
+	var id := boat.model_id
+	hud.controls.boost_on = id == "rc" and state == "play"
+	var fwd := Vector3(sin(ctl.heading), 0, cos(ctl.heading))
+	var boosting := false
+	if id == "rc" and state == "play":
+		var want := hud.controls.boost_pressed or Input.is_key_pressed(KEY_SPACE) or (autopilot and _boost > 0.9)
+		if want and _boost > 0.02:
+			boosting = true
+			_boost = maxf(_boost - dt / 3.0, 0.0)
+			ctl.ext_accel += fwd * 0.9
+			boat.throttle = 1.0
+		else:
+			_boost = minf(_boost + dt / 7.0, 1.0)
+			boat.throttle = ctl.input_dir.length()
+		hud.controls.boost_charge = _boost
+	if boat.boosting != boosting:
+		boat.boosting = boosting
+	# stuck: pushing, but going nowhere
+	if state == "play" and ctl.input_dir.length() > 0.4 and ctl.vel.length() < 0.03:
+		_stuck_t += dt
+	else:
+		_stuck_t = maxf(_stuck_t - dt * 2.0, 0.0)
+	var limit := 0.8 if id == "wooden" else (1.2 if id == "rc" else 99.0)
+	if _stuck_t > limit and ctl.where:
+		_stuck_t = 0.0
+		var r := ctl.where.reach
+		var centre := -Vector3(r.right.x, 0, r.right.y) * signf(ctl.where.d)
+		ctl.vel += Vector3(r.dir.x, 0, r.dir.y) * 0.22 + centre * 0.12
+		if not benchmark:
+			hud.flash("The %s shoulders itself free" % ("wooden boat" if id == "wooden" else "RC boat"), 1.5)
+
+
+# ------------------------------------------------------------- life
+
+var life: LifeKit
+
+
+## [reaches fish leap in, reaches birds wheel over].
+func _life_spec() -> Array:
+	return [["canal", "harbour"], ["canal", "harbour"]]
+
+
+func _build_life() -> void:
+	var spec := _life_spec()
+	life = LifeKit.new()
+	life.name = "Life"
+	add_child(life)
+	life.setup(self, spec[0])
+	var names: Array = spec[1]
+	for r: WaterCourse.Reach in course.reaches:
+		if names.has(r.name):
+			var c := r.point(r.length * 0.5, 0.0, 0.0)
+			life.add_flock(c, clampf(r.length * 0.3, 5.0, 14.0), 7.0 + r.length * 0.08, 4 + (r.name.length() % 3))

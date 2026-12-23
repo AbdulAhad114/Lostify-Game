@@ -65,6 +65,8 @@ static func hull(length: float, shape: Callable, colour: Callable, segs := 28, r
 			var sn := sin(a)
 			var k := lerpf(1.0, 0.18, s.w)
 			var x := -signf(c) * pow(absf(c), k) * s.x
+			if i == segs:
+				x = 0.0            # the two sides meet at the stem: no slit down the bow
 			var y := lerpf(s.y, s.z, pow(sn, lerpf(1.0, 6.0, s.w)))
 			row.append(Vector3(x, y, z))
 		P.append(row)
@@ -382,6 +384,9 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	_bulwark(k, length, shape, 0.3, paint.darkened(0.05), white)
 	# a rubbing strake down each side and a stem band at the bow
 	_sheer_rail(k, length, shape, -0.3, 0.015, 0.035, Color(0.12, 0.12, 0.12), 0.02, 0.97)
+	var bow: Vector4 = shape.call(1.0)
+	var stem_z := -length * 0.5
+	k.pipe(Vector3(0, bow.z, stem_z - 0.01), Vector3(0, bow.y + 0.3, stem_z - 0.01), 0.035, 6, paint.darkened(0.25))
 	# wheelhouse
 	var wz0 := length * 0.5 - 1.0
 	var wz1 := wz0 - 1.5

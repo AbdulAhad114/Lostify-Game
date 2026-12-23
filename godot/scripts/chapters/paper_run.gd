@@ -480,6 +480,7 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 		stars_got = 0
 		_banked_stars = 0
 		_banked_m = 0
+		_banked_caps = 0
 		_continued = false
 		_over = false
 		_wax = 0.0
@@ -529,7 +530,14 @@ func _bank() -> int:
 	_banked_m = m
 	if not benchmark:
 		Rewards.add_bank(n)
+		# and a bottle cap for every 4 m
+		var cm := int(distance / 4.0)
+		Rewards.add_caps(cm - _banked_caps)
+		_banked_caps = cm
 	return n
+
+
+var _banked_caps := 0
 
 
 func _on_sank(reason: String) -> void:
@@ -715,3 +723,7 @@ func _autopilot_dir() -> Vector3:
 	var lat := clampf((best_d - w.d) * 6.0, -1.0, 1.0)
 	var v3 := Vector3(r.right.x, 0, r.right.y) * lat + Vector3(r.dir.x, 0, r.dir.y) * 0.7
 	return v3.limit_length(1.0)
+
+
+func _life_spec() -> Array:
+	return [[], []]

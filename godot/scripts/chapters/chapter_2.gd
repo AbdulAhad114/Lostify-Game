@@ -42,7 +42,10 @@ const R_CREEK := 13
 const R_OPEN := 14
 const R_KES := 15
 const QUAY_TOP := 1.4
-const ARCH_S := 6.2                           # the sea arch over the gully
+const ARCH_S := 6.2                           # the middle of the sea cave through the headland
+const CAVE_S0 := 2.0
+const CAVE_S1 := 10.5
+const WADI_CAVE := [0.4, 9.0]                  # the river cave through the ridge into the desert
 
 var kestrel: Node3D
 var papa: Node3D
@@ -144,6 +147,7 @@ func _build_course() -> void:
 	head.open = true
 	# the gully between the stacks: narrow, sheltered, the swell funnelled
 	var gully := c.add("gully", Vector2(16, -66), Vector2(19, -78), SEA_Y, SEA_Y, 0.85, 0.5)
+	gully.ceiling = SEA_Y + 1.9          # under the sea cave's roof
 	gully.cam_scale = 1.6
 	gully.wind = 0.4
 	gully.eddy = 1.5
@@ -188,6 +192,7 @@ func _build_course() -> void:
 	fl.drop = true
 	# the far side is dry: a wadi out on to the desert
 	var wd := c.add("wadi", Vector2(108, -149), Vector2(120, -168), 1.3, 0.9, 1.0, 0.33)
+	wd.ceiling = 1.3 + 2.5               # under the river cave's roof
 	wd.cam_scale = 1.6
 	wd.eddy = 1.0
 	wd.wind = 1.0
@@ -318,6 +323,7 @@ func _apply_sky(p: float) -> void:
 
 
 var _fog_tint := Color(0.78, 0.68, 0.6)
+var flood: Tsunami                  # the flash flood down the fork's chute
 
 
 func set_night(on: bool) -> void:
@@ -387,6 +393,12 @@ func _build_world() -> void:
 	# up the loch, over the mountains and through the desert town
 	Ch2Land.build(self, b, world)
 	b.flush(world)
+	if number == 2:
+		flood = Tsunami.new()
+		flood.name = "FlashFlood"
+		add_child(flood)
+		flood.setup(self, R_FORK, func(w: WaterCourse.Where) -> bool: return w.d < -0.35 and w.s > 3.0 and w.s < 19.5,
+			3.6, 19.8, 1.05, 0.38, 3.2, "A roar from upstream — a FLASH FLOOD down the chute! Paddle for the far end!")
 	town = Ch2Town.new()
 	town.build(self, b, world)
 	b.flush(world)
@@ -520,13 +532,9 @@ func _build_coast(world: Node3D) -> void:
 			var p2 := gy.point(s, side * (gy.hw(s) + 0.1 + 4.0 * sc), 0.0)
 			Scans.place(world, "rock_moss_set_01", p2, rng.randf() * TAU, sc, 0.12)
 		s += 2.6
-	# a sea arch over the middle of the gully: shelter to dry out under
-	var a0 := gy.point(ARCH_S, 0.0, 0.0)
-	var lintel := Scans.place(world, "coast_land_rocks_03", a0 + Vector3(0, 1.1, 0), atan2(gy.dir.x, gy.dir.y), 0.55, 0.0)
-	lintel.name = "SeaArch"
-	for side: float in [-1.0, 1.0]:
-		var pier := Scans.place(world, "rock_moss_set_01", gy.point(ARCH_S, side * (gy.hw(ARCH_S) + 0.15 + 4.0 * 0.3), 0.0), rng.randf() * TAU, 0.3, 0.0)
-		pier.scale.y = 0.66      # tall enough to carry the lintel
+	# a sea cave right through the headland: out of the harbour's world and
+	# into the mountains' (shelter to dry out in, too)
+	TunnelKit.build(world, gy, CAVE_S0, CAVE_S1, 1.7, 2.2, "rock", colliders, false)
 	# a scattering of low rocks off the port side of the headland reach
 	for k in 6:
 		var p3 := hd.point(3.0 + k * 5.0, -hd.hw(0.0) - 2.0 - rng.randf() * 2.0, 0.0)
@@ -720,6 +728,8 @@ func _physics_process(dt: float) -> void:
 	Swell.dir = Vector2(-0.35, 1.0).normalized()
 	if number == 2:
 		_apply_sky(_journey_sky() if state != "menu" else 0.0)
+	if flood and state == "play":
+		flood.step(dt)
 	if _lock_busy and lock:
 		# the boat rides the rising water in the chamber
 		var y := lock.r.water_y(LOCK_S0) + LOCK_RISE * lock.level
@@ -772,7 +782,7 @@ func _check_world_events(_dt: float) -> void:
 	_beat("see", w.idx == R_KES and w.s > 1.0, "There — a blue hull, low in the water. KESTREL.")
 	if w.idx == R_KES and w.s > w.reach.length - 1.2 and state == "play":
 		_begin_outro()
-	ctl.sheltered = (w.idx == R_GULLY and absf(w.s - ARCH_S) < 2.2) or (town != null and town.in_arcade(ctl.pos))
+	ctl.sheltered = (w.idx == R_GULLY and w.s > CAVE_S0 and w.s < CAVE_S1) or (w.idx == R_WADI and w.s > WADI_CAVE[0] and w.s < WADI_CAVE[1]) or (town != null and town.in_arcade(ctl.pos))
 	_beat("arch", w.idx == R_GULLY and ctl.sheltered, "Under the rock arch — out of the wind and the showers. The paper can dry a little.")
 	# no rain in the desert, whatever the morning was doing
 	if weather.kind == "changing" and _sky_pos > 0.6 and weather.cycle.size() > 1:
@@ -973,7 +983,14 @@ func _reset_lock(cp: int) -> void:
 func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	super(cp, reset_run, keep_pos)
 	_reset_lock(cp)
+	if flood:
+		flood.reset()
 
 
 func _xz(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
+
+
+
+func _life_spec() -> Array:
+	return [["loch", "fork", "creek", "canal", "harbour2"], ["loch", "summit", "fork", "wadi", "creek", "open"]]

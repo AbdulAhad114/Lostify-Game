@@ -3,8 +3,9 @@ extends Chapter2
 ## Chapter 3 — Homecoming.
 ## Halfway home the fog comes down, thick as wool. The Kestrel's compass has
 ## been swinging since the storm and Papa can't see his own bow. So he sets
-## Mira's paper boat back on the water: the flood tide runs into the harbour,
-## and he follows its yellow through the fog.
+## Mira's paper boat back on the water: the ebb runs out of the lagoon
+## and down the forest canal, the flood tide runs into the harbour, and he
+## follows its yellow all the way.
 ##
 ## The new idea: you lead. The Kestrel follows your wake a few lengths
 ## behind, and she is a fishing boat, not a paper one. A gap between two
@@ -13,7 +14,29 @@ extends Chapter2
 ## foghorn and the bell buoy tell you where the harbour mouth is. Inside the
 ## breakwater the fog thins, and Mira is waiting at the slipway.
 
-const C3_START_S := 2.0
+const C3_START_S := 8.0
+## The stretches: up in the ice, through the forest canal, then the old
+## fog-bound way home along the coast.
+const W_LAGOON := 0
+const W_OUTLET := 1
+const W_CANAL := 2
+const W_POND := 3
+const W_WOODS := 4
+const W_BASIN := 5
+const W_FOG := 6
+const W_SKERRY := 7
+const W_KELP := 8
+const W_MOUTH := 9
+const W_HARB := 10
+const W_SLIP := 11
+## The iceberg rows splitting the lagoon (s, d, size, tabular): the wide
+## lane to their left takes the Kestrel; the crack between the rows takes
+## only paper.
+const BERG_ROWS := [[12.0, 0.0, 1.2, false], [15.5, 0.1, 1.2, true], [19.0, -0.1, 1.25, false], [22.5, 0.0, 1.2, true], [26.0, 0.1, 1.15, false],
+	[12.5, 4.1, 1.1, true], [16.0, 4.2, 1.1, false], [19.5, 4.0, 1.15, true], [23.0, 4.1, 1.1, false], [26.5, 4.2, 1.05, true]]
+const CRACK_D := 2.1
+## Ice floes drifting down the outlet (s, d, radius).
+const FLOES := [[8.0, 1.5, 0.5], [13.0, -1.3, 0.55], [20.0, 0.9, 0.5], [27.0, -1.6, 0.5], [31.0, 1.8, 0.45]]
 const GAP := 6.5                 # how far astern Papa keeps
 const K_HALF := 1.3              # half the Kestrel's beam, plus a little
 const K_MAX_HITS := 3
@@ -39,27 +62,38 @@ var _bell_t := 2.0
 var _bell_pos := Vector3.ZERO
 var _fog_target := 0.07
 var leading := true              # false once the Kestrel has stopped
+var snow: GPUParticles3D
+var _floes: Array = []           # [{node, s, d, r, ph}] ice drifting down the outlet
 
 
 func _init() -> void:
 	number = 3
 	title_text = "Chapter 3 — Homecoming"
 	checkpoints = [
-		{"idx": 0, "s": C3_START_S, "name": "The fog bank"},
-		{"idx": 1, "s": 0.4, "name": "The Skerries"},
-		{"idx": 2, "s": 0.4, "name": "The kelp"},
-		{"idx": 3, "s": 0.4, "name": "The harbour mouth"},
+		{"idx": W_LAGOON, "s": C3_START_S, "name": "The glacier lagoon"},
+		{"idx": W_OUTLET, "s": 0.4, "name": "Black sand"},
+		{"idx": W_CANAL, "s": 0.4, "name": "The forest canal"},
+		{"idx": W_BASIN, "s": 0.4, "name": "The canal mouth"},
+		{"idx": W_FOG, "s": 0.4, "name": "The fog bank"},
+		{"idx": W_SKERRY, "s": 0.4, "name": "The Skerries"},
+		{"idx": W_KELP, "s": 0.4, "name": "The kelp"},
+		{"idx": W_MOUTH, "s": 0.4, "name": "The harbour mouth"},
 	]
-	pars = [50, 75, 61, 101]
-	cp_beats = {1: ["fog", "follow"], 2: ["skerries", "narrow"], 3: ["kelp"]}
+	pars = [70, 65, 150, 85, 50, 75, 61, 101]
+	cp_beats = {1: ["ice", "follow", "bergs", "crack"], 2: ["sand", "basalt", "icecave"], 3: ["canal", "tunnel", "pond", "backwater", "woods"],
+		4: ["basin"], 5: ["fog", "horn"], 6: ["skerries", "narrow"], 7: ["kelp"]}
 	# the autopilot keeps to the Kestrel's gaps and the clear water between
 	# the kelp
 	_route = [
-		[0, 0.0, 30.0, 0.0],
-		[1, 0.0, 6.0, SKERRY_ROWS[0][1]], [1, 6.0, 13.5, SKERRY_ROWS[1][1]],
-		[1, 13.5, 21.0, SKERRY_ROWS[2][1]], [1, 21.0, 28.5, SKERRY_ROWS[3][1]], [1, 28.5, 40.0, 0.0],
-		[2, 0.0, 5.0, -1.3], [2, 5.0, 9.0, 1.4], [2, 9.0, 13.0, -1.4], [2, 13.0, 30.0, 1.2],
-		[3, 0.0, 30.0, 0.0], [4, 0.0, 30.0, 0.0], [5, 0.0, 30.0, 0.0],
+		# the wide lane round the bergs, keeping Papa clear of them
+		[W_LAGOON, 0.0, 9.0, -1.0], [W_LAGOON, 9.0, 29.0, -2.9], [W_LAGOON, 29.0, 50.0, -0.6],
+		[W_OUTLET, 0.0, 10.5, -0.5], [W_OUTLET, 10.5, 16.5, 0.9], [W_OUTLET, 16.5, 23.5, -1.0], [W_OUTLET, 23.5, 29.0, 0.5], [W_OUTLET, 29.0, 40.0, -0.4],
+		[W_CANAL, 0.0, 30.0, 0.0], [W_POND, 0.0, 30.0, -2.6], [W_WOODS, 0.0, 30.0, 0.0], [W_BASIN, 0.0, 40.0, 0.0],
+		[W_FOG, 0.0, 30.0, 0.0],
+		[W_SKERRY, 0.0, 6.0, SKERRY_ROWS[0][1]], [W_SKERRY, 6.0, 13.5, SKERRY_ROWS[1][1]],
+		[W_SKERRY, 13.5, 21.0, SKERRY_ROWS[2][1]], [W_SKERRY, 21.0, 28.5, SKERRY_ROWS[3][1]], [W_SKERRY, 28.5, 40.0, 0.0],
+		[W_KELP, 0.0, 5.0, -1.3], [W_KELP, 5.0, 9.0, 1.4], [W_KELP, 9.0, 13.0, -1.4], [W_KELP, 13.0, 30.0, 1.2],
+		[W_MOUTH, 0.0, 30.0, 0.0], [W_HARB, 0.0, 30.0, 0.0], [W_SLIP, 0.0, 30.0, 0.0],
 	]
 
 
@@ -79,6 +113,8 @@ func _build_systems() -> void:
 	ctl.rain_scale = 0.25
 	ctl.air_dry = 0.0
 	audio.add_bed("amb_engine")
+	for bed: String in ["amb_ice", "amb_birds", "amb_brook", "amb_wind"]:
+		audio.add_bed(bed)
 
 
 func _make_intro() -> Ch1Intro:
@@ -86,13 +122,36 @@ func _make_intro() -> Ch1Intro:
 
 
 func start_pos() -> Vector3:
-	return course.reaches[0].point(C3_START_S, 0.0)
+	return course.reaches[W_LAGOON].point(C3_START_S, 0.0)
 
 
 # ------------------------------------------------------------------ course
 
 func _build_course() -> void:
 	var c := course
+	# the glacier lagoon: bergs calved from the ice, the ebb running out
+	var lg := c.add("lagoon", Vector2(20, -302), Vector2(27, -262), SEA_Y, SEA_Y, 4.6, 0.3)
+	# the outlet: the glacier river across black sand to the coast
+	var ol := c.add("outlet", Vector2(27, -262), Vector2(36, -228), SEA_Y, SEA_Y, 3.4, 0.42)
+	# the old ship canal through the forest, a pond with an island halfway
+	var cn := c.add("canal3", Vector2(36, -228), Vector2(37, -210), SEA_Y, SEA_Y, 3.0, 0.3)
+	var pd := c.add("pond", Vector2(37, -210), Vector2(38, -184), SEA_Y, SEA_Y, 4.2, 0.26)
+	var wd := c.add("woods", Vector2(38, -184), Vector2(36, -156), SEA_Y, SEA_Y, 3.0, 0.3)
+	# the canal's mouth, opening out to the sea
+	var bs := c.add("basin", Vector2(36, -156), Vector2(34, -118), SEA_Y, SEA_Y, 3.0, 0.3)
+	bs.half_w_end = 3.6
+	for r: WaterCourse.Reach in [lg, ol, cn, pd, wd, bs]:
+		r.open = true
+		r.cam_scale = 2.2
+		r.wind = 0.5
+		r.eddy = 0.6
+	lg.cam_scale = 2.6
+	for r: WaterCourse.Reach in [cn, pd, wd]:
+		r.wind = 0.2
+		r.eddy = 0.3
+	# the tunnels: keep the camera under their vaults
+	ol.ceiling = 5.0
+	cn.ceiling = 5.0
 	# out at sea, in the fog, the flood tide setting towards the harbour
 	var fog := c.add("fog", Vector2(34, -118), Vector2(28, -92), SEA_Y, SEA_Y, 3.0, 0.34)
 	# the Skerries: a reef of low rocks Papa knows by heart, and can't see
@@ -126,11 +185,15 @@ func _build_course() -> void:
 
 func _swell_for(idx: int) -> Vector2:
 	match idx:
-		0: return Vector2(0.04, 2.4)
-		1: return Vector2(0.035, 2.2)
-		2: return Vector2(0.026, 1.9)
-		3: return Vector2(0.022, 1.8)
-		4: return Vector2(0.008, 1.5)
+		W_LAGOON: return Vector2(0.006, 1.6)
+		W_OUTLET: return Vector2(0.004, 1.4)
+		W_CANAL, W_POND, W_WOODS: return Vector2(0.0, 1.4)
+		W_BASIN: return Vector2(0.014, 1.8)
+		W_FOG: return Vector2(0.04, 2.4)
+		W_SKERRY: return Vector2(0.035, 2.2)
+		W_KELP: return Vector2(0.026, 1.9)
+		W_MOUTH: return Vector2(0.022, 1.8)
+		W_HARB: return Vector2(0.008, 1.5)
 		_: return Vector2(0.005, 1.4)
 
 
@@ -140,10 +203,13 @@ func _build_environment() -> void:
 	super()
 	# sea fog: white, close, hiding the sky and the horizon
 	_base_fog = 0.16
-	# the sky is lost in the fog: a fog-white backdrop, the dawn sky still
-	# lighting the scene and showing in reflections
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.6, 0.62, 0.64)
+	# the ice and the forest under an open sky; at the coast the fog takes
+	# the sky over (fog_sky_affect rises with it)
+	if _sky_mat:
+		_sky_mat.set_shader_parameter("sky_a", Mats.tex("res://assets/hdri/ice.hdr"))
+		_sky_mat.set_shader_parameter("sky_b", Mats.tex("res://assets/hdri/forest.hdr"))
+		_sky_mat.set_shader_parameter("mix_k", 0.0)
+	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_density = _base_fog
@@ -166,7 +232,7 @@ func _dawn_sun() -> void:
 func set_night(on: bool) -> void:
 	super(on)
 	if _beam and ctl and ctl.where:
-		_beam.visible = ctl.where.idx >= 3     # in fog it shows even by day, once you're near
+		_beam.visible = ctl.where.idx >= W_MOUTH     # in fog it shows even by day, once you're near
 
 
 func _menu_place() -> void:
@@ -174,8 +240,8 @@ func _menu_place() -> void:
 
 
 func _menu_audio() -> void:
-	audio.play_music("music_fog", 0.5)
-	_set_beds({"amb_sea": 0.6, "amb_engine": 0.25})
+	audio.play_music("music_ice", 0.5)
+	_set_beds({"amb_ice": 0.7, "amb_wind": 0.3, "amb_engine": 0.25})
 
 
 func _menu_camera(_dt: float) -> void:
@@ -214,6 +280,15 @@ func _build_world() -> void:
 	add_child(world)
 	_build_harbour2(b, world)
 	b.flush(world)
+	Ch3Land.build(self, b, world)
+	snow = IceKit.snowfall(self)
+	# the glacier calves behind you: the wave funnels into the crack
+	flood = Tsunami.new()
+	flood.name = "CalvingWave"
+	add_child(flood)
+	flood.gap = 9.0
+	flood.setup(self, W_LAGOON, func(w: WaterCourse.Where) -> bool: return w.d > 1.25 and w.d < 3.4 and w.s > 11.0 and w.s < 28.0,
+		11.5, 28.3, 1.0, 0.7, 3.4, "A crack like a gunshot — the glacier is CALVING! The wave is funnelling into the crack: go, go!")
 	_build_skerries(world)
 	_build_mouth(b, world)
 	b.flush(world)
@@ -228,15 +303,66 @@ func _build_world() -> void:
 		lamp_lights.append(l)
 
 
+func _sea_patches() -> Array:
+	return [[30.0, -60.0, 100.0, 160.0], [30.0, -222.0, 70.0, 164.0]]
+
+
+## Ice floes on the outlet: they ride the current slowly and the Kestrel
+## must steer round them too.
+func _build_floes(parent: Node3D) -> void:
+	var r: WaterCourse.Reach = course.reaches[W_OUTLET]
+	for i in FLOES.size():
+		var f: Array = FLOES[i]
+		var mi := MeshInstance3D.new()
+		mi.mesh = IceKit.floe_mesh(700 + i, float(f[2]))
+		mi.name = "Floe"
+		parent.add_child(mi)
+		var p := r.point(f[0], f[1], 0.0)
+		_floating.append({"node": mi, "pos": p + Vector3(0, -0.02, 0), "yaw": rng.randf() * TAU, "ph": rng.randf() * 10.0})
+		colliders.circle(_xz(p), float(f[2]) * 0.95, 1.0, "rock")
+	# brash ice: small lumps all over the lagoon
+	var lg: WaterCourse.Reach = course.reaches[W_LAGOON]
+	for k in 40:
+		var s := rng.randf_range(0.0, lg.length)
+		var d := rng.randf_range(-14.0, 14.0)
+		if absf(d) < 5.5:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = IceKit.floe_mesh(760 + k % 6, rng.randf_range(0.12, 0.3))
+		parent.add_child(mi)
+		_floating.append({"node": mi, "pos": lg.point(s, d, -0.01), "yaw": rng.randf() * TAU, "ph": rng.randf() * 10.0})
+
+
+## Where the journey has got to, for the sky: 0 the ice, 1 the forest.
+func _c3_sky() -> float:
+	if ctl == null or ctl.where == null:
+		return 0.0
+	var w := ctl.where
+	var t := clampf(w.s / w.reach.length, 0.0, 1.0)
+	match w.idx:
+		W_LAGOON, W_OUTLET: return 0.0
+		W_CANAL: return smoothstep(0.0, 1.0, t) * 0.6
+		W_POND: return 0.6 + 0.4 * t
+	return 1.0
+
+
+func in_tunnel() -> bool:
+	if ctl == null or ctl.where == null:
+		return false
+	var w := ctl.where
+	return (w.idx == W_OUTLET and w.s > Ch3Land.OUTLET_CAVE[0] and w.s < Ch3Land.OUTLET_CAVE[1]) \
+		or (w.idx == W_CANAL and w.s > Ch3Land.CANAL_TUNNEL[0] and w.s < Ch3Land.CANAL_TUNNEL[1])
+
+
 func _harbour_marker() -> Vector3:
-	var mo: WaterCourse.Reach = course.reaches[3]
+	var mo: WaterCourse.Reach = course.reaches[W_MOUTH]
 	return mo.point(9.0, -(mo.hw(9.0) + 1.0), 0.0)
 
 
 ## The Skerries: each row of rocks has one gap wide enough for the Kestrel
 ## and some that only a paper boat could take. Big stacks loom beyond.
 func _build_skerries(world: Node3D) -> void:
-	var sk: WaterCourse.Reach = course.reaches[1]
+	var sk: WaterCourse.Reach = course.reaches[W_SKERRY]
 	var edge := sk.hw(0.0) + 1.6
 	for row: Array in SKERRY_ROWS:
 		var s: float = row[0]
@@ -256,7 +382,7 @@ func _build_skerries(world: Node3D) -> void:
 		# a marker of weed and white water on the wide gap's edges, as Papa
 		# would know them: two cans
 	# stacks standing off the reef, dark in the fog
-	for spec: Array in [[1, 8.0, -9.0, 0.5], [1, 21.0, 9.5, 0.6], [0, 12.0, -8.0, 0.45], [2, 6.0, 8.0, 0.5], [0, 22.0, 9.0, 0.4]]:
+	for spec: Array in [[W_SKERRY, 8.0, -9.0, 0.5], [W_SKERRY, 21.0, 9.5, 0.6], [W_FOG, 12.0, -8.0, 0.45], [W_KELP, 6.0, 8.0, 0.5], [W_FOG, 22.0, 9.0, 0.4]]:
 		var rr: WaterCourse.Reach = course.reaches[spec[0]]
 		var st := Scans.place(world, "rock_moss_set_01", rr.point(spec[1], spec[2], 0.0), rng.randf() * TAU, spec[3], 0.2)
 		st.name = "Stack"
@@ -329,7 +455,7 @@ void fragment() {
 ## The harbour mouth: the bell buoy that rings with the swell, a few pot
 ## floats, and wreckage the night left behind.
 func _build_mouth(b: WorldBuilder, world: Node3D) -> void:
-	var mo: WaterCourse.Reach = course.reaches[3]
+	var mo: WaterCourse.Reach = course.reaches[W_MOUTH]
 	_bell_pos = mo.point(3.0, mo.hw(3.0) + 1.4, 0.0)
 	var buoy := Node3D.new()
 	world.add_child(buoy)
@@ -339,13 +465,13 @@ func _build_mouth(b: WorldBuilder, world: Node3D) -> void:
 	_floating.append({"node": buoy, "pos": _bell_pos, "yaw": 0.4, "ph": 1.0})
 	colliders.circle(_xz(_bell_pos), 0.7, 1.0, "buoy")
 	for k in 4:
-		var rr: WaterCourse.Reach = course.reaches[[0, 0, 2, 3][k]]
+		var rr: WaterCourse.Reach = course.reaches[[W_FOG, W_FOG, W_KELP, W_MOUTH][k]]
 		var s := [8.0, 20.0, 9.0, 11.0][k] as float
 		var side := [-1.0, 1.0, 1.0, 1.0][k] as float
 		_pot_float(b, world, rr.point(s, side * (rr.hw(s) + 0.4), 0.0), s + k)
 	# wreckage drifting in the fog: steer round it, and so must Papa
-	var wreck := [[0, 9.0, 1.4, "wooden_crate_01", 0.5], [0, 16.0, -1.2, "Barrel_01", 0.35], [0, 24.0, 0.8, "cardboard_box_01", 0.6],
-		[3, 7.0, -0.9, "plastic_crate_01", 0.7], [2, 17.0, -2.6, "wooden_crate_01", 0.45]]
+	var wreck := [[W_FOG, 9.0, 1.4, "wooden_crate_01", 0.5], [W_FOG, 16.0, -1.2, "Barrel_01", 0.35], [W_FOG, 24.0, 0.8, "cardboard_box_01", 0.6],
+		[W_MOUTH, 7.0, -0.9, "plastic_crate_01", 0.7], [W_KELP, 17.0, -2.6, "wooden_crate_01", 0.45]]
 	for w: Array in wreck:
 		var rr: WaterCourse.Reach = course.reaches[w[0]]
 		var p: Vector3 = rr.point(w[1], w[2], 0.0)
@@ -356,9 +482,9 @@ func _build_mouth(b: WorldBuilder, world: Node3D) -> void:
 		_floating.append({"node": n, "pos": p - Vector3(0, bx.position.y + bx.size.y * sink, 0), "yaw": rng.randf() * TAU, "ph": rng.randf() * 10.0})
 		colliders.circle(_xz(p), maxf(bx.size.x, bx.size.z) * 0.5 + 0.03, 0.9, "wreck")
 	# gulls sitting out the fog on the water and on the breakwater end
-	var fr: WaterCourse.Reach = course.reaches[0]
+	var fr: WaterCourse.Reach = course.reaches[W_FOG]
 	wildlife.add_gull(fr.point(14.0, -0.6, 0.02), 0.0, fr.point(30.0, 8.0, 6.0), 1.6, fr.point(13.0, -0.4, 0.0))
-	var kr: WaterCourse.Reach = course.reaches[2]
+	var kr: WaterCourse.Reach = course.reaches[W_KELP]
 	wildlife.add_gull(kr.point(10.0, 0.0, 0.02), 1.0, kr.point(20.0, -8.0, 6.0), 1.6, kr.point(9.0, 0.0, 0.0))
 
 
@@ -419,8 +545,12 @@ func _build_gameplay() -> void:
 	add_child(props)
 	# lucky stars: the brave ones lie in the paper boat's gaps
 	var star_cols := [Color(1.0, 0.45, 0.55), Color(0.35, 0.65, 1.0), Color(1.0, 0.8, 0.2), Color(0.5, 0.9, 0.5), Color(0.8, 0.55, 1.0), Color(1.0, 0.6, 0.25)]
-	var spots := [[0, 7.0, 0.5], [0, 13.0, -0.8], [0, 20.0, 0.6], [1, 8.0, -1.2], [1, 15.0, 1.4], [1, 22.0, -0.8],
-		[2, 3.0, -1.0], [2, 9.5, 0.6], [2, 15.5, 1.2], [3, 6.0, 0.4], [4, 6.0, 0.2], [5, 10.0, -0.2]]
+	var spots := [[W_LAGOON, 5.0, -0.6], [W_LAGOON, 15.0, CRACK_D], [W_LAGOON, 21.0, CRACK_D], [W_LAGOON, 31.0, 0.6],
+		[W_OUTLET, 6.0, -1.0], [W_OUTLET, 17.5, 1.2], [W_OUTLET, 30.0, 0.5],
+		[W_CANAL, 9.0, 1.6], [W_POND, 9.0, 3.4], [W_POND, 15.0, 3.5], [W_POND, 19.5, -3.2], [W_WOODS, 10.0, -1.5], [W_WOODS, 22.0, 1.4],
+		[W_BASIN, 14.0, 0.4], [W_BASIN, 30.0, -1.4],
+		[W_FOG, 7.0, 0.5], [W_FOG, 13.0, -0.8], [W_FOG, 20.0, 0.6], [W_SKERRY, 8.0, -1.2], [W_SKERRY, 15.0, 1.4], [W_SKERRY, 22.0, -0.8],
+		[W_KELP, 3.0, -1.0], [W_KELP, 9.5, 0.6], [W_KELP, 15.5, 1.2], [W_MOUTH, 6.0, 0.4], [W_HARB, 6.0, 0.2], [W_SLIP, 10.0, -0.2]]
 	for i in spots.size():
 		var sp: Array = spots[i]
 		var rr: WaterCourse.Reach = R[sp[0]]
@@ -429,15 +559,17 @@ func _build_gameplay() -> void:
 	debris.name = "Debris"
 	add_child(debris)
 	debris.setup(course, colliders, 7)
-	debris.add_floater(Props.twig_mesh(), 0.05, 0.007, 0, 2, 0.002, Vector3(0.5, 0.5, 0.1))
-	debris.add_floater(Props.bottle_mesh(), 0.1, 0.033, 3, 5, 0.02)
+	debris.add_floater(Props.twig_mesh(), 0.05, 0.007, W_CANAL, W_WOODS, 0.002, Vector3(0.5, 0.5, 0.1))
+	debris.add_floater(Props.twig_mesh(), 0.05, 0.007, W_FOG, W_KELP, 0.002, Vector3(0.5, 0.5, 0.1))
+	debris.add_floater(Props.bottle_mesh(), 0.1, 0.033, W_MOUTH, W_SLIP, 0.02)
+	_build_floes(props)
 	_build_kelp(props)
 
 
 ## Kelp beds: brown fronds lying on the surface, riding the swell. They drag
 ## at anything that goes through them.
 func _build_kelp(parent: Node3D) -> void:
-	var kr: WaterCourse.Reach = course.reaches[2]
+	var kr: WaterCourse.Reach = course.reaches[W_KELP]
 	var k := MeshKit.new()
 	var krng := RandomNumberGenerator.new()
 	krng.seed = 303
@@ -725,7 +857,7 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	_k_wait = 0.0
 	_k_cool = 2.0
 	_horn_t = 3.0
-	_fog_target = _fog_for(course.reaches[checkpoints[cp].idx].name)
+	_fog_target = _fog_for(course.reaches[checkpoints[cp].idx].name, 0.0)
 	env.fog_density = _fog_target
 	if not keep_pos or _trail.size() < 2:
 		_place_kestrel_behind()
@@ -742,8 +874,13 @@ func _on_reach_changed(idx: int) -> void:
 			hud.say("In clear water Papa stuffs a rag in the leak and bails. The Kestrel will do.", 3.5)
 
 
-func _fog_for(reach_name: String) -> float:
+func _fog_for(reach_name: String, t := 1.0) -> float:
 	match reach_name:
+		"lagoon": return 0.004
+		"outlet": return 0.006
+		"canal3", "pond": return 0.009
+		"woods": return 0.013
+		"basin": return lerpf(0.02, 0.11, smoothstep(0.2, 1.0, t))
 		"mouth3": return 0.1
 		"harbour3": return 0.05
 		"slip3": return 0.025
@@ -751,10 +888,24 @@ func _fog_for(reach_name: String) -> float:
 
 
 func _process(dt: float) -> void:
+	# the weather code eases the fog towards _base_fog: here that's whatever
+	# this stretch wants (clear in the ice, thick at sea)
+	_base_fog = _fog_target
 	super(dt)
 	# sea fog is its own weather: it sits close whatever the rain does
 	if state in ["play", "menu", "intro", "outro"]:
 		env.fog_density = lerpf(env.fog_density, _fog_target, 1.0 - exp(-dt * (0.15 if state == "outro" else 0.3)))
+	# the fog hides the sky as it thickens
+	env.fog_sky_affect = clampf((env.fog_density - 0.012) / 0.07, 0.12, 1.0)
+	if _sky_mat and state != "menu":
+		_sky_mat.set_shader_parameter("mix_k", _c3_sky())
+	# snow falls over the ice, round the camera
+	if snow:
+		var in_ice := ctl != null and ctl.where != null and ctl.where.idx <= W_CANAL and (ctl.where.idx < W_CANAL or ctl.where.s < 8.0)
+		if state == "menu":
+			in_ice = true
+		snow.emitting = in_ice and not night
+		snow.global_position = cam.global_position + Vector3(0, 5.0, 0)
 
 
 func _physics_process(dt: float) -> void:
@@ -786,13 +937,18 @@ func _check_world_events(dt: float) -> void:
 			_update_crayon_label()
 			if not benchmark:
 				hud.flash("A lucky star — %d of %d" % [_star_count(), _star_total()], 2.0)
-	# the fog is wet: paper takes it in, slowly
-	if w.idx <= 3 and not ctl.invulnerable:
-		ctl.wet = minf(ctl.wet + 0.0011 * dt, 1.0)
-	# the fog thins as the harbour opens up
-	_fog_target = _fog_for(w.reach.name)
+	# the fog is wet: paper takes it in, slowly; so does the snow
+	if not ctl.invulnerable:
+		if w.idx >= W_FOG and w.idx <= W_MOUTH:
+			ctl.wet = minf(ctl.wet + 0.0011 * dt, 1.0)
+	# the tunnels are dry: the paper gets a rest
+	ctl.sheltered = in_tunnel()
+	_beat("icecave", w.idx == W_OUTLET and ctl.sheltered, "Under the glacier! The ice glows blue all round, dripping. Out of the snow for a moment.")
+	_beat("tunnel", w.idx == W_CANAL and ctl.sheltered, "A canal tunnel, lamps along the towpath. Papa's engine booms off the bricks.")
+	# the fog comes in at the coast, and thins as the harbour opens up
+	_fog_target = _fog_for(w.reach.name, clampf(w.s / w.reach.length, 0.0, 1.0))
 	if _beam:
-		_beam.visible = w.idx >= 3
+		_beam.visible = w.idx >= W_MOUTH
 	# Nell's foghorn, and the bell buoy
 	_horn_t -= dt
 	if _horn_t <= 0.0:
@@ -802,16 +958,26 @@ func _check_world_events(dt: float) -> void:
 	if _bell_t <= 0.0:
 		_bell_t = 4.5 + rng.randf() * 3.0
 		audio.sfx_at("sfx_bell", _bell_pos + Vector3(0, 1.2, 0), 2.0, 8.0)
-	_beat("fog", w.idx == 0 and w.s > 3.0, "The fog. Papa's voice behind me: \"I'll follow your yellow. Keep me off the rocks.\"")
-	_beat("follow", w.idx == 0 and w.s > 12.0, "His searchlight finds me. He goes where I go — wherever I go.")
-	_beat("horn", w.idx == 0 and w.s > 20.0, "Far off, a deep note: Nell's foghorn. Home is that way.")
-	_beat("skerries", w.idx == 1 and w.s > 0.8, "The Skerries. Rocks in rows, white water between. One gap in each row is wide enough for the Kestrel.")
-	_beat("kelp", w.idx == 2 and w.s > 0.6, "Kelp beds — they'd tangle Papa's propeller. Thread the clear water.")
-	_beat("bell", w.idx == 3 and w.s > 1.0, "The bell buoy! It rings with every swell. The harbour mouth is just past it.")
-	_beat("light3", w.idx == 3 and w.s > 8.0, "And there — the lighthouse beam, sweeping through the fog. Nell is still up there.")
-	_beat("inside", w.idx == 4 and w.s > 3.0, "Inside the breakwater. The fog is thinning. I can see the town.")
-	_beat("mira", w.idx == 5 and w.s > 6.0, "Someone small in a yellow coat, at the bottom of the slipway…")
-	if w.idx == 5 and w.s > w.reach.length - 1.5 and state == "play":
+	_beat("ice", w.idx == W_LAGOON and w.s > C3_START_S + 0.5, "Ice everywhere — blue and white, creaking. Papa's voice behind me: \"I'll follow your yellow.\"")
+	_beat("follow", w.idx == W_LAGOON and w.s > C3_START_S + 3.5, "He goes where I go — wherever I go. So I'd better go where a fishing boat fits.")
+	_beat("bergs", w.idx == W_LAGOON and w.s > 9.0, "The bergs split the lagoon. Wide water on the left for the Kestrel… and a crack between them, just my size.")
+	_beat("crack", w.idx == W_LAGOON and w.s > 12.0 and w.d > 1.3 and w.d < 3.2, "Into the crack! Walls of blue ice either side. Papa can't follow me here — he'll have to stop.")
+	_beat("sand", w.idx == W_OUTLET and w.s > 1.0, "The lagoon runs out to sea across black sand. Floes are riding the current — steer us both round them.")
+	_beat("basalt", w.idx == W_OUTLET and w.s > 13.0, "Stone columns on the bank, all six-sided, like a giant's pencils.")
+	_beat("canal", w.idx == W_CANAL and w.s > 1.0, "An old ship canal, cut straight through the forest. The snow thins out under the trees.")
+	_beat("pond", w.idx == W_POND and w.s > 1.0, "A pond with an island in it. The open water's on the left — the right is a narrow backwater.")
+	_beat("backwater", w.idx == W_POND and w.s > 5.0 and w.d > 2.0, "The backwater: roots and stones. Fine for paper, not for a keel — Papa must go round.")
+	_beat("woods", w.idx == W_WOODS and w.s > 2.0, "Green forest now. Birds, and the smell of pine. Somewhere ahead is the sea.")
+	_beat("basin", w.idx == W_BASIN and w.s > 6.0, "The canal mouth. Out there the sea is white with fog…")
+	_beat("fog", w.idx == W_FOG and w.s > 1.0, "The fog. Thick as wool. Papa's searchlight finds me again — \"Keep me off the rocks.\"")
+	_beat("horn", w.idx == W_FOG and w.s > 14.0, "Far off, a deep note: Nell's foghorn. Home is that way.")
+	_beat("skerries", w.idx == W_SKERRY and w.s > 0.8, "The Skerries. Rocks in rows, white water between. One gap in each row is wide enough for the Kestrel.")
+	_beat("kelp", w.idx == W_KELP and w.s > 0.6, "Kelp beds — they'd tangle Papa's propeller. Thread the clear water.")
+	_beat("bell", w.idx == W_MOUTH and w.s > 1.0, "The bell buoy! It rings with every swell. The harbour mouth is just past it.")
+	_beat("light3", w.idx == W_MOUTH and w.s > 8.0, "And there — the lighthouse beam, sweeping through the fog. Nell is still up there.")
+	_beat("inside", w.idx == W_HARB and w.s > 3.0, "Inside the breakwater. The fog is thinning. I can see the town.")
+	_beat("mira", w.idx == W_SLIP and w.s > 6.0, "Someone small in a yellow coat, at the bottom of the slipway…")
+	if w.idx == W_SLIP and w.s > w.reach.length - 1.5 and state == "play":
 		_begin_outro()
 	# the engine: louder as she comes up astern
 	var kd := Vector2(ctl.pos.x, ctl.pos.z).distance_to(_k_pos)
@@ -835,7 +1001,17 @@ func _audio_zones() -> void:
 		return
 	var n := course.reaches[ctl.hint].name if ctl.hint >= 0 else "fog"
 	var v := {"amb_sea": 1.0}
+	var track := "fog"
 	match n:
+		"lagoon", "outlet":
+			v = {"amb_ice": 0.9, "amb_sea": 0.25, "amb_wind": 0.4}
+			track = "ice"
+		"canal3", "pond", "woods":
+			v = {"amb_birds": 0.8, "amb_brook": 0.15, "amb_wind": 0.15}
+			track = "forest"
+		"basin":
+			v = {"amb_birds": 0.4, "amb_sea": 0.7}
+			track = "forest"
 		"harbour3", "slip3":
 			v = {"amb_sea": 0.4, "amb_channel": 0.4}
 		"mouth3":
@@ -843,8 +1019,8 @@ func _audio_zones() -> void:
 	v["amb_engine"] = audio.targets.get("amb_engine", 0.0)
 	_set_beds(v)
 	if state == "play" and not benchmark:
-		audio.zone_music("home" if n == "harbour3" or n == "slip3" else "fog", 0.3)
-	audio.echo(false)
+		audio.zone_music("home" if n == "harbour3" or n == "slip3" else track, 0.3)
+	audio.echo(in_tunnel())
 	env.fog_light_color = env.fog_light_color.lerp(Color(0.74, 0.76, 0.77) if not night else Color(0.08, 0.09, 0.1), 0.05)
 
 
@@ -939,3 +1115,8 @@ func _begin_outro() -> void:
 	hud.show_end("Home!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d     Kestrel: %s\n\n%s\n\nMore chapters are on the way." % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), hull, _bank_run()])
 	if benchmark:
 		_show_bench()
+
+
+
+func _life_spec() -> Array:
+	return [["pond", "woods", "basin", "canal3"], ["lagoon", "pond", "basin", "skerries", "harbour3"]]

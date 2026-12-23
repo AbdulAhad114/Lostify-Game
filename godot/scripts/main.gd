@@ -113,6 +113,7 @@ func _autotest() -> void:
 			continue
 		if chapter.state == "outro" or chapter.state == "end":
 			print("AUTOTEST PASS: reached the end in %.1f s of game time (%d bumps, paper %.0f%%, hull %.0f%%, %d ms wall)" % [sim, bumps[0], (1.0 - chapter.ctl.wet) * 100.0, (1.0 - chapter.ctl.damage) * 100.0, Time.get_ticks_msec() - t0])
+			print("  caps: %d of %d picked up on the easy line" % [chapter.caps_run, chapter.caps.size()])
 			get_tree().quit(0)
 			return
 	print("AUTOTEST FAIL: did not reach the harbour (stuck at %s)" % chapter.ctl.where.reach.name)
@@ -337,14 +338,14 @@ func _shots(dir: String) -> void:
 	if chapter is PaperRun:
 		await _shots_run(dir)
 		return
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
 	if chapter.number == 3:
-		await _shots3(dir)
+		await _shots3(dir, only)
 		return
 	if chapter.number == 2:
-		var only := ""
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("--only="):
-				only = a.substr(7)
 		await _shots2(dir, only)
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -496,30 +497,47 @@ func _shots(dir: String) -> void:
 
 ## Chapter 3's review screenshots (--chapter=3 --shots=DIR): the intro in
 ## the fog, each stretch with the Kestrel astern, and the homecoming.
-func _shots3(dir: String) -> void:
+func _shots3(dir: String, only := "") -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var c := chapter as Chapter3
 	c.audio.set_enabled(false)
 	await _wait(2.5)
-	await _snap(dir, "c3_00_title")
-	c.start_intro()
-	await _wait(2.0)
-	await _snap(dir, "c3_01_intro_fog")
-	await _wait(5.0)
-	await _snap(dir, "c3_02_intro_papa")
-	await _wait(5.0)
-	await _snap(dir, "c3_03_intro_launch")
+	if only == "":
+		await _snap(dir, "c3_00_title")
+		c.start_intro()
+		await _wait(2.0)
+		await _snap(dir, "c3_01_intro_ice")
+		await _wait(5.0)
+		await _snap(dir, "c3_02_intro_papa")
+		await _wait(5.0)
+		await _snap(dir, "c3_03_intro_launch")
+	else:
+		c.start_intro()
+		await _wait(0.5)
 	c.intro.skip()
 	await _wait(0.5)
-	for spec: Array in [[0, 6.0, 0.0, 0.0, "c3_10_fog"], [0, 20.0, 0.0, 2.6, "c3_11_kestrel_astern"], [1, 1.0, -1.0, 0.0, "c3_12_skerries"],
-			[1, 3.0, -1.6, 0.4, "c3_13_gap"], [1, 9.0, 1.0, -0.5, "c3_14_reef"], [2, 2.0, -1.2, 0.0, "c3_15_kelp"],
-			[2, 8.5, 1.4, 0.5, "c3_16_kelp_side"], [3, 1.5, 0.0, 0.0, "c3_17_bell"], [3, 9.0, 0.0, -0.4, "c3_18_lighthouse"],
-			[4, 4.0, 0.0, 0.0, "c3_19_inside"], [5, 10.0, 0.0, 0.0, "c3_20_harbour"]]:
+	var C := Chapter3
+	for spec: Array in [[C.W_LAGOON, 9.0, -1.0, 0.0, "c3_04_lagoon"], [C.W_LAGOON, 11.0, -2.6, 0.5, "c3_05_bergs"],
+			[C.W_LAGOON, 16.0, C.CRACK_D, 0.0, "c3_06_crack"], [C.W_LAGOON, 30.0, -0.6, 2.6, "c3_07_lagoon_end"],
+			[C.W_OUTLET, 6.0, -0.5, 0.0, "c3_08_outlet"], [C.W_OUTLET, 18.0, 0.0, -0.6, "c3_09_basalt"],
+			[C.W_CANAL, 6.0, 0.0, 0.0, "c3_40_canal"], [C.W_POND, 4.0, -2.0, 0.3, "c3_41_pond"],
+			[C.W_POND, 10.0, 3.4, 0.0, "c3_42_backwater"], [C.W_WOODS, 12.0, 0.0, 0.0, "c3_43_woods"],
+			[C.W_BASIN, 8.0, 0.0, 0.0, "c3_44_basin"], [C.W_BASIN, 32.0, 0.0, 0.0, "c3_45_fog_in"],
+			[C.W_FOG, 6.0, 0.0, 0.0, "c3_10_fog"], [C.W_FOG, 20.0, 0.0, 2.6, "c3_11_kestrel_astern"], [C.W_SKERRY, 1.0, -1.0, 0.0, "c3_12_skerries"],
+			[C.W_SKERRY, 3.0, -1.6, 0.4, "c3_13_gap"], [C.W_SKERRY, 9.0, 1.0, -0.5, "c3_14_reef"], [C.W_KELP, 2.0, -1.2, 0.0, "c3_15_kelp"],
+			[C.W_KELP, 8.5, 1.4, 0.5, "c3_16_kelp_side"], [C.W_MOUTH, 1.5, 0.0, 0.0, "c3_17_bell"], [C.W_MOUTH, 9.0, 0.0, -0.4, "c3_18_lighthouse"],
+			[C.W_HARB, 4.0, 0.0, 0.0, "c3_19_inside"], [C.W_SLIP, 10.0, 0.0, 0.0, "c3_20_harbour"]]:
+		if only != "" and not String(spec[4]).begins_with(only):
+			continue
 		Swell.amp = c._swell_for(spec[0]).x
 		Swell.length = c._swell_for(spec[0]).y
 		await _at(spec[0], spec[1], spec[2], spec[3], 0.2)
 		c._place_kestrel_behind()
-		c.env.fog_density = c._fog_for(c.course.reaches[spec[0]].name)
+		c.k_hits = 0
+		c._k_cool = 999.0
+		var rr: WaterCourse.Reach = c.course.reaches[spec[0]]
+		c.env.fog_density = c._fog_for(rr.name, spec[1] / rr.length)
+		c._fog_target = c.env.fog_density
 		await _wait(1.8)
 		await _snap(dir, spec[4])
 	c.cam.shot(Vector3(30.0, 9.0, -80.0), Vector3(22.0, 0.0, -72.0), 0.0, 55.0)
@@ -528,8 +546,11 @@ func _shots3(dir: String) -> void:
 	# the homecoming
 	c.cam.release(0.0)
 	c.cam.yaw_off = 0.0
-	var sl: WaterCourse.Reach = c.course.reaches[5]
-	await _at(5, sl.length - 2.0, 0.0, 0.0, 0.2)
+	if only != "":
+		get_tree().quit()
+		return
+	var sl: WaterCourse.Reach = c.course.reaches[C.W_SLIP]
+	await _at(C.W_SLIP, sl.length - 2.0, 0.0, 0.0, 0.2)
 	c._place_kestrel_behind()
 	c.ctl.invulnerable = false
 	await _wait(3.0)

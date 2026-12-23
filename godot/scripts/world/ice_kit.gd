@@ -29,8 +29,8 @@ static func berg_mesh(seed_: int, size: Vector3, tabular := false) -> ArrayMesh:
 	n.frequency = 0.9
 	n.fractal_octaves = 3
 	var sm := SphereMesh.new()
-	sm.radial_segments = 22
-	sm.rings = 12
+	sm.radial_segments = 11
+	sm.rings = 7
 	sm.radius = 1.0
 	sm.height = 2.0
 	var arr := sm.get_mesh_arrays()
@@ -40,7 +40,9 @@ static func berg_mesh(seed_: int, size: Vector3, tabular := false) -> ArrayMesh:
 	var band := 1.0 if seed_ % 3 == 0 else 0.0
 	for i in verts.size():
 		var d := verts[i].normalized() if verts[i].length() > 0.0001 else Vector3.UP
-		var r := 1.0 + 0.32 * n.get_noise_3dv(d * 1.3) + 0.1 * n.get_noise_3dv(d * 4.0 + Vector3(7, 0, 0))
+		# calved ice: big flat planes and sharp edges, not a blob
+		var r := 1.0 + 0.4 * n.get_noise_3dv(d * 1.1) + 0.12 * n.get_noise_3dv(d * 3.0 + Vector3(7, 0, 0))
+		d.y = d.y * 0.9 + 0.12 * sign(d.y) * absf(n.get_noise_3dv(d * 2.0))
 		var p := d * r * size
 		if tabular:
 			p.y = minf(p.y, size.y * (0.45 + 0.04 * n.get_noise_3dv(d * 3.0)))
@@ -54,8 +56,20 @@ static func berg_mesh(seed_: int, size: Vector3, tabular := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.create_from_arrays(arr)
 	st.deindex()
-	st.generate_normals()       # flat facets: calved ice breaks in planes
-	var m := st.commit()
+	# flat facets: calved ice breaks in planes (generate_normals would smooth)
+	var flat := st.commit_to_arrays()
+	var fv: PackedVector3Array = flat[Mesh.ARRAY_VERTEX]
+	var fn := PackedVector3Array()
+	fn.resize(fv.size())
+	for t in range(0, fv.size() - 2, 3):
+		var nrm := (fv[t + 2] - fv[t]).cross(fv[t + 1] - fv[t]).normalized()
+		fn[t] = nrm
+		fn[t + 1] = nrm
+		fn[t + 2] = nrm
+	flat[Mesh.ARRAY_NORMAL] = fn
+	flat[Mesh.ARRAY_TANGENT] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, flat)
 	m.surface_set_material(0, ice_material())
 	_cache[key] = m
 	return m

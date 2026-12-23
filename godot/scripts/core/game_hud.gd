@@ -21,6 +21,9 @@ signal next_pressed
 signal daily_pressed
 signal paper_pressed
 signal run_pressed
+signal boat_changed
+signal controls_changed(mode: String)
+signal music_toggled(on: bool)
 
 var controls: TouchControls
 var fade: ColorRect
@@ -40,6 +43,17 @@ var end_body: Label
 var menu_panel: VBoxContainer
 var skip_btn: Button
 var crayon_label: Label
+var caps_label: Label
+var shop_panel: PanelContainer
+var shop_btn: Button
+var _shop_list: VBoxContainer
+var _shop_wallet: Label
+var settings_panel: PanelContainer
+var _ctl_cards := {}
+var _music_icon: IconButton
+var _sound_icon: IconButton
+var music_on := true
+var _shop_from_pause := false
 var _quality_btn: Button
 var _sound_btn: Button
 var _perf_btn: Button
@@ -189,6 +203,9 @@ func _ready() -> void:
 	crayon_label = _label("", 13, Color(1, 1, 1, 0.75))
 	crayon_label.position = Vector2(22, 82)
 	root.add_child(crayon_label)
+	caps_label = _label("", 13, Color(1.0, 0.86, 0.5, 0.9))
+	caps_label.position = Vector2(22, 100)
+	root.add_child(caps_label)
 
 	subtitle = _label("", 22, Color(1, 1, 1, 0.95))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -275,23 +292,77 @@ func _ready() -> void:
 	skip_btn.visible = false
 	root.add_child(skip_btn)
 
+	# the pause popup: how to steer (pictures), resume, music and sound,
+	# the shop, quit; the rest of the settings one step further in
 	pause_panel = _panel(root)
 	var pv := pause_panel.get_child(0) as VBoxContainer
 	pv.add_child(_heading("Paused"))
+	var cards := HBoxContainer.new()
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards.add_theme_constant_override("separation", 10)
+	for spec: Array in [["stick", "Joystick"], ["buttons", "Buttons"], ["tilt", "Tilt (gyro)"]]:
+		var col := VBoxContainer.new()
+		var card := IconButton.new()
+		card.kind = spec[0]
+		card.custom_minimum_size = Vector2(96, 70)
+		card.add_theme_stylebox_override("normal", _style(0.35))
+		card.add_theme_stylebox_override("hover", _style(0.5))
+		card.add_theme_stylebox_override("pressed", _style(0.6))
+		card.add_theme_stylebox_override("focus", _style(0.35))
+		card.focus_mode = Control.FOCUS_NONE
+		var m: String = spec[0]
+		card.pressed.connect(func(): set_controls(m, true))
+		col.add_child(card)
+		var lb := _label(String(spec[1]), 12, Color(1, 1, 1, 0.8))
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(lb)
+		cards.add_child(col)
+		_ctl_cards[m] = card
+	pv.add_child(cards)
 	pv.add_child(_menu_button("Resume", func(): show_pause(false); resume_pressed.emit()))
-	pv.add_child(_menu_button("Restart from last checkpoint", func(): show_pause(false); restart_pressed.emit()))
-	pv.add_child(_option_button("difficulty"))
-	pv.add_child(_option_button("weather"))
-	pv.add_child(_option_button("time"))
-	_quality_btn = _menu_button("", func(): set_quality((quality + 1) % 3, true))
-	pv.add_child(_quality_btn)
-	_sound_btn = _menu_button("", func(): set_sound(not sound_on, true))
-	pv.add_child(_sound_btn)
-	_perf_btn = _menu_button("", func(): set_perf(not show_perf))
-	pv.add_child(_perf_btn)
-	pv.add_child(_menu_button("Run performance test", func(): show_pause(false); benchmark_pressed.emit()))
+	var icons := HBoxContainer.new()
+	icons.alignment = BoxContainer.ALIGNMENT_CENTER
+	icons.add_theme_constant_override("separation", 16)
+	_music_icon = IconButton.new()
+	_music_icon.kind = "music"
+	_sound_icon = IconButton.new()
+	_sound_icon.kind = "sound"
+	for ib: IconButton in [_music_icon, _sound_icon]:
+		ib.custom_minimum_size = Vector2(64, 56)
+		ib.add_theme_stylebox_override("normal", _style(0.35))
+		ib.add_theme_stylebox_override("hover", _style(0.5))
+		ib.add_theme_stylebox_override("pressed", _style(0.6))
+		ib.add_theme_stylebox_override("focus", _style(0.35))
+		ib.focus_mode = Control.FOCUS_NONE
+		icons.add_child(ib)
+	_music_icon.tooltip_text = "Music"
+	_sound_icon.tooltip_text = "Sound"
+	_music_icon.pressed.connect(func(): set_music(not music_on, true))
+	_sound_icon.pressed.connect(func(): set_sound(not sound_on, true))
+	pv.add_child(icons)
+	var shop_p := _menu_button("Shop — boats", func(): _shop_from_pause = true; pause_panel.visible = false; show_shop(true))
+	shop_p.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
+	pv.add_child(shop_p)
+	pv.add_child(_menu_button("Settings  ›", func(): pause_panel.visible = false; settings_panel.visible = true))
 	pv.add_child(_menu_button("Quit to title", func(): show_pause(false); quit_pressed.emit()))
 	pause_panel.visible = false
+
+	settings_panel = _panel(root)
+	var stv := settings_panel.get_child(0) as VBoxContainer
+	stv.add_child(_heading("Settings"))
+	stv.add_child(_menu_button("Restart from last checkpoint", func(): settings_panel.visible = false; show_pause(false); restart_pressed.emit()))
+	stv.add_child(_option_button("difficulty"))
+	stv.add_child(_option_button("weather"))
+	stv.add_child(_option_button("time"))
+	_quality_btn = _menu_button("", func(): set_quality((quality + 1) % 3, true))
+	stv.add_child(_quality_btn)
+	_sound_btn = _menu_button("", func(): set_sound(not sound_on, true))
+	stv.add_child(_sound_btn)
+	_perf_btn = _menu_button("", func(): set_perf(not show_perf))
+	stv.add_child(_perf_btn)
+	stv.add_child(_menu_button("Run performance test", func(): settings_panel.visible = false; show_pause(false); benchmark_pressed.emit()))
+	stv.add_child(_menu_button("Back", func(): settings_panel.visible = false; pause_panel.visible = true))
+	settings_panel.visible = false
 
 	end_panel = _panel(root)
 	var ev := end_panel.get_child(0) as VBoxContainer
@@ -341,6 +412,9 @@ func _ready() -> void:
 	left.add_child(run_btn)
 	paper_btn = _menu_button("Boat paper", func(): paper_pressed.emit())
 	left.add_child(paper_btn)
+	shop_btn = _menu_button("Boats  ›", func(): show_shop(true))
+	shop_btn.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
+	left.add_child(shop_btn)
 	right.add_child(_option_button("difficulty"))
 	right.add_child(_option_button("weather"))
 	right.add_child(_option_button("time"))
@@ -352,6 +426,19 @@ func _ready() -> void:
 	quality_changed.connect(func(_l): mq.text = "Quality: %s" % QUALITY_NAMES[quality])
 	menu_panel.visible = false
 	root.add_child(menu_panel)
+
+	# the boat shop: bottle caps buy new boats
+	shop_panel = _panel(root)
+	var sv := shop_panel.get_child(0) as VBoxContainer
+	sv.add_child(_heading("Boats"))
+	_shop_wallet = _label("", 15, Color(1.0, 0.86, 0.5))
+	_shop_wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv.add_child(_shop_wallet)
+	_shop_list = VBoxContainer.new()
+	_shop_list.add_theme_constant_override("separation", 8)
+	sv.add_child(_shop_list)
+	sv.add_child(_menu_button("Back", func(): show_shop(false)))
+	shop_panel.visible = false
 	set_quality(quality, false)
 	mq.text = "Quality: %s" % QUALITY_NAMES[quality]
 	set_sound(sound_on, false)
@@ -466,6 +553,7 @@ func refresh_rewards() -> void:
 	run_btn.text = "Paper Run — endless" + ("   ·   best %d" % rb if rb > 0 else "")
 	var p := Rewards.paper()
 	paper_btn.text = "Boat paper: %s  ›" % p.name
+	shop_btn.text = "Boats: %s   ·   %d caps  ›" % [Rewards.boat().name, Rewards.caps()]
 	var nx := Rewards.next_locked()
 	var t := "★ %d lucky stars banked" % Rewards.bank()
 	if st > 0:
@@ -473,6 +561,55 @@ func refresh_rewards() -> void:
 	if not nx.is_empty():
 		t += "   ·   next paper, %s, at %d" % [nx.name, nx.cost]
 	bank_label.text = t
+
+
+func show_shop(on: bool) -> void:
+	shop_panel.visible = on
+	if _shop_from_pause:
+		pause_panel.visible = not on
+		if not on:
+			_shop_from_pause = false
+	else:
+		menu_panel.visible = not on
+	if on:
+		_fill_shop()
+
+
+func _fill_shop() -> void:
+	for c in _shop_list.get_children():
+		c.queue_free()
+	_shop_wallet.text = "Bottle caps: %d   —   pick them up off the water on any run" % Rewards.caps()
+	var cur := Rewards.boat()
+	var owned := Rewards.owned_boats()
+	for b: Dictionary in Rewards.BOATS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var info := VBoxContainer.new()
+		info.custom_minimum_size.x = 380
+		info.add_child(_label(String(b.name), 17, Color(1, 1, 1, 0.95)))
+		var d := _label(String(b.desc), 12, Color(1, 1, 1, 0.7))
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(d)
+		row.add_child(info)
+		var label := ""
+		if cur.id == b.id:
+			label = "Sailing"
+		elif owned.has(b.id):
+			label = "Sail it"
+		else:
+			label = "%d caps" % int(b.cost)
+		var id: String = b.id
+		var btn := _button(label, 15)
+		btn.custom_minimum_size = Vector2(130, 44)
+		btn.disabled = cur.id == b.id or (not owned.has(b.id) and Rewards.caps() < int(b.cost))
+		btn.pressed.connect(func():
+			if Rewards.buy_boat(id):
+				boat_changed.emit()
+				flash("Now sailing: " + String(Rewards.boat().name), 2.0)
+			_fill_shop()
+			refresh_rewards())
+		row.add_child(btn)
+		_shop_list.add_child(row)
 
 
 ## The chapter the title screen's chapter button goes to: the next one,
@@ -492,6 +629,7 @@ func set_chapter(n: int, title_text: String) -> void:
 func set_play_ui(on: bool) -> void:
 	paper_bar.visible = on
 	crayon_label.visible = on
+	caps_label.visible = on
 	pause_btn.visible = on
 	cam_btn.visible = on
 	progress_bar.visible = on
@@ -507,8 +645,26 @@ func set_quality(level: int, emit := false) -> void:
 		quality_changed.emit(level)
 
 
+func set_controls(m: String, emit := false) -> void:
+	controls.set_mode(m)
+	for k: String in _ctl_cards:
+		(_ctl_cards[k] as IconButton).selected = k == m
+	if emit:
+		controls_changed.emit(m)
+		flash({"stick": "Steer with the joystick (left side)", "buttons": "Steer with the ◀ ▶ buttons",
+			"tilt": "Tilt the phone to steer — held as it is now is straight ahead"}[m], 2.5)
+
+
+func set_music(on: bool, emit := false) -> void:
+	music_on = on
+	_music_icon.on = on
+	if emit:
+		music_toggled.emit(on)
+
+
 func set_sound(on: bool, emit := false) -> void:
 	sound_on = on
+	_sound_icon.on = on
 	_sound_btn.text = "Sound: %s" % ("On" if on else "Off")
 	if emit:
 		sound_toggled.emit(on)
@@ -522,6 +678,11 @@ func set_perf(on: bool) -> void:
 
 func show_pause(on: bool) -> void:
 	pause_panel.visible = on
+	if not on:
+		settings_panel.visible = false
+		if _shop_from_pause:
+			_shop_from_pause = false
+			shop_panel.visible = false
 	get_tree().paused = on
 	controls.reset()
 

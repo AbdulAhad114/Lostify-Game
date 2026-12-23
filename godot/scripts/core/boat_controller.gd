@@ -78,6 +78,7 @@ var hint := 0
 var where: WaterCourse.Where
 var state := "float"            # float | fall | sinking | frozen
 var input_dir := Vector3.ZERO   # world-space steering wish, length <= 1
+var model := {"soak": 1.0, "thrust": 1.0, "damage": 1.0, "capsize": 1.0}   # the boat's own build (Rewards.BOATS)
 var rain_scale := 1.0           # chapter can calm the rain
 var air_dry := 0.0              # wet per second dried by sun and breeze when the rain stops
 var time := 0.0
@@ -198,7 +199,7 @@ func _float(dt: float) -> void:
 	acc += air_acc
 	# the player
 	var wish := input_dir.limit_length(1.0)
-	acc += wish * THRUST_ACC * diff.thrust
+	acc += wish * THRUST_ACC * diff.thrust * float(model.thrust)
 	# gentle mode: a soft hand back towards the middle
 	if diff.keep > 0.0:
 		var rr := Vector3(r.right.x, 0, r.right.y)
@@ -228,7 +229,7 @@ func _float(dt: float) -> void:
 	var stiff := HEEL_SPRING * (1.0 - 0.45 * wet) * (1.0 - 0.3 * damage)
 	heel_v += (HEEL_WIND * air_acc.dot(side) - stiff * heel - HEEL_DAMP * heel_v) * dt
 	heel += heel_v * dt
-	if absf(heel) > CAPSIZE * diff.capsize and not invulnerable:
+	if absf(heel) > CAPSIZE * diff.capsize * float(model.capsize) and not invulnerable:
 		_start_sinking("capsized")
 		return
 	heel = clampf(heel, -CAPSIZE * 1.2, CAPSIZE * 1.2)
@@ -330,11 +331,11 @@ func _float(dt: float) -> void:
 	if covered:
 		wet = maxf(wet - DRY_RATE * dt, DRY_FLOOR + damage * 0.2)
 	else:
-		wet += RAIN_SOAK * rain_scale * rain * diff.soak * dt
+		wet += RAIN_SOAK * rain_scale * rain * diff.soak * float(model.soak) * dt
 		if air_dry > 0.0 and rain < 0.25:
 			wet = maxf(wet - air_dry * (1.0 - rain * 4.0) * dt, DRY_FLOOR + damage * 0.2)
 	if not invulnerable:
-		wet += LEAK * damage * dt
+		wet += LEAK * damage * float(model.soak) * dt
 	wet = minf(wet, 1.0)
 	if wet >= 1.0 and not invulnerable:
 		wet = 1.0
@@ -354,7 +355,7 @@ func _strike(normal: Vector3, into: float, hard: float, tag: String) -> void:
 	heel_v += -normal.dot(side) * into * 9.0 * hard
 	omega += normal.cross(vel).y * 6.0
 	if not invulnerable and into > CREASE_SPEED:
-		damage = minf(damage + (into - CREASE_SPEED) * CREASE * hard * 2.0 * diff.damage, 1.0)
+		damage = minf(damage + (into - CREASE_SPEED) * CREASE * hard * 2.0 * diff.damage * float(model.damage), 1.0)
 	_bump(into, hard, tag)
 
 

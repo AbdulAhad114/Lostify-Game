@@ -1,8 +1,9 @@
 class_name Ch3Intro
 extends Ch1Intro
-## Chapter 3 opening: at sea in the fog. The Kestrel has slowed to a crawl;
-## Papa can't see his bow. He kneels at the rail and sets Mira's paper boat
-## on the flood tide, to follow it home. Skippable.
+## Chapter 3 opening: the storm drove the Kestrel north, into a glacier
+## lagoon full of ice. Her compass is broken and the ice is everywhere. Papa
+## kneels at the rail and sets Mira's paper boat on the ebb, to follow it
+## home. Skippable.
 
 func clear() -> void:
 	_active = false
@@ -33,8 +34,9 @@ func play() -> void:
 	PersonKit.pose(papa, "work")
 	var deck := ch.kestrel.global_transform * Vector3(0.0, 1.5, -3.6)
 	ch.boat.global_position = deck
-	ch.audio.play_music("music_fog", 0.5)
+	ch.audio.play_music("music_ice", 0.5)
 	ch.audio.set_bed("amb_engine", 0.5)
+	ch.audio.set_bed("amb_ice", 0.7)
 	ch.hud.fade_to(0.0, 2.0)
 	var kp := ch.kestrel.global_position
 	var side := ch.kestrel.global_basis.x
@@ -42,11 +44,11 @@ func play() -> void:
 	ch.hud.title("Chapter 3", "Homecoming", 4.0)
 	if not await _wait(4.0):
 		return
-	ch.hud.say("Halfway home the fog came down, thick as wool. Papa can't see his own bow.", 4.5)
+	ch.hud.say("The storm drove the Kestrel north, all the way to the ice. Papa has never been this far.", 4.5)
 	if not await _wait(4.6):
 		return
 	ch.cam.shot(kp + side * 2.5 + Vector3(0, 2.6, -4.5), deck, 2.0, 42.0)
-	ch.hud.say("The compass has been swinging since the storm. But the flood tide runs into the harbour…", 4.5)
+	ch.hud.say("The compass has been swinging since the storm. But the ebb runs out of here, south, towards home…", 4.5)
 	if not await _wait(4.6):
 		return
 	var tw := create_tween()

@@ -18,6 +18,19 @@ const PAPERS := [
 	{"id": "gold", "name": "Gold foil", "cost": 110, "color": Color(1.0, 0.78, 0.32), "tex": "notebook_paper", "glow": 0.32},
 ]
 
+## Boats bought with bottle caps found on the water. Caps are spent;
+## lucky stars (above) only ever bank up and unlock papers.
+const BOATS := [
+	{"id": "paper", "name": "Paper boat", "cost": 0, "desc": "Mira's classic fold. Soaks in the rain.",
+		"soak": 1.0, "thrust": 1.0, "damage": 1.0, "capsize": 1.0},
+	{"id": "canoe", "name": "Paper canoe", "cost": 200, "desc": "Folded long and low: quicker, but tips more easily.",
+		"soak": 1.0, "thrust": 1.15, "damage": 1.0, "capsize": 0.85},
+	{"id": "wooden", "name": "Wooden toy boat", "cost": 1200, "desc": "Carved pine, varnished, a cotton sail. Hardly soaks; shrugs off knocks.",
+		"soak": 0.3, "thrust": 0.95, "damage": 0.5, "capsize": 1.3},
+	{"id": "rc", "name": "RC speedboat", "cost": 2500, "desc": "Battery and propeller. Fast, sealed and sturdy.",
+		"soak": 0.15, "thrust": 1.35, "damage": 0.6, "capsize": 1.2},
+]
+
 const GOALS := [
 	{"id": "clean", "text": "Finish without sinking once"},
 	{"id": "stars", "text": "Find %d lucky stars"},
@@ -50,6 +63,62 @@ static func spend(n: int) -> bool:
 	if not OS.get_cmdline_user_args().has("--autotest"):
 		SaveGame.set_value("rewards", "bank", bank() - n)
 	return true
+
+
+# ------------------------------------------------------------ caps and boats
+
+static func caps() -> int:
+	return int(SaveGame.get_value("rewards", "caps", 0))
+
+
+static func add_caps(n: int, write := true) -> void:
+	if n <= 0 or OS.get_cmdline_user_args().has("--autotest"):
+		return
+	SaveGame.set_value("rewards", "caps", caps() + n, write)
+
+
+static func owned_boats() -> Array:
+	return SaveGame.get_value("rewards", "boats", ["paper"])
+
+
+static func boat() -> Dictionary:
+	var id: String = SaveGame.get_value("rewards", "boat", "paper")
+	for b: Dictionary in BOATS:
+		if b.id == id and owned_boats().has(id):
+			return b
+	return BOATS[0]
+
+
+## Buy a boat with caps (and sail it). False if there aren't enough.
+static func buy_boat(id: String) -> bool:
+	for b: Dictionary in BOATS:
+		if b.id != id:
+			continue
+		if owned_boats().has(id):
+			equip_boat(id)
+			return true
+		if caps() < int(b.cost):
+			return false
+		var owned := owned_boats().duplicate()
+		owned.append(id)
+		SaveGame.set_value("rewards", "caps", caps() - int(b.cost), false)
+		SaveGame.set_value("rewards", "boats", owned, false)
+		equip_boat(id)
+		return true
+	return false
+
+
+static func equip_boat(id: String) -> void:
+	if owned_boats().has(id):
+		SaveGame.set_value("rewards", "boat", id)
+
+
+static func apply_boat(pb: PaperBoat, ctl: BoatController, b := {}) -> void:
+	if b.is_empty():
+		b = boat()
+	pb.set_model(b.id)
+	if ctl:
+		ctl.model = {"soak": b.soak, "thrust": b.thrust, "damage": b.damage, "capsize": b.capsize}
 
 
 static func unlocked() -> Array:
