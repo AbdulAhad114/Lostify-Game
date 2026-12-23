@@ -7,6 +7,10 @@ extends RefCounted
 ##            version for the far slopes; with snow lying on it if asked.
 ##   palm:    a date palm: a leaning, ringed trunk and a crown of fronds, each
 ##            a creased ribbon of leaflets arching out and down.
+##   broadleaf: summer trees for the river valley: an oak or alder (a
+##            forked trunk, limbs out to clumps of leafy twig cards) or a
+##            weeping willow (a short leaning trunk, a dome of limbs, long
+##            strands hanging to the water).
 ## Every mesh is one tree of height 1: scale it to size where it's planted.
 ## forest() plants them as MultiMeshes in chunks, near and far versions by
 ## distance.
@@ -242,3 +246,116 @@ static func forest(parent: Node3D, near_mesh: Mesh, far_mesh: Mesh, xforms: Arra
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (shadows and not far) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(mmi)
 		n += 1
+
+
+
+static func leaves_material(willow := false) -> ShaderMaterial:
+	var key := "leaves%s" % willow
+	if _cache.has(key):
+		return _cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/foliage.gdshader")
+	m.set_shader_parameter("albedo_tex", load("res://assets/gen/willow_spray.png" if willow else "res://assets/gen/leaf_cluster.png"))
+	m.set_shader_parameter("sway", 0.03 if willow else 0.015)
+	m.set_shader_parameter("sway_speed", 0.9 if willow else 1.2)
+	m.set_shader_parameter("backlight", Color(0.32, 0.4, 0.14))
+	m.set_shader_parameter("alpha_cut", 0.4)
+	m.set_shader_parameter("roughness", 0.65)
+	_cache[key] = m
+	return m
+
+
+## A summer broadleaf of height 1: kind "oak" (a broad crown in clumps),
+## "alder" (narrower, taller) or "willow" (weeping). `far`: fewer cards.
+static func broadleaf_mesh(seed_: int, kind := "oak", far := false) -> ArrayMesh:
+	var key := "broad%d%s%s" % [seed_, kind, far]
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var willow := kind == "willow"
+	var trunk := SurfaceTool.new()
+	trunk.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 5 if far else 7
+	var lean := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * (0.12 if willow else 0.04)
+	var fork_y := 0.32 if willow else (0.38 if kind == "oak" else 0.5)
+	var base_r := 0.045 if willow else (0.035 if kind == "oak" else 0.022)
+	var top := Vector3(0, fork_y, 0) + lean
+	_ring(trunk, Vector3(0, -0.03, 0), Vector3(0, 0.0, 0), base_r * 1.5, base_r, sides, -0.2, 0.0)
+	_ring(trunk, Vector3.ZERO, top, base_r, base_r * 0.8, sides, 0.0, 3.0)
+	# the crown: a cloud of clumps round a centre
+	var crown_c := Vector3(0, 0.66 if kind != "alder" else 0.7, 0) + lean * 1.3
+	var crown_r := Vector3(0.42, 0.28, 0.42) if kind == "oak" else (Vector3(0.24, 0.32, 0.24) if kind == "alder" else Vector3(0.45, 0.2, 0.45))
+	var clumps: Array = []
+	var nclump := 7 if far else (14 if kind == "oak" else 10)
+	for i in nclump:
+		var a := TAU * i / nclump + rng.randf_range(-0.3, 0.3)
+		var up := rng.randf_range(-0.5, 1.0)
+		var dir := Vector3(cos(a) * sqrt(1.0 - up * up * 0.6), up, sin(a) * sqrt(1.0 - up * up * 0.6))
+		var c := crown_c + dir * crown_r * rng.randf_range(0.55, 0.95)
+		clumps.append(c)
+		# a limb out to it from the fork
+		var mid := top.lerp(c, 0.5) + Vector3(0, 0.04, 0)
+		_ring(trunk, top, mid, base_r * 0.55, base_r * 0.32, 5, 3.0, 4.0)
+		if not far:
+			_ring(trunk, mid, c, base_r * 0.32, base_r * 0.1, 4, 4.0, 5.0)
+	var cards := SurfaceTool.new()
+	cards.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if willow:
+		var wcards := SurfaceTool.new()
+		wcards.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# a dome of short leafy sprays on top...
+		for c: Vector3 in clumps:
+			for k in (3 if far else 5):
+				var a := rng.randf() * TAU
+				var out := Vector3(cos(a), rng.randf_range(0.2, 0.7), sin(a)).normalized()
+				var side := Vector3(-sin(a), 0, cos(a))
+				var len := rng.randf_range(0.14, 0.2)
+				_card(cards, c - out * 0.03, c + out * len, side, len * 0.5, len * 0.9, (out + Vector3.UP).normalized(), Color(0.95, 1.0, 0.85), 0.5, 1.0)
+		# ...and the long strands hanging from all round the rim
+		var n := 26 if far else 48
+		for k in n:
+			var a := TAU * k / n + rng.randf_range(-0.08, 0.08)
+			var out := Vector3(cos(a), 0, sin(a))
+			var rim := crown_c + Vector3(out.x * crown_r.x, 0.0, out.z * crown_r.z) * rng.randf_range(0.55, 1.05) + Vector3(0, rng.randf_range(-0.05, 0.12), 0)
+			var hang := rng.randf_range(0.4, 0.62)
+			var p1 := rim + Vector3(0, -hang, 0) + out * 0.08
+			var side := Vector3(-out.z, 0, out.x)
+			_card(wcards, rim, p1, side, 0.12, 0.16, (out + Vector3(0, 0.3, 0)).normalized(), Color(1, 1, 1), 0.3, 1.0)
+			if not far:
+				var side2 := (side + out * 0.9).normalized()
+				_card(wcards, rim, p1, side2, 0.1, 0.13, out, Color(0.92, 0.95, 0.9), 0.3, 1.0)
+		var m := ArrayMesh.new()
+		trunk.commit(m)
+		m.surface_set_material(0, Mats.pbr("pine_bark", 0.8, {"tint": Color(0.75, 0.72, 0.66)}))
+		cards.commit(m)
+		m.surface_set_material(1, leaves_material(false))
+		wcards.commit(m)
+		m.surface_set_material(2, leaves_material(true))
+		_cache[key] = m
+		return m
+	# oak and alder: each clump a ball of twig cards pointing out from it
+	var per := 5 if far else 9
+	for c: Vector3 in clumps:
+		var csize := rng.randf_range(0.16, 0.22) * (1.1 if kind == "oak" else 0.85)
+		var g := rng.randf_range(0.85, 1.1)
+		for k in per:
+			var u := rng.randf_range(-0.6, 1.0)
+			var a := rng.randf() * TAU
+			var out := Vector3(cos(a) * sqrt(1.0 - u * u), u, sin(a) * sqrt(1.0 - u * u))
+			# outward from the tree's centre too: the clumps face the light
+			out = (out + (c - crown_c).normalized() * 0.6).normalized()
+			var side := out.cross(Vector3.UP if absf(out.y) < 0.9 else Vector3.RIGHT).normalized()
+			side = side.rotated(out, rng.randf() * PI)
+			var p0 := c - out * csize * 0.35
+			var p1 := c + out * csize
+			# darker inside the crown, sunlit outside
+			var lit := clampf(0.75 + 0.35 * out.dot(Vector3(0.3, 0.8, 0.2).normalized()), 0.6, 1.1) * g
+			_card(cards, p0, p1, side, csize * 0.7, csize * 1.3, (out + Vector3(0, 0.5, 0)).normalized(), Color(lit, lit, lit * 0.95), 0.4, 1.0)
+	var m := ArrayMesh.new()
+	trunk.commit(m)
+	m.surface_set_material(0, Mats.pbr("pine_bark", 0.8, {"tint": Color(0.7, 0.68, 0.62)}))
+	cards.commit(m)
+	m.surface_set_material(1, leaves_material(false))
+	_cache[key] = m
+	return m

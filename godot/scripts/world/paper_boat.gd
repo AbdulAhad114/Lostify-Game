@@ -37,6 +37,10 @@ func _init() -> void:
 var _paper_mi: MeshInstance3D
 var _model: Node3D
 var model_id := "paper"
+var _twin: Node3D
+## The paper folds (Rewards.BOATS) and how each one stretches the fold.
+const PAPER_FOLDS := {"paper": Vector3.ONE, "canoe": Vector3(0.8, 0.72, 1.45), "tub": Vector3(1.25, 0.85, 0.8),
+	"tall": Vector3(0.92, 1.35, 1.0), "waxed": Vector3.ONE, "card": Vector3(1.05, 0.95, 1.05), "twin": Vector3(0.62, 0.75, 0.8)}
 var throttle := 0.0          # for the RC boat's propeller
 
 
@@ -47,8 +51,30 @@ func set_model(id: String) -> void:
 	if _model:
 		_model.queue_free()
 		_model = null
-	_paper_mi.visible = id == "paper" or id == "canoe"
-	_paper_mi.scale = Vector3(0.8, 0.72, 1.45) if id == "canoe" else Vector3.ONE
+	_paper_mi.visible = PAPER_FOLDS.has(id)
+	_paper_mi.scale = PAPER_FOLDS.get(id, Vector3.ONE)
+	_paper_mi.position.x = 0.0
+	if _twin:
+		_twin.queue_free()
+		_twin = null
+	if id == "twin":
+		# two hulls side by side, a lolly stick across them
+		_paper_mi.position.x = -0.045
+		_twin = Node3D.new()
+		add_child(_twin)
+		var other := _paper_mi.duplicate() as MeshInstance3D
+		other.position.x = 0.045
+		_twin.add_child(other)
+		var stick := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.12, 0.004, 0.014)
+		stick.mesh = bm
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(0.85, 0.7, 0.45)
+		sm.roughness = 0.7
+		stick.material_override = sm
+		stick.position = Vector3(0, 0.03, 0)
+		_twin.add_child(stick)
 	match id:
 		"wooden":
 			_model = ToyBoats.wooden()

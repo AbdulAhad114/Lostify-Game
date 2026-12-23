@@ -9,6 +9,7 @@ extends RefCounted
 ##   "rock"       a sea cave through dark granite, rough and dripping
 ##   "sandstone"  a river cave through warm desert sandstone, wind-scoured
 ##   "ice"        a meltwater arch under the glacier: blue ice, glowing
+##   "concrete"   a culvert under a road: cast concrete, rust streaks
 ##   "brick"      a canal tunnel: a brick barrel vault, stone portals with a
 ##                keystone ring, lamps along the towpath
 
@@ -33,6 +34,9 @@ static func build(parent: Node3D, r: WaterCourse.Reach, s0: float, s1: float, ha
 			rough = 0.3
 			mat = IceKit.ice_material()
 			outer_mat = IceKit.ice_material()
+		"concrete":
+			mat = Mats.pbr("concrete", 1.4, {"wetness": 0.6, "streaks": 0.8, "tint": Color(0.7, 0.7, 0.68)})
+			outer_mat = Mats.pbr("grass_rock", 3.0, {"wetness": 0.1, "tint": Color(0.85, 0.95, 0.75)})
 		_:
 			mat = Mats.pbr("brick2", 1.2, {"wetness": 0.55, "streaks": 0.6, "tint": Color(0.75, 0.6, 0.52)})
 			outer_mat = Mats.pbr("grass_rock", 3.0, {"wetness": 0.2})
@@ -43,7 +47,7 @@ static func build(parent: Node3D, r: WaterCourse.Reach, s0: float, s1: float, ha
 	n.seed = int(s0 * 13.0 + half_w * 7.0)
 	var step := 0.5 if rough > 0.0 else 1.0
 	var segs := 24
-	var thick := 1.6 if style != "brick" else 0.6
+	var thick := 1.6 if style != "brick" and style != "concrete" else 0.6
 	var inner := MeshKit.new()
 	var outer := MeshKit.new()
 	var rings_in: Array = []

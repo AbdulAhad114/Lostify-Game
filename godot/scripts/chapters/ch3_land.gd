@@ -450,6 +450,9 @@ func _moorings(root: Node3D) -> void:
 		bt.position = p
 		bt.rotation.y = yaw + rng.randf_range(-0.4, 0.4)
 		ch.colliders.capsule(Vector2(p.x, p.z) - r.dir * 1.4, Vector2(p.x, p.z) + r.dir * 1.4, 0.55, 1.0, "wall")
+	if ch.traffic:
+		var row := BoatKit.rowing_boat(Color(0.55, 0.16, 0.12), Color(0.9, 0.86, 0.74), 62, true)
+		ch.traffic.add_shuttle(row, [r.point(18.0, 7.0, 0.0), r.point(33.0, 8.5, 0.0)], 0.45, 6.0, 5.0)
 	if ch.wildlife:
 		var pr: WaterCourse.Reach = course.reaches[Chapter3.W_POND]
 		var loop: Array = []

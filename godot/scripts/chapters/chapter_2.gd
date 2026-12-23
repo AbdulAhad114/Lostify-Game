@@ -915,7 +915,7 @@ func _begin_outro() -> void:
 	SaveGame.set_value("record", "chapters", maxi(int(SaveGame.get_value("record", "chapters", 0)), 2), false)
 	SaveGame.set_value("record", "stars_best_2", maxi(int(SaveGame.get_value("record", "stars_best_2", 0)), _star_count()))
 	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
-	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d\n\n%s\n\nNext: Chapter 3 — Homecoming" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), _bank_run()])
+	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d\n\n%s\n\nThe Kestrel is found — battered, her compass spinning, blown far up the coast. Papa can't see the way home through the ice and fog.\nBut a little yellow boat can lead him…\n\nNext: Chapter 3 — Homecoming" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), _bank_run()])
 	if benchmark:
 		_show_bench()
 

@@ -51,43 +51,107 @@ static func _ring_tex() -> ImageTexture:
 func _make_fish() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var L := 0.26
+	var L := 0.46
+	var R := 0.058
 	var rings: Array = []
-	var n := 10
-	for i in 13:
-		var t := float(i) / 12.0
-		var z := lerpf(-L * 0.5, L * 0.5, t)
-		var r := 0.032 * pow(sin(PI * clampf(t * 1.05, 0.0, 1.0)), 0.8) + 0.002
+	var n := 14
+	var stations := 18
+	var head_z := L * 0.5
+	# the body: a slim tail stock, the deepest point past the middle, a
+	# rounded head (z runs tail -> head)
+	var radius := func(t: float) -> float:
+		if t > 0.6:
+			var u := (t - 0.6) / 0.4
+			return R * sqrt(maxf(1.0 - u * u * 0.92, 0.0))
+		return R * (0.2 + 0.8 * smoothstep(0.0, 0.6, t))
+	for i in stations + 1:
+		var t := float(i) / stations
+		var z := lerpf(-L * 0.5, head_z, t)
+		var r: float = radius.call(t)
 		var ring: Array = []
 		for k in n:
 			var a := TAU * k / n
-			ring.append(Vector3(cos(a) * r * 0.55, sin(a) * r, z))
+			ring.append(Vector3(cos(a) * r * 0.52, sin(a) * r, z))
 		rings.append(ring)
-	for i in 12:
+	var body_col := func(v: Vector3, t: float) -> Color:
+		var up := clampf(v.y / (R * 0.8), -1.0, 1.0)
+		var col := Color(0.94, 0.95, 0.95).lerp(Color(0.16, 0.3, 0.28), smoothstep(0.05, 0.7, up))
+		# the pink stripe along the flank and dark spots on the back
+		col = col.lerp(Color(0.95, 0.55, 0.5), exp(-pow((up - 0.12) / 0.12, 2.0)) * 0.5)
+		if up > 0.45 and fmod(v.z * 97.0 + v.x * 51.0, 1.0) < 0.2:
+			col = col.darkened(0.45)
+		# the mouth: a dark line across the snout, just under the middle
+		if t > 0.93 and up > -0.45 and up < -0.15:
+			col = Color(0.08, 0.06, 0.06)
+		# gill cover edge
+		if absf(t - 0.8) < 0.012:
+			col = col.darkened(0.3)
+		return col
+	for i in stations:
+		var t0 := float(i) / stations
+		var t1 := float(i + 1) / stations
 		for k in n:
 			var a: Vector3 = rings[i][k]
 			var b: Vector3 = rings[i][(k + 1) % n]
 			var c: Vector3 = rings[i + 1][(k + 1) % n]
 			var d: Vector3 = rings[i + 1][k]
-			for v: Vector3 in [a, c, b, a, d, c]:
-				var up := clampf(v.y / 0.03, -1.0, 1.0)
-				st.set_color(Color(0.78, 0.8, 0.78).lerp(Color(0.24, 0.27, 0.16), smoothstep(-0.1, 0.6, up)))
-				st.add_vertex(v)
-	# the tail
-	var tz := -L * 0.5
-	for tri: Array in [[Vector3(0, 0, tz), Vector3(0, 0.035, tz - 0.05), Vector3(0, 0.005, tz - 0.035)],
-			[Vector3(0, 0, tz), Vector3(0, -0.005, tz - 0.035), Vector3(0, -0.035, tz - 0.05)]]:
-		for v: Vector3 in tri:
-			st.set_color(Color(0.3, 0.32, 0.22))
+			for pr: Array in [[a, t0], [c, t1], [b, t0], [a, t0], [d, t1], [c, t1]]:
+				st.set_color(body_col.call(pr[0], pr[1]))
+				st.add_vertex(pr[0])
+	# close the snout
+	var tip := Vector3(0, -R * 0.15, head_z + 0.012)
+	var last: Array = rings[stations]
+	for k in n:
+		for v: Vector3 in [last[k], last[(k + 1) % n], tip]:
+			st.set_color(Color(0.3, 0.38, 0.36) if v.y > -R * 0.1 else Color(0.85, 0.85, 0.85))
 			st.add_vertex(v)
+	# the tail: a forked fin with two lobes
+	var tz := -L * 0.5 + 0.005
+	var tail := [Vector3(0, 0.014, tz), Vector3(0, 0.085, tz - 0.13), Vector3(0, 0.05, tz - 0.12), Vector3(0, 0.0, tz - 0.07),
+		Vector3(0, -0.05, tz - 0.12), Vector3(0, -0.085, tz - 0.13), Vector3(0, -0.014, tz)]
+	var tc := Vector3(0, 0, tz)
+	for k in tail.size() - 1:
+		for v: Vector3 in [tc, tail[k], tail[k + 1]]:
+			st.set_color(Color(0.28, 0.36, 0.3).lerp(Color(0.55, 0.6, 0.55), clampf((tz - v.z) / 0.13, 0.0, 1.0)))
+			st.add_vertex(v)
+	# dorsal, anal and the pectoral fins
+	var fin_col := Color(0.25, 0.33, 0.28)
+	for tri: Array in [[Vector3(0, R * 0.9, 0.05), Vector3(0, R * 1.9, -0.01), Vector3(0, R * 0.7, -0.06)],
+			[Vector3(0, -R * 0.55, -0.1), Vector3(0, -R * 1.3, -0.14), Vector3(0, -R * 0.4, -0.15)],
+			[Vector3(R * 0.45, -R * 0.4, 0.12), Vector3(R * 1.2, -R * 0.9, 0.06), Vector3(R * 0.45, -R * 0.55, 0.08)],
+			[Vector3(-R * 0.45, -R * 0.4, 0.12), Vector3(-R * 1.2, -R * 0.9, 0.06), Vector3(-R * 0.45, -R * 0.55, 0.08)]]:
+		for v: Vector3 in tri:
+			st.set_color(fin_col)
+			st.add_vertex(v)
+	# eyes: a gold iris with a black pupil, standing just proud of the head
+	var ez := head_z - 0.045
+	var ey := R * 0.22
+	var ex: float = float(radius.call(0.86)) * 0.52 * cos(asin(clampf(ey / float(radius.call(0.86)), -1.0, 1.0))) + 0.002
+	for side: float in [-1.0, 1.0]:
+		for disc: Array in [[0.0125, 0.0, Color(0.85, 0.7, 0.25)], [0.0075, 0.0015, Color(0.02, 0.02, 0.02)]]:
+			var rad: float = disc[0]
+			var c := Vector3(side * (ex + float(disc[1])), ey, ez)
+			var m := 12
+			for k in m:
+				var a0 := TAU * k / m
+				var a1 := TAU * (k + 1) / m
+				var p0 := c + Vector3(0, sin(a0) * rad, cos(a0) * rad)
+				var p1 := c + Vector3(0, sin(a1) * rad, cos(a1) * rad)
+				for v: Vector3 in ([c, p0, p1] if side > 0.0 else [c, p1, p0]):
+					st.set_color(disc[2])
+					st.add_vertex(v)
 	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.metallic = 0.45
-	m.roughness = 0.25
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.metallic = 0.55
+	mat.roughness = 0.2
+	mat.rim_enabled = true
+	mat.rim = 0.5
+	mat.emission_enabled = true
+	mat.emission = Color(0.1, 0.11, 0.11)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mesh := st.commit()
-	mesh.surface_set_material(0, m)
+	mesh.surface_set_material(0, mat)
 	return mesh
 
 
@@ -145,18 +209,20 @@ func _step_fish(dt: float) -> void:
 			l.jumped = true
 			warn.visible = false
 			fish.visible = true
+			_splash(a)
 			if ch.audio:
-				ch.audio.sfx_at("sfx_splash_small", a, -6.0)
+				ch.audio.sfx_at("sfx_splash_small", a, -2.0)
 		var u: float = l.t / float(l.dur)
 		if u >= 1.0:
 			if not l.landed:
 				l.landed = true
 				fish.visible = false
+				_splash(b)
 				if ch.audio:
 					ch.audio.sfx_at("sfx_splash_small", b, -4.0)
 				# did it land on the boat?
 				var bp := ch.ctl.pos
-				if Vector2(bp.x - b.x, bp.z - b.z).length() < 0.2 and ch.state == "play" and not ch.ctl.invulnerable:
+				if Vector2(bp.x - b.x, bp.z - b.z).length() < 0.26 and ch.state == "play" and not ch.ctl.invulnerable:
 					var push := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
 					ch.ctl.vel += push * 0.35
 					ch.ctl.wet = minf(ch.ctl.wet + 0.15, 0.97)
@@ -191,7 +257,7 @@ func _step_fish(dt: float) -> void:
 	# across the boat's path: from one side, landing near the line it's on
 	var side := -1.0 if _rng.randf() < 0.5 else 1.0
 	var d_land := clampf(w.d + _rng.randf_range(-0.25, 0.25), -hw * 0.9, hw * 0.9)
-	var span := minf(_rng.randf_range(0.5, 0.9), hw * 1.6)
+	var span := minf(_rng.randf_range(0.7, 1.05), hw * 1.7)
 	var a := r.point(w.s + ahead, clampf(d_land - side * span, -hw, hw), 0.0)
 	var b := r.point(w.s + ahead + _rng.randf_range(-0.3, 0.3), d_land, 0.0)
 	var fish := MeshInstance3D.new()
@@ -200,13 +266,14 @@ func _step_fish(dt: float) -> void:
 	add_child(fish)
 	var warn := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.6, 0.6)
+	q.size = Vector2(0.85, 0.85)
 	q.orientation = PlaneMesh.FACE_Y
 	warn.mesh = q
 	warn.material_override = _warn_mat
 	warn.position = a + Vector3(0, 0.012, 0)
 	add_child(warn)
-	_leaps.append({"node": fish, "warn": warn, "a": a, "b": b, "t": -1.3, "dur": 0.85, "h": _rng.randf_range(0.25, 0.4),
+	warn.add_child(_boil())
+	_leaps.append({"node": fish, "warn": warn, "a": a, "b": b, "t": -1.3, "dur": 1.15, "h": _rng.randf_range(0.5, 0.7),
 		"jumped": false, "landed": false})
 
 
@@ -216,3 +283,72 @@ func reset() -> void:
 		(l.warn as Node3D).queue_free()
 	_leaps.clear()
 	_fish_t = 5.0
+
+
+## A burst of white water where a fish breaks the surface.
+func _splash(p: Vector3) -> void:
+	var sp := GPUParticles3D.new()
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	pm.emission_ring_axis = Vector3.UP
+	pm.emission_ring_radius = 0.06
+	pm.emission_ring_inner_radius = 0.02
+	pm.emission_ring_height = 0.0
+	pm.direction = Vector3.UP
+	pm.spread = 30.0
+	pm.initial_velocity_min = 0.8
+	pm.initial_velocity_max = 1.6
+	pm.gravity = Vector3(0, -6.0, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.3
+	sp.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.035, 0.035)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Props.round_tex()
+	m.albedo_color = Color(1, 1, 1, 0.85)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m
+	sp.draw_pass_1 = q
+	sp.amount = 40
+	sp.lifetime = 0.7
+	sp.one_shot = true
+	sp.explosiveness = 0.9
+	sp.position = p + Vector3(0, 0.01, 0)
+	add_child(sp)
+	sp.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(sp.queue_free)
+
+
+## The boil over a fish about to jump: white droplets popping up off the
+## swirl, easy to see from down at the water.
+func _boil() -> GPUParticles3D:
+	var sp := GPUParticles3D.new()
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.16
+	pm.direction = Vector3.UP
+	pm.spread = 25.0
+	pm.initial_velocity_min = 0.35
+	pm.initial_velocity_max = 0.75
+	pm.gravity = Vector3(0, -5.0, 0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.2
+	sp.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.03, 0.03)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Props.round_tex()
+	m.albedo_color = Color(1, 1, 1, 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m
+	sp.draw_pass_1 = q
+	sp.amount = 36
+	sp.lifetime = 0.45
+	sp.local_coords = true
+	sp.emitting = true
+	return sp

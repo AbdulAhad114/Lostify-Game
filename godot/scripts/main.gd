@@ -61,6 +61,7 @@ func load_chapter(n: int, mode := "menu") -> void:
 		0: chapter = PaperRun.new()
 		2: chapter = Chapter2.new()
 		3: chapter = Chapter3.new()
+		4: chapter = Chapter4.new()
 		_: chapter = Chapter1.new()
 	chapter.name = "Chapter%d" % n
 	add_child(chapter)
@@ -342,8 +343,11 @@ func _shots(dir: String) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
-	if only == "ui" and chapter.number == 2:
-		await _shots_ui(dir)
+	if (only == "ui" or only == "fish") and chapter.number == 2:
+		await _shots_ui(dir, only == "fish")
+		return
+	if chapter.number == 4:
+		await _shots4(dir, only)
 		return
 	if chapter.number == 3:
 		await _shots3(dir, only)
@@ -568,6 +572,84 @@ func _shots3(dir: String, only := "") -> void:
 	await _snap(dir, "c3_34_lighthouse")
 	await _wait(8.0)
 	await _snap(dir, "c3_35_end")
+	get_tree().quit(0)
+
+
+## Chapter 4's review screenshots: the start, every stretch of the race
+## with the rivals round the boat, and the finish.
+func _shots4(dir: String, only := "") -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var c := chapter as Chapter4
+	c.audio.set_enabled(false)
+	await _wait(2.5)
+	if only == "":
+		await _snap(dir, "c4_00_title")
+		c.start_intro()
+		await _wait(2.0)
+		await _snap(dir, "c4_01_intro_reservoir")
+		await _wait(6.5)
+		await _snap(dir, "c4_02_intro_rivals")
+		await _wait(4.6)
+		await _snap(dir, "c4_03_intro_mira")
+	else:
+		c.start_intro()
+		await _wait(0.5)
+	c.intro.skip()
+	await _wait(0.5)
+	c._go = true
+	var C := Chapter4
+	for spec: Array in [[C.R4_RES, 4.6, 0.0, 0.0, "c4_04_start"], [C.R4_RES, 24.0, 0.0, 0.0, "c4_05_dam_lip"],
+			[C.R4_TAIL, 4.0, 0.0, 0.0, "c4_06_basin"], [C.R4_TAIL, 10.5, 0.0, 0.0, "c4_07_road"],
+			[C.R4_MEAD, 6.0, 0.2, 0.0, "c4_08_meadow"], [C.R4_MEAD, 26.0, -0.4, 0.6, "c4_09_willows"],
+			[C.R4_MILL, 0.5, -0.3, 0.0, "c4_10_mill_split"], [C.R4_MILL, 9.0, -1.75, 0.0, "c4_11_millrace"],
+			[C.R4_MILL, 12.0, 1.75, 0.0, "c4_12_weir"], [C.R4_MILL, 19.5, -1.75, -0.6, "c4_13_wheel"],
+			[C.R4_GORGE, 3.0, 0.0, 0.0, "c4_14_gorge"], [C.R4_GORGE, 12.5, 0.0, 0.0, "c4_15_pillar"],
+			[C.R4_GORGE, 18.0, -1.15, 0.0, "c4_16_gut"], [C.R4_GORGE, 33.0, 0.0, 0.0, "c4_17_needle"],
+			[C.R4_BEND, 4.0, 0.0, 0.0, "c4_18_bend"], [C.R4_TOWN, 6.0, 0.3, 0.0, "c4_19_town"],
+			[C.R4_TOWN, 30.0, 0.3, 0.5, "c4_20_lanterns"], [C.R4_FIN, 1.5, 0.0, 0.0, "c4_21_finish"]]:
+		if only != "" and not String(spec[4]).begins_with(only):
+			continue
+		await _at(spec[0], spec[1], spec[2], spec[3], 0.2)
+		var rr: WaterCourse.Reach = c.course.reaches[spec[0]]
+		c.race.running = false
+		var offs := [0.9, 1.6, 2.4, 3.3, 4.4]
+		for k in c.race.rivals.size():
+			var rv: Dictionary = c.race.rivals[k]
+			c.race.place(rv, rr.start_s + float(spec[1]) + float(offs[k]), clampf(float(spec[2]) + (-0.45 if k % 2 == 0 else 0.45), -rr.hw(float(spec[1])) + 0.2, rr.hw(float(spec[1])) - 0.2))
+		c.ctl.state = "frozen"
+		await _wait(2.5)
+		await _snap(dir, spec[4])
+	# the valley from above
+	if only == "" or only == "c4_3":
+		c.cam.shot(Vector3(-14.0, 22.0, 10.0), Vector3(6.0, 2.0, -60.0), 0.0, 60.0)
+		await _wait(1.5)
+		await _snap(dir, "c4_30_valley")
+		c.cam.shot(Vector3(28.0, 9.0, -140.0), Vector3(36.0, 1.0, -172.0), 0.0, 55.0)
+		await _wait(1.5)
+		await _snap(dir, "c4_31_gorge_above")
+		c.cam.shot(Vector3(50.0, 7.0, -168.0), Vector3(85.0, 1.5, -179.0), 0.0, 55.0)
+		await _wait(1.5)
+		await _snap(dir, "c4_32_town_above")
+		c.cam.shot(Vector3(-2.0, 9.0, -48.0), Vector3(0.0, 4.0, -30.0), 0.0, 55.0)
+		await _wait(1.5)
+		await _snap(dir, "c4_33_dam")
+	c.cam.release(0.0)
+	if only != "":
+		get_tree().quit()
+		return
+	var fn: WaterCourse.Reach = c.course.reaches[C.R4_FIN]
+	await _at(C.R4_FIN, C.FINISH_S - 1.5, 0.0, 0.0, 0.2)
+	c.ctl.state = "float"
+	c.race.running = true
+	await _wait(4.0)
+	await _snap(dir, "c4_40_line")
+	await _wait(4.0)
+	await _snap(dir, "c4_41_mira")
+	await _wait(5.0)
+	await _snap(dir, "c4_42_bridge")
+	await _wait(8.0)
+	await _snap(dir, "c4_43_end")
+	var _u := fn
 	get_tree().quit(0)
 
 
@@ -823,11 +905,14 @@ func _zoo(dir: String) -> void:
 
 ## The new pieces: the pause popup, the shop, the RC boat boosting, the
 ## flash flood coming down the chute, and a fish leaping across the path.
-func _shots_ui(dir: String) -> void:
+func _shots_ui(dir: String, fish_only := false) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var c := chapter as Chapter2
 	c.audio.set_enabled(false)
 	await _wait(2.0)
+	if fish_only:
+		await _shot_fish(dir, c)
+		return
 	await _at(Chapter2.R_LOCH, 6.0, 0.0, 0.0, 1.5)
 	c.hud.set_controls("buttons", false)
 	c.hud.show_pause(true)
@@ -870,6 +955,11 @@ func _shots_ui(dir: String) -> void:
 	c.cam.release(0.0)
 	c.autopilot = false
 	c.flood.gap = 10.0
+	await _shot_fish(dir, c)
+	get_tree().quit()
+
+
+func _shot_fish(dir: String, c: Chapter2) -> void:
 	# a fish
 	c.ctl.invulnerable = true
 	await _at(Chapter2.R_CREEK, 4.0, 0.0, 0.0, 0.3)
@@ -877,7 +967,7 @@ func _shots_ui(dir: String) -> void:
 	while c.life._leaps.is_empty() or float(c.life._leaps[0].t) < -0.5:
 		await get_tree().physics_frame
 	await _snap(dir, "ui_06_fish_warn")
-	while float(c.life._leaps[0].t) < 0.35:
+	while float(c.life._leaps[0].t) < 0.5:
 		await get_tree().physics_frame
 	await _snap(dir, "ui_07_fish_leap")
 	get_tree().quit()

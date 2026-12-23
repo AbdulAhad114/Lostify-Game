@@ -117,6 +117,7 @@ func _physics_process(dt: float) -> void:
 				var fwm := Vector2(-sin(float(c.yaw)), -cos(float(c.yaw)))
 				var slm := Vector2(sw.y, sw.z) * 0.6
 				n.rotation = Vector3(sin(_t * 0.8 + c.ph) * 0.012 * s + atan(slm.dot(fwm)), float(c.yaw) + sin(_t * 0.13 + c.ph) * 0.04, sin(_t * 0.95 + c.ph * 1.3) * 0.025 * s - atan(slm.dot(Vector2(fwm.y, -fwm.x))))
+				_idle_oars(c)
 			"shuttle":
 				_shuttle(c, dt, bp, floating)
 				var sp: float = (c.v as Vector3).length()
@@ -151,7 +152,7 @@ func _shuttle(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
 			sp *= 0.55 + 0.45 * maxf(sin(float(c.stroke) * TAU), 0.0) * 1.6
 		if not blocked:
 			c.dist = float(c.dist) + float(c.dir) * sp * dt
-			c.stroke = float(c.stroke) + dt * 0.55
+			c.stroke = float(c.stroke) + dt * 0.4
 		if c.dist >= c.total:
 			c.dist = c.total
 			c.dir = -1.0
@@ -187,6 +188,21 @@ func _shuttle(c: Dictionary, dt: float, bp: Vector3, floating: bool) -> void:
 		if moving and audio and ph < 0.05 and float(c.get("last_ph", 1.0)) > 0.5 and n.position.distance_to(bp) < 8.0:
 			audio.sfx_at("sfx_splash_small", n.position, -14.0)
 		c.last_ph = ph
+
+
+## A rower holding the boat against the stream: slow, short strokes, the
+## blades just dipping, about one every five seconds.
+func _idle_oars(c: Dictionary) -> void:
+	var n: Node3D = c.node
+	var sailor := n.get_node_or_null("Sailor") as Node3D
+	if sailor == null or not n.has_node("OarL"):
+		return
+	var ph := fmod(_t * 0.2 + float(c.ph), 1.0)
+	for nm: String in ["OarL", "OarR"]:
+		var o := n.get_node(nm) as Node3D
+		var sx := -1.0 if nm == "OarL" else 1.0
+		o.rotation = Vector3(-0.06 if ph < 0.5 else 0.1, sx * (0.15 + cos(ph * TAU) * 0.25), 0)
+	PersonKit.blend(sailor, "row_catch", "row_finish", 0.35 + 0.25 * (0.5 - 0.5 * cos(ph * TAU)))
 
 
 ## Bow wave and wake: push the paper boat away from the hull and along with it,

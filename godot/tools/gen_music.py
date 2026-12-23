@@ -473,9 +473,63 @@ def forest():
     return finish(x, (2.4, 0.3, 5000))
 
 
+def regatta():
+    """Chapter 4, the race: a bright reel. Plucked bass on the beat, a busy
+    harp, a reed and a whistle trading the tune. G major, 126 bpm."""
+    bpm, bb = 126, 4
+    beat = 60 / bpm
+    prog = [(43, False), (48, False), (43, False), (50, False), (43, False), (48, False), (40, True), (50, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        third = 3 if mi else 4
+        addw(x, t0, pad(r + 12, bb * beat * 0.95, 0.16, 2200))
+        for j in range(bb):
+            addw(x, t0 + j * beat, pluck(r - 12 + (7 if j % 2 else 0), beat * 0.9, 0.42, 0.7))
+        arp = [r + 24, r + 24 + third, r + 31, r + 36, r + 31, r + 24 + third, r + 31, r + 36]
+        for j, m in enumerate(arp):
+            addw(x, t0 + j * beat * 0.5, pluck(m, beat * 0.7, 0.22, 1.3))
+        addw(x, t0, frame_drum(True, 0.35))
+        addw(x, t0 + 2 * beat, frame_drum(True, 0.3))
+        addw(x, t0 + 1 * beat, frame_drum(False, 0.18))
+        addw(x, t0 + 3 * beat, frame_drum(False, 0.18))
+    tune = [(79, 1), (81, 0.5), (83, 0.5), (86, 1), (83, 1), (81, 1), (79, 0.5), (81, 0.5), (83, 2),
+            (84, 1), (83, 0.5), (81, 0.5), (79, 1), (76, 1), (74, 2), (78, 1), (81, 1),
+            (79, 1), (81, 0.5), (83, 0.5), (86, 1), (88, 1), (86, 1), (83, 0.5), (81, 0.5), (79, 2),
+            (76, 1), (78, 1), (79, 1), (81, 1), (79, 4)]
+    t = 0.0
+    for k, (m, b) in enumerate(tune):
+        voice = reed if (k // 9) % 2 == 0 else whistle
+        addw(x, t * beat, voice(m, b * beat * 0.92, 0.32))
+        t += b
+    return finish(x, (1.8, 0.25, 6500))
+
+
+def festival():
+    """Chapter 4, evening in the town: a slow waltz for the lanterns coming
+    on, a music box over warm strings. F major, 3/4, 92 bpm."""
+    bpm, bb = 92, 3
+    beat = 60 / bpm
+    prog = [(41, False), (46, False), (41, False), (48, False), (38, True), (46, False), (48, False), (41, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        third = 3 if mi else 4
+        addw(x, t0, bowed(r, bb * beat * 0.98, 0.3))
+        addw(x, t0, pad(r + 12 + third, bb * beat * 0.98, 0.18, 1400))
+        addw(x, t0 + beat, pluck(r + 19, beat * 0.8, 0.2))
+        addw(x, t0 + 2 * beat, pluck(r + 24, beat * 0.8, 0.2))
+    tune = [72, 77, 81, 79, 77, 76, 77, 74, 72, 70, 72, 76, 79, 77, 76, 74, 72, 77, 81, 84, 82, 81, 79, 77]
+    for k, m in enumerate(tune):
+        addw(x, k * beat, musicbox(m, 0.32))
+    return finish(x, (3.0, 0.35, 4500))
+
+
 def main():
     for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn), ('fog', fog), ('home', home),
-                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest)):
+                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest), ('regatta', regatta), ('festival', festival)):
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
         x = fn()

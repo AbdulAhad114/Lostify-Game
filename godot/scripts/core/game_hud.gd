@@ -69,7 +69,7 @@ var bank_label: Label
 var run_btn: Button
 var _chapter := 1
 ## chapter number -> its name, for the menu
-const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel", 3: "Chapter 3 — Homecoming"}
+const CHAPTERS := {1: "Chapter 1 — The Gutters", 2: "Chapter 2 — The Kestrel", 3: "Chapter 3 — Homecoming", 4: "Chapter 4 — The Regatta"}
 var _hull_fill: ColorRect
 var _progress_fill: ColorRect
 var _progress_mark: ColorRect
@@ -134,32 +134,40 @@ func _ready() -> void:
 	paper_bar.size = Vector2(150, 34)
 	paper_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(paper_bar)
-	_paper_label = _label("PAPER", 11, Color(1, 1, 1, 0.7))
+	# the wet gauge: a round tank that fills as the boat soaks, the boat
+	# goes down when it's full
+	wet_gauge = Control.new()
+	wet_gauge.size = Vector2(58, 58)
+	wet_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wet_gauge.draw.connect(_draw_wet_gauge)
+	paper_bar.add_child(wet_gauge)
+	_paper_label = _label("WET  0%", 12, Color(1, 1, 1, 0.85))
+	_paper_label.position = Vector2(68, 2)
 	paper_bar.add_child(_paper_label)
 	var track := ColorRect.new()
 	track.color = Color(1, 1, 1, 0.16)
-	track.position = Vector2(0, 18)
-	track.size = Vector2(150, 5)
+	track.position = Vector2(68, 21)
+	track.size = Vector2(110, 5)
 	paper_bar.add_child(track)
 	_paper_fill = ColorRect.new()
-	_paper_fill.color = Color(0.95, 0.94, 0.88, 0.9)
-	_paper_fill.position = Vector2(0, 18)
-	_paper_fill.size = Vector2(150, 5)
+	_paper_fill.color = Color(0.45, 0.7, 0.95, 0.9)
+	_paper_fill.position = Vector2(68, 21)
+	_paper_fill.size = Vector2(0, 5)
 	paper_bar.add_child(_paper_fill)
 	var hl := _label("HULL", 11, Color(1, 1, 1, 0.7))
-	hl.position = Vector2(0, 28)
+	hl.position = Vector2(68, 30)
 	paper_bar.add_child(hl)
 	var htrack := ColorRect.new()
 	htrack.color = Color(1, 1, 1, 0.16)
-	htrack.position = Vector2(0, 46)
-	htrack.size = Vector2(150, 5)
+	htrack.position = Vector2(68, 48)
+	htrack.size = Vector2(110, 5)
 	paper_bar.add_child(htrack)
 	_hull_fill = ColorRect.new()
 	_hull_fill.color = Color(0.95, 0.94, 0.88, 0.9)
-	_hull_fill.position = Vector2(0, 46)
-	_hull_fill.size = Vector2(150, 5)
+	_hull_fill.position = Vector2(68, 48)
+	_hull_fill.size = Vector2(110, 5)
 	paper_bar.add_child(_hull_fill)
-	paper_bar.size = Vector2(150, 56)
+	paper_bar.size = Vector2(180, 60)
 
 	# the journey: Mira's door to the harbour, along the middle of the water
 	progress_bar = Control.new()
@@ -201,10 +209,10 @@ func _ready() -> void:
 	root.add_child(wind_arrow)
 
 	crayon_label = _label("", 13, Color(1, 1, 1, 0.75))
-	crayon_label.position = Vector2(22, 82)
+	crayon_label.position = Vector2(22, 86)
 	root.add_child(crayon_label)
 	caps_label = _label("", 13, Color(1.0, 0.86, 0.5, 0.9))
-	caps_label.position = Vector2(22, 100)
+	caps_label.position = Vector2(22, 104)
 	root.add_child(caps_label)
 
 	subtitle = _label("", 22, Color(1, 1, 1, 0.95))
@@ -436,7 +444,11 @@ func _ready() -> void:
 	sv.add_child(_shop_wallet)
 	_shop_list = VBoxContainer.new()
 	_shop_list.add_theme_constant_override("separation", 8)
-	sv.add_child(_shop_list)
+	var shop_scroll := ScrollContainer.new()
+	shop_scroll.custom_minimum_size = Vector2(560, 380)
+	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shop_scroll.add_child(_shop_list)
+	sv.add_child(shop_scroll)
 	sv.add_child(_menu_button("Back", func(): show_shop(false)))
 	shop_panel.visible = false
 	set_quality(quality, false)
@@ -688,11 +700,50 @@ func show_pause(on: bool) -> void:
 
 
 func set_paper(wet: float) -> void:
-	var cond := clampf(1.0 - wet, 0.0, 1.0)
-	_paper_fill.size.x = 150.0 * cond
-	var c := Color(0.95, 0.94, 0.88).lerp(Color(0.75, 0.55, 0.45), clampf((wet - 0.5) * 2.0, 0.0, 1.0))
+	_wet = clampf(wet, 0.0, 1.0)
+	_paper_fill.size.x = 110.0 * _wet
+	var c := Color(0.45, 0.7, 0.95).lerp(Color(0.95, 0.3, 0.2), smoothstep(0.55, 0.9, _wet))
 	_paper_fill.color = Color(c, 0.9)
+	_paper_label.text = "WET  %d%%%s" % [int(round(_wet * 100.0)), "   — sinking soon!" if _wet > 0.8 else ""]
+	_paper_label.modulate = Color(1, 0.55, 0.45) if _wet > 0.8 else Color.WHITE
+	wet_gauge.queue_redraw()
 	vignette.modulate.a = clampf((wet - 0.55) * 2.2, 0.0, 0.9)
+
+
+var wet_gauge: Control
+var _wet := 0.0
+
+
+## The tank: water rising inside a ring as the boat soaks; a red line at
+## the top where it sinks; it pulses red when nearly full.
+func _draw_wet_gauge() -> void:
+	var g := wet_gauge
+	var c := g.size * 0.5
+	var r := 26.0
+	var t := Time.get_ticks_msec() / 1000.0
+	g.draw_circle(c, r, Color(0.05, 0.08, 0.12, 0.55))
+	# the water: vertical strips from the wavy surface down to the rim
+	var level := c.y + r - 2.0 * r * _wet
+	var col := Color(0.35, 0.65, 0.95, 0.9).lerp(Color(0.95, 0.3, 0.2, 0.95), smoothstep(0.55, 0.9, _wet))
+	if _wet > 0.8:
+		col = col.lerp(Color(1, 1, 1, 1), 0.25 * (0.5 + 0.5 * sin(t * 9.0)))
+	if _wet > 0.01:
+		var x := c.x - r + 1.0
+		while x < c.x + r - 0.5:
+			var dx := x - c.x
+			var lim := sqrt(maxf(r * r - dx * dx, 0.0)) - 1.0
+			var top := maxf(level + sin(t * 3.0 + x * 0.35) * 1.3, c.y - lim)
+			if top < c.y + lim:
+				g.draw_line(Vector2(x, top), Vector2(x, c.y + lim), col, 2.0)
+			x += 2.0
+	# the sink line and the rim
+	g.draw_line(Vector2(c.x - 13.0, c.y - r + 4.0), Vector2(c.x + 13.0, c.y - r + 4.0), Color(1.0, 0.35, 0.3, 0.9), 2.0)
+	g.draw_arc(c, r, 0.0, TAU, 40, Color(1, 1, 1, 0.8), 2.0, true)
+	# a little paper boat on the waterline
+	var by := clampf(level, c.y - r + 6.0, c.y + r - 4.0)
+	var hull := PackedVector2Array([Vector2(c.x - 9, by - 3), Vector2(c.x + 9, by - 3), Vector2(c.x + 5, by + 2), Vector2(c.x - 5, by + 2)])
+	g.draw_colored_polygon(hull, Color(1.0, 0.84, 0.25))
+	g.draw_colored_polygon(PackedVector2Array([Vector2(c.x - 3, by - 3), Vector2(c.x, by - 10), Vector2(c.x + 3, by - 3)]), Color(1.0, 0.9, 0.45))
 
 
 func set_hull(damage: float) -> void:

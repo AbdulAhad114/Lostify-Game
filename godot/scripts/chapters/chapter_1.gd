@@ -124,6 +124,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_world()
 	_build_gameplay()
+	_build_cp_markers()
 	_build_caps()
 	_build_life()
 	_build_systems()
@@ -1580,6 +1581,8 @@ func start_intro() -> void:
 ## Called by the intro when it hands over (or is skipped).
 func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 	state = "play"
+	_frees = 0
+	_stuck_t = 0.0
 	critters.reset()
 	wildlife.reset()
 	if reset_run:
@@ -1600,6 +1603,7 @@ func start_play(cp := 0, reset_run := false, keep_pos := false) -> void:
 		hud.end_panel.visible = false
 		weather.reset()
 	_cp = cp
+	_update_cp_flags()
 	if keep_pos:
 		ctl.state = "float"
 		cam.release(1.8)
@@ -1625,6 +1629,56 @@ func start_benchmark() -> void:
 	_bench_frames.clear()
 	hud.set_perf(true)
 	start_play(0, true)
+
+
+var _cp_flags: Array = []      # [[checkpoint index, pennant material]]
+
+
+## A pair of little marker floats at every checkpoint, one each side of the
+## water, with a pennant that turns from white to gold once it's saved.
+func _build_cp_markers() -> void:
+	var root := Node3D.new()
+	root.name = "CheckpointFloats"
+	add_child(root)
+	_cp_flags.clear()
+	var post_m := StandardMaterial3D.new()
+	post_m.vertex_color_use_as_albedo = true
+	post_m.roughness = 0.5
+	for i in range(1, checkpoints.size()):
+		var c: Dictionary = checkpoints[i]
+		var r: WaterCourse.Reach = course.reaches[c.idx]
+		var s: float = c.s
+		var k := MeshKit.new()
+		var pen := MeshKit.new()
+		for side: float in [-1.0, 1.0]:
+			var p := r.point(s, side * maxf(r.hw(s) - 0.06, 0.08), 0.0)
+			k.cylinder(p + Vector3(0, -0.04, 0), p + Vector3(0, 0.035, 0), 0.04, 10, Color(0.95, 0.45, 0.1))
+			k.cylinder(p + Vector3(0, 0.035, 0), p + Vector3(0, 0.26, 0), 0.005, 4, Color(0.9, 0.9, 0.88))
+			var out := Vector3(r.dir.x, 0, r.dir.y) * -0.1
+			pen.face([p + Vector3(0, 0.26, 0), p + Vector3(0, 0.17, 0) + out * 0.2, p + Vector3(0, 0.215, 0) + out], Vector3(r.right.x, 0, r.right.y))
+		var mi := MeshInstance3D.new()
+		mi.mesh = k.build()
+		mi.material_override = post_m
+		root.add_child(mi)
+		var pm := StandardMaterial3D.new()
+		pm.albedo_color = Color(0.95, 0.95, 0.92)
+		pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		pm.emission_enabled = true
+		pm.emission = Color(0, 0, 0)
+		var pmi := MeshInstance3D.new()
+		pmi.mesh = pen.build()
+		pmi.material_override = pm
+		root.add_child(pmi)
+		_cp_flags.append([i, pm])
+	_update_cp_flags()
+
+
+func _update_cp_flags() -> void:
+	for f: Array in _cp_flags:
+		var pm: StandardMaterial3D = f[1]
+		var got: bool = int(f[0]) <= _cp
+		pm.albedo_color = Color(1.0, 0.78, 0.15) if got else Color(0.95, 0.95, 0.92)
+		pm.emission = Color(0.5, 0.35, 0.05) if got else Color(0, 0, 0)
 
 
 func _cp_pos(i: int) -> Array:
@@ -1728,7 +1782,9 @@ func _on_reach_changed(idx: int) -> void:
 			_cp_wet = minf(ctl.wet, 0.35)
 			if not _history.has(c.name):
 				_history.append(c.name)
+			_update_cp_flags()
 			if i > 0 and not benchmark:
+				audio.sfx("sfx_pickup", -4.0, 0.0)
 				hud.flash("Checkpoint — %s  ·  saved      %s" % [c.name, rated], 3.0)
 				_save_progress()
 
@@ -2186,7 +2242,7 @@ func _begin_outro() -> void:
 	SaveGame.set_value("record", "chapters", maxi(int(SaveGame.get_value("record", "chapters", 0)), 1), false)
 	SaveGame.set_value("record", "stars_best", maxi(int(SaveGame.get_value("record", "stars_best", 0)), _star_count()))
 	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
-	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nCrayons  %d / 3     Lucky stars  %d / %d\n\n%s\n\nNext: Chapter 2 — The Kestrel" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _crayon_count(), _star_count(), _star_total(), _bank_run()])
+	hud.show_end("Complete!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nCrayons  %d / 3     Lucky stars  %d / %d\n\n%s\n\nThat evening the Kestrel doesn't come back from the fishing grounds. The storm is coming in, and Papa's radio is silent.\nIn the morning Mira carries the paper boat down to the harbour wall…\n\nNext: Chapter 2 — The Kestrel" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _crayon_count(), _star_count(), _star_total(), _bank_run()])
 	if benchmark:
 		_show_bench()
 
@@ -2412,6 +2468,10 @@ func _update_caps_label() -> void:
 
 var _boost := 1.0                # RC battery, 0..1
 var _stuck_t := 0.0
+## How many times each sturdy boat can force itself free before its hull gives
+## out; counted per life (a respawn or checkpoint gives a fresh boat).
+const FREES := {"wooden": 3, "rc": 5}
+var _frees := 0
 
 
 ## What the bought boats can do: the RC boat boosts (a jet of water off the
@@ -2441,13 +2501,26 @@ func _boat_perks(dt: float) -> void:
 	else:
 		_stuck_t = maxf(_stuck_t - dt * 2.0, 0.0)
 	var limit := 0.8 if id == "wooden" else (1.2 if id == "rc" else 99.0)
-	if _stuck_t > limit and ctl.where:
+	if _stuck_t > limit and ctl.where and ctl.state == "float":
 		_stuck_t = 0.0
+		var nm := "wooden boat" if id == "wooden" else "RC boat"
+		var most := FREES.get(id, 0) as int
+		if _frees >= most:
+			# it has strained itself free once too often: the hull gives way
+			if not benchmark:
+				hud.flash("The %s has nothing left — the hull cracks" % nm, 2.0)
+			if not ctl.invulnerable:
+				ctl.damage = 1.0
+				ctl._start_sinking("wrecked")
+			return
+		_frees += 1
 		var r := ctl.where.reach
 		var centre := -Vector3(r.right.x, 0, r.right.y) * signf(ctl.where.d)
 		ctl.vel += Vector3(r.dir.x, 0, r.dir.y) * 0.22 + centre * 0.12
+		ctl.damage = minf(ctl.damage + 0.6 / float(most), 0.95)
 		if not benchmark:
-			hud.flash("The %s shoulders itself free" % ("wooden boat" if id == "wooden" else "RC boat"), 1.5)
+			var left := most - _frees
+			hud.flash("The %s shoulders itself free  ·  %s" % [nm, ("%d more and it breaks" % left) if left > 0 else "it can't take another"], 1.8)
 
 
 # ------------------------------------------------------------- life

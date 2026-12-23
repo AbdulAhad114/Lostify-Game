@@ -37,6 +37,15 @@ static func build(chapter: Chapter2, b: WorldBuilder, world: Node3D) -> void:
 	land._build(b, world)
 
 
+## Life on the loch: a fisherman rowing slowly along the far shore.
+func _boats() -> void:
+	if ch.traffic == null:
+		return
+	var lr: WaterCourse.Reach = course.reaches[Chapter2.R_LOCH]
+	var row := BoatKit.rowing_boat(Color(0.2, 0.36, 0.5), Color(0.92, 0.88, 0.76), 61, true)
+	ch.traffic.add_shuttle(row, [lr.point(8.0, 9.0, 0.0), lr.point(26.0, 10.5, 0.0)], 0.5, 6.0, 3.0)
+
+
 func _water_idxs() -> Array:
 	return [Chapter2.R_GULLY, Chapter2.R_LOCH, Chapter2.R_LOCK, Chapter2.R_SUMMIT, Chapter2.R_BURN, Chapter2.R_FORK,
 		Chapter2.R_FALLS, Chapter2.R_WADI, Chapter2.R_FALAJ, Chapter2.R_CANAL, Chapter2.R_CREEK]
@@ -76,6 +85,7 @@ func _build(b: WorldBuilder, world: Node3D) -> void:
 	_island(b, root)
 	_rocks(root)
 	_trees(root)
+	_boats()
 	print("  land: all %d ms" % (Time.get_ticks_msec() - t0))
 
 

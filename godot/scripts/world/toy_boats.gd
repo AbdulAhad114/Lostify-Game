@@ -240,3 +240,230 @@ static func rc() -> Node3D:
 	jet.position = Vector3(0, 0.0, -0.088)
 	root.add_child(jet)
 	return root
+
+
+## Rivals at the regatta (Chapter 4). All bow +z, waterline y = 0, 12–16 cm.
+
+## A clockwork tin steamer: a pressed-tin hull, enamelled red below and
+## black above, a cream deckhouse and a fat funnel with a band round it.
+static func steamer() -> Node3D:
+	var root := Node3D.new()
+	root.name = "TinSteamer"
+	var L := 0.15
+	var B := 0.03
+	var section := func(t: float) -> Array:
+		var w := B * (1.0 - pow(maxf(t - 0.55, 0.0) / 0.45, 1.8)) * lerpf(0.85, 1.0, smoothstep(0.0, 0.2, t))
+		w = maxf(w, 0.0015)
+		var sheer := 0.016 + 0.006 * pow(t, 2.0)
+		return [Vector2(w, sheer), Vector2(w, 0.004), Vector2(w * 0.92, -0.006), Vector2(w * 0.5, -0.012), Vector2(0.0, -0.013)]
+	var colour := func(v: Vector3) -> Color:
+		if v.y > 0.5:
+			return Color(0.62, 0.5, 0.36)
+		if v.y > 0.003:
+			return Color(0.08, 0.08, 0.09)
+		return Color(0.72, 0.1, 0.07)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_loft(st, L, 14, section, colour)
+	_mesh_node(root, st, _mat(0.25, 0.6), "Hull")
+	var cream := StandardMaterial3D.new()
+	cream.albedo_color = Color(0.9, 0.85, 0.72)
+	cream.metallic = 0.5
+	cream.roughness = 0.35
+	var house := BoxMesh.new()
+	house.size = Vector3(0.036, 0.018, 0.06)
+	var hm := MeshInstance3D.new()
+	hm.mesh = house
+	hm.material_override = cream
+	hm.position = Vector3(0, 0.027, -0.01)
+	root.add_child(hm)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.75, 0.12, 0.08)
+	red.metallic = 0.6
+	red.roughness = 0.3
+	var black := StandardMaterial3D.new()
+	black.albedo_color = Color(0.06, 0.06, 0.06)
+	black.metallic = 0.5
+	black.roughness = 0.4
+	_rod(root, Vector3(0, 0.03, 0.005), Vector3(0, 0.07, 0.0), 0.009, red)
+	_rod(root, Vector3(0, 0.07, 0.0), Vector3(0, 0.078, -0.001), 0.0095, black)
+	# the clockwork key sticking out of the deck aft
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.82, 0.64, 0.3)
+	brass.metallic = 1.0
+	brass.roughness = 0.3
+	_rod(root, Vector3(0, 0.02, -0.055), Vector3(0, 0.034, -0.055), 0.0015, brass)
+	var key := BoxMesh.new()
+	key.size = Vector3(0.016, 0.008, 0.002)
+	var km := MeshInstance3D.new()
+	km.name = "Key"
+	km.mesh = key
+	km.material_override = brass
+	km.position = Vector3(0, 0.038, -0.055)
+	root.add_child(km)
+	return root
+
+
+## A bath-toy tug: chunky moulded plastic, yellow hull with a black rubber
+## fender round the bow, a red wheelhouse and a stubby funnel.
+static func tug() -> Node3D:
+	var root := Node3D.new()
+	root.name = "ToyTug"
+	var L := 0.12
+	var B := 0.038
+	var section := func(t: float) -> Array:
+		var w := B * (1.0 - pow(maxf(t - 0.6, 0.0) / 0.4, 2.2)) * lerpf(0.9, 1.0, smoothstep(0.0, 0.15, t))
+		w = maxf(w, 0.006)
+		var sheer := 0.02 + 0.008 * pow(t, 2.0)
+		return [Vector2(w, sheer), Vector2(w * 1.02, 0.008), Vector2(w * 0.95, -0.004), Vector2(w * 0.6, -0.014), Vector2(0.0, -0.016)]
+	var colour := func(v: Vector3) -> Color:
+		if v.y > 0.5:
+			return Color(0.2, 0.45, 0.75)
+		if v.y > 0.006 and v.y < 0.012:
+			return Color(0.06, 0.06, 0.06)
+		return Color(0.98, 0.78, 0.08)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_loft(st, L, 12, section, colour)
+	_mesh_node(root, st, _mat(0.3), "Hull")
+	var red := _mat(0.35)
+	red.vertex_color_use_as_albedo = false
+	red.albedo_color = Color(0.85, 0.12, 0.08)
+	var wh := BoxMesh.new()
+	wh.size = Vector3(0.04, 0.03, 0.04)
+	var wm := MeshInstance3D.new()
+	wm.mesh = wh
+	wm.material_override = red
+	wm.position = Vector3(0, 0.043, 0.01)
+	root.add_child(wm)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.1, 0.18, 0.25)
+	glass.roughness = 0.1
+	var win := BoxMesh.new()
+	win.size = Vector3(0.042, 0.01, 0.03)
+	var gm := MeshInstance3D.new()
+	gm.mesh = win
+	gm.material_override = glass
+	gm.position = Vector3(0, 0.048, 0.012)
+	root.add_child(gm)
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color(0.95, 0.95, 0.93)
+	white.roughness = 0.4
+	_rod(root, Vector3(0, 0.028, -0.025), Vector3(0, 0.06, -0.028), 0.008, white)
+	return root
+
+
+## A cork raft: wine corks lashed side by side with string, a lolly-stick
+## mast and a handkerchief sail. Slow, but nothing sinks it.
+static func raft() -> Node3D:
+	var root := Node3D.new()
+	root.name = "CorkRaft"
+	var cork := StandardMaterial3D.new()
+	cork.albedo_color = Color(0.72, 0.55, 0.36)
+	cork.roughness = 0.95
+	var cork_end := StandardMaterial3D.new()
+	cork_end.albedo_color = Color(0.55, 0.2, 0.22)     # stained with wine at one end
+	cork_end.roughness = 0.9
+	for i in 6:
+		var x := (i - 2.5) * 0.0125
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.0062
+		cy.bottom_radius = 0.0062
+		cy.height = 0.044
+		cy.radial_segments = 10
+		cy.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cy
+		mi.material_override = cork
+		mi.rotation = Vector3(PI * 0.5, 0, 0)
+		mi.position = Vector3(x, 0.002, 0.024 * (1 if i % 2 == 0 else -1) * 0.0)
+		root.add_child(mi)
+		var mi2 := mi.duplicate() as MeshInstance3D
+		mi2.position.z = 0.046
+		root.add_child(mi2)
+		var mi3 := mi.duplicate() as MeshInstance3D
+		mi3.position.z = -0.046
+		mi3.material_override = cork_end if i % 3 == 0 else cork
+		root.add_child(mi3)
+	var string := StandardMaterial3D.new()
+	string.albedo_color = Color(0.9, 0.88, 0.8)
+	for z: float in [-0.024, 0.024]:
+		_rod(root, Vector3(-0.04, 0.008, z), Vector3(0.04, 0.008, z), 0.0012, string)
+	var stick := StandardMaterial3D.new()
+	stick.albedo_color = Color(0.86, 0.76, 0.56)
+	stick.roughness = 0.8
+	_rod(root, Vector3(0, 0.006, 0.0), Vector3(0, 0.09, 0.0), 0.0022, stick)
+	var sail := SurfaceTool.new()
+	sail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var q := [Vector3(-0.025, 0.085, 0.002), Vector3(0.025, 0.085, 0.002), Vector3(0.028, 0.03, 0.012), Vector3(-0.028, 0.03, 0.012)]
+	for tri: Array in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
+		for v: Vector3 in tri:
+			# a red-and-white check handkerchief, by position
+			var chk := (int(floorf((v.x + 0.03) / 0.01)) + int(floorf(v.y / 0.01))) % 2
+			sail.set_color(Color(0.85, 0.15, 0.12) if chk == 0 else Color(0.95, 0.93, 0.9))
+			sail.add_vertex(v)
+	var cloth := _mat(0.9)
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.backlight_enabled = true
+	cloth.backlight = Color(0.45, 0.4, 0.38)
+	_mesh_node(root, sail, cloth, "Sail")
+	return root
+
+
+## A model racing yacht: a slim lacquered hull, a deep fin keel, a tall
+## bermuda sail with a racing number stripe in colour `col`.
+static func yacht(col := Color(0.15, 0.3, 0.75)) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Yacht"
+	var L := 0.16
+	var B := 0.022
+	var section := func(t: float) -> Array:
+		var w := B * (1.0 - pow(absf(t - 0.45) / 0.55, 2.0))
+		w = maxf(w, 0.0012)
+		var sheer := 0.01 + 0.004 * t
+		var keel := -0.008 * (1.0 - pow(absf(t - 0.45) / 0.55, 2.0))
+		return [Vector2(w, sheer), Vector2(w * 0.95, 0.0), Vector2(w * 0.55, keel * 0.7), Vector2(0.0, keel)]
+	var colour := func(v: Vector3) -> Color:
+		if v.y > 0.5:
+			return Color(0.7, 0.55, 0.38)
+		if v.y < -0.003:
+			return Color(0.92, 0.92, 0.9)
+		return col
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_loft(st, L, 14, section, colour)
+	_mesh_node(root, st, _mat(0.12), "Hull")
+	var lead := StandardMaterial3D.new()
+	lead.albedo_color = Color(0.2, 0.2, 0.22)
+	lead.metallic = 0.6
+	lead.roughness = 0.35
+	var fin := BoxMesh.new()
+	fin.size = Vector3(0.002, 0.03, 0.025)
+	var fm := MeshInstance3D.new()
+	fm.mesh = fin
+	fm.material_override = lead
+	fm.position = Vector3(0, -0.022, 0.0)
+	root.add_child(fm)
+	var spar := StandardMaterial3D.new()
+	spar.albedo_color = Color(0.75, 0.75, 0.78)
+	spar.metallic = 0.8
+	spar.roughness = 0.3
+	_rod(root, Vector3(0, 0.01, 0.025), Vector3(0, 0.17, 0.025), 0.0014, spar)
+	_rod(root, Vector3(0, 0.022, 0.025), Vector3(0, 0.022, -0.05), 0.0012, spar)
+	var sail := SurfaceTool.new()
+	sail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3(0, 0.165, 0.025)
+	var b := Vector3(0, 0.024, 0.025)
+	var c := Vector3(0.003, 0.024, -0.048)
+	var belly := Vector3(0.007, 0.07, -0.002)
+	for tri: Array in [[a, b, belly], [b, c, belly], [c, a, belly]]:
+		for v: Vector3 in tri:
+			var stripe := v.y > 0.085 and v.y < 0.1
+			sail.set_color(col if stripe else Color(0.97, 0.97, 0.95))
+			sail.add_vertex(v)
+	var cloth := _mat(0.7)
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.backlight_enabled = true
+	cloth.backlight = Color(0.5, 0.5, 0.48)
+	_mesh_node(root, sail, cloth, "Sail")
+	return root

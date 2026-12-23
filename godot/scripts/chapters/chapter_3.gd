@@ -1113,7 +1113,7 @@ func _begin_outro() -> void:
 	SaveGame.set_value("record", "stars_best_3", maxi(int(SaveGame.get_value("record", "stars_best_3", 0)), _star_count()))
 	var best_txt := "New best time!" if new_best else "Best  %d:%02d" % [int(best) / 60, int(best) % 60]
 	var hull := "not a scratch" if k_total == 0 else "%d scrape%s" % [k_total, "" if k_total == 1 else "s"]
-	hud.show_end("Home!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d     Kestrel: %s\n\n%s\n\nMore chapters are on the way." % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), hull, _bank_run()])
+	hud.show_end("Home!\n\nTime  %d:%02d   (%s)     Paper  %d%%\nLucky stars  %d / %d     Kestrel: %s\n\n%s\n\nThat summer the whole harbour knows the story of the paper boat. Old Nell pins a poster on the lighthouse door: the Midsummer Regatta, toy boats only, reservoir to town.\nMira already knows which boat she'll enter.\n\nNext: Chapter 4 — The Regatta" % [mins, secs, best_txt, int((1.0 - ctl.wet) * 100.0), _star_count(), _star_total(), hull, _bank_run()])
 	if benchmark:
 		_show_bench()
 
