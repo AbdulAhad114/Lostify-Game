@@ -64,6 +64,7 @@ func load_chapter(n: int, mode := "menu") -> void:
 		4: chapter = Chapter4.new()
 		5: chapter = Chapter5.new()
 		6: chapter = Chapter6.new()
+		7: chapter = Chapter7.new()
 		_: chapter = Chapter1.new()
 	chapter.name = "Chapter%d" % n
 	add_child(chapter)
@@ -369,6 +370,9 @@ func _shots(dir: String) -> void:
 			only = a.substr(7)
 	if (only == "ui" or only == "fish") and chapter.number == 2:
 		await _shots_ui(dir, only == "fish")
+		return
+	if chapter.number == 7:
+		await _shots7(dir, only)
 		return
 	if chapter.number == 6:
 		await _shots6(dir, only)
@@ -678,6 +682,93 @@ func _shots4(dir: String, only := "") -> void:
 
 ## Chapter 5's review screenshots: the intro, every stretch at night, the
 ## island from above, and the ending.
+func _shots7(dir: String, only := "") -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var c := chapter as Chapter7
+	c.audio.set_enabled(false)
+	await _wait(2.5)
+	if only == "" or only == "intro":
+		await _snap(dir, "c7_00_title")
+		c.start_intro()
+		await _wait(3.0)
+		await _snap(dir, "c7_01_intro_light")
+		await _wait(6.5)
+		await _snap(dir, "c7_02_intro_struck")
+		await _wait(5.0)
+		await _snap(dir, "c7_03_intro_launch")
+		await _wait(7.0)
+		await _snap(dir, "c7_04_intro_mira")
+		c.intro.skip()
+	else:
+		c.start_intro()
+		await _wait(0.5)
+		c.intro.skip()
+	await _wait(0.5)
+	var C := Chapter6
+	if only == "" or only == "play":
+		for spec: Array in [[C.R6_SEA, 6.0, 0.0, "c7_10_start"], [C.R6_SEA, 17.0, 0.0, "c7_11_breach"], [C.R6_HIGH, 5.0, 0.0, "c7_12_high"],
+				[C.R6_LANES, 10.0, -2.3, "c7_13_lanes"], [C.R6_SQUARE, 3.0, 0.0, "c7_14_square"], [C.R6_NAVE, 3.0, 0.0, "c7_15_nave"],
+				[C.R6_TOWER, 0.3, 0.0, "c7_16_tower"]]:
+			await _at(spec[0], spec[1], spec[2], 0.0, 0.2)
+			c.ctl.state = "frozen"
+			await _wait(2.5)
+			await _snap(dir, spec[3])
+		# hook the rope and haul
+		await _at(C.R6_TOWER, C.BELL_S - 0.1, 0.0, 0.0, 0.2)
+		c.ctl.state = "float"
+		await _wait(0.8)
+		await _at(C.R6_NAVE, c.course.reaches[C.R6_NAVE].length - 0.3, 0.0, 0.0, 0.2)
+		c.ctl.state = "frozen"
+		c.cam.shot(c.ctl.pos + Vector3(-0.9, 0.45, 0.6), c.ctl.pos + Vector3(1.2, 0.5, 0.0), 0.0, 55.0)
+		await _wait(0.6)
+		await _snap(dir, "c7_17_rope")
+		c.cam.release(0.0)
+		c.ctl.state = "float"
+	if only == "" or only == "end":
+		c.rings = Chapter7.RINGS - 1
+		c._hooked = true
+		c._armed = true
+		await _at(C.R6_NAVE, c.course.reaches[C.R6_NAVE].length - 1.0, 0.0, PI, 0.2)
+		c.ctl.state = "float"
+		await _wait(0.2)
+		c._ring()
+		await _wait(3.2)
+		await _snap(dir, "c7_20_bell")
+		await _wait(5.5)
+		await _snap(dir, "c7_21_fleet")
+		await _wait(7.0)
+		await _snap(dir, "c7_22_kestrel")
+		await _wait(6.5)
+		await _snap(dir, "c7_23_papa")
+		await _wait(8.0)
+		await _snap(dir, "c7_24_lighthouse")
+		var e := c.ending
+		while not e._window_boat.visible:
+			await _wait(0.2)
+		await _wait(4.0)
+		await _snap(dir, "c7_25_window")
+		while e.lit < 0.99:
+			await _wait(0.2)
+		await _wait(0.5)
+		await _snap(dir, "c7_26_lamp")
+		while e.boat_k < 0.95:
+			await _wait(0.1)
+		await _snap(dir, "c7_27_beam_boat")
+		await _wait(1.0)
+		await _snap(dir, "c7_28_beam_boat2")
+		await _wait(5.0)
+		await _snap(dir, "c7_29_the_end")
+		await _wait(14.0)
+		await _snap(dir, "c7_30_credits")
+		await _wait(24.0)
+		await _snap(dir, "c7_31_coda")
+		await _wait(9.0)
+		await _snap(dir, "c7_32_new_boat")
+		await _wait(9.0)
+		await _snap(dir, "c7_33_end_card")
+	get_tree().quit()
+
+
 func _shots6(dir: String, only := "") -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var c := chapter as Chapter6

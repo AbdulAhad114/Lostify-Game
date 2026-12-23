@@ -52,7 +52,7 @@ const PEW_TOP := TIDE_LOW + 0.16
 const GARDEN_WALLS := [[6.0, 0.45], [13.0, 0.55]]
 ## Where the tide stands, by checkpoint, after it has turned: seconds since.
 const CP_RISE := {5: 8.0, 6: 35.0, 7: 90.0}
-const EPILOGUE := "That evening Mira climbs the lighthouse steps with the tin. Inside, folded small, is a letter in faded pencil:\n\n\"My Nell — the light has failed and the wall won't hold. I'm going to ring the bell. If this finds you, you'll know why I didn't come home. Keep the light. Love, Dad.\"\n\nOld Nell reads it twice. Then she sits a long time looking out at the sea, and behind her, on the wall, the barometer falls faster than she has ever seen it fall.\n\nNext: Chapter 7 — The Last Light (coming soon)"
+const EPILOGUE := "That evening Mira climbs the lighthouse steps with the tin. Inside, folded small, is a letter in faded pencil:\n\n\"My Nell — the light has failed and the wall won't hold. I'm going to ring the bell. If this finds you, you'll know why I didn't come home. Keep the light. Love, Dad.\"\n\nOld Nell reads it twice. Then she sits a long time looking out at the sea, and behind her, on the wall, the barometer falls faster than she has ever seen it fall.\n\nNext: Chapter 7 — The Last Light"
 
 var tide := TIDE_LOW
 var rising := false
@@ -537,6 +537,12 @@ func _check_world_events(_dt: float) -> void:
 	_beat("over", w.idx == R6_GARDENS and w.s > 24.0, "Over the top of the sea wall itself! And there's the Kestrel.")
 	if state == "play" and w.idx == R6_OUT and w.s > w.reach.length - 1.0:
 		_begin_outro()
+
+
+## Nothing in Saltmere is underground (the base chapter darkens its reach 8,
+## the culvert in Chapter 1, which here is the open back lanes).
+func _underground() -> float:
+	return 0.0
 
 
 func in_tunnel() -> bool:

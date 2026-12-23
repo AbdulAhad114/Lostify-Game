@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4lwcjn25dghh"
-path="res://.godot/imported/letter_Z.png-06166d7989ed028700aa5e34fb85c320.ctex"
+path.s3tc="res://.godot/imported/letter_Z.png-06166d7989ed028700aa5e34fb85c320.s3tc.ctex"
+path.etc2="res://.godot/imported/letter_Z.png-06166d7989ed028700aa5e34fb85c320.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/letters/letter_Z.png"
-dest_files=["res://.godot/imported/letter_Z.png-06166d7989ed028700aa5e34fb85c320.ctex"]
+dest_files=["res://.godot/imported/letter_Z.png-06166d7989ed028700aa5e34fb85c320.s3tc.ctex", "res://.godot/imported/letter_Z.png-06166d7989ed028700aa5e34fb85c320.etc2.ctex"]
 
 [params]
 

@@ -535,6 +535,7 @@ func _church(b: WorldBuilder, root: Node3D) -> void:
 	rk.cylinder(top_l, Vector3(top_l.x, rope_end.y - Chapter6.BELL_Y, 0.0), 0.022, 6)
 	rk.cylinder(Vector3(top_l.x, rope_end.y - Chapter6.BELL_Y + 0.9, 0.0), Vector3(top_l.x, rope_end.y - Chapter6.BELL_Y + 1.6, 0.0), 0.04, 8)
 	rope.mesh = rk.build(Mats.std(Color(0.55, 0.47, 0.34), 0.9))
+	rope.name = "Rope"
 	bell.add_child(rope)
 	# the tin, tied below the rope's tail on a bit of twine
 	var tin := Node3D.new()

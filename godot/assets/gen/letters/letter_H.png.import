@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bw82hqe6qwotm"
-path="res://.godot/imported/letter_H.png-01e4ac9459152ab44d42d1e5a2326c2c.ctex"
+path.s3tc="res://.godot/imported/letter_H.png-01e4ac9459152ab44d42d1e5a2326c2c.s3tc.ctex"
+path.etc2="res://.godot/imported/letter_H.png-01e4ac9459152ab44d42d1e5a2326c2c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/letters/letter_H.png"
-dest_files=["res://.godot/imported/letter_H.png-01e4ac9459152ab44d42d1e5a2326c2c.ctex"]
+dest_files=["res://.godot/imported/letter_H.png-01e4ac9459152ab44d42d1e5a2326c2c.s3tc.ctex", "res://.godot/imported/letter_H.png-01e4ac9459152ab44d42d1e5a2326c2c.etc2.ctex"]
 
 [params]
 

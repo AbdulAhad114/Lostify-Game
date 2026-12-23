@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4jvc1wxj823s"
-path="res://.godot/imported/letter_L.png-75dafec1c8f73eafe30782516ed4fdbc.ctex"
+path.s3tc="res://.godot/imported/letter_L.png-75dafec1c8f73eafe30782516ed4fdbc.s3tc.ctex"
+path.etc2="res://.godot/imported/letter_L.png-75dafec1c8f73eafe30782516ed4fdbc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/gen/letters/letter_L.png"
-dest_files=["res://.godot/imported/letter_L.png-75dafec1c8f73eafe30782516ed4fdbc.ctex"]
+dest_files=["res://.godot/imported/letter_L.png-75dafec1c8f73eafe30782516ed4fdbc.s3tc.ctex", "res://.godot/imported/letter_L.png-75dafec1c8f73eafe30782516ed4fdbc.etc2.ctex"]
 
 [params]
 

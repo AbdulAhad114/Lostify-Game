@@ -582,9 +582,64 @@ def saltmere():
     return finish(x, (4.5, 0.5, 3600))
 
 
+def lastlight():
+    """Chapter 7, the storm night: a driving low ostinato under swelling
+    strings, the bell on the first beat of every other bar, and Mira's tune
+    breaking through high above it. D minor, 112 bpm."""
+    bpm, bb = 112, 4
+    beat = 60 / bpm
+    prog = [(38, True), (34, False), (36, False), (33, True), (38, True), (41, False), (43, True), (45, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    addw(x, 0, drone(26, T, 0.22))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for j in range(bb * 2):
+            addw(x, t0 + j * beat * 0.5, bowed(r if j % 2 == 0 else r + 12, beat * 0.42, 0.46 if j % 4 == 0 else 0.3))
+        for m in chord(r + 24, mi):
+            addw(x, t0, pad(m, bb * beat * 0.98, 0.26, 2400))
+        if i % 2 == 0:
+            addw(x, t0, pluck(r - 12, beat * 6.0, 0.3, 0.9))
+            addw(x, t0, musicbox(r + 36, 0.12))
+    tune = [(74, 2), (76, 1), (77, 1), (81, 3), (77, 1), (76, 2), (74, 2), (69, 4),
+            (74, 2), (77, 1), (79, 1), (81, 3), (79, 1), (77, 2), (76, 2), (74, 4)]
+    t = 0.0
+    for m, b in tune:
+        addw(x, t * beat, bowed(m, b * beat * 0.92, 0.26))
+        t += b
+    return finish(x, (2.6, 0.35, 4600), 0.8)
+
+
+def light():
+    """The ending: the lamp relit. Mira's tune in full on piano and strings,
+    slow and warm, everything resolved. D major, 60 bpm."""
+    bpm, bb = 60, 4
+    beat = 60 / bpm
+    prog = [(38, False), (35, True), (43, False), (45, False), (38, False), (42, True), (43, False), (45, False),
+            (47, True), (43, False), (38, False), (45, False), (43, False), (45, False), (38, False), (38, False)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        for m in chord(r + 12, mi):
+            addw(x, t0, pad(m, bb * beat * 0.98, 0.3, 2200))
+        addw(x, t0, bowed(r, bb * beat * 0.95, 0.28))
+        for j, off in enumerate((0, 1, 2, 3)):
+            addw(x, t0 + off * beat, piano(chord(r + 24, mi)[j % 3], beat * 1.4, 0.22))
+    air = [(74, 2), (76, 1), (78, 1), (81, 3), (78, 1), (76, 2), (74, 2), (71, 3), (74, 1), (76, 4),
+           (78, 2), (79, 1), (81, 1), (83, 3), (81, 1), (78, 2), (76, 2), (74, 4),
+           (81, 2), (79, 1), (78, 1), (76, 3), (74, 1), (76, 2), (78, 2), (74, 8)]
+    t = 0.0
+    for m, b in air:
+        addw(x, t * beat, piano(m, b * beat * 0.95, 0.3))
+        addw(x, t * beat, bowed(m - 12, b * beat * 0.92, 0.16))
+        t += b
+    return finish(x, (3.5, 0.4, 5200))
+
+
 def main():
     for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn), ('fog', fog), ('home', home),
-                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest), ('regatta', regatta), ('festival', festival), ('lamp', lamp), ('saltmere', saltmere)):
+                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest), ('regatta', regatta), ('festival', festival), ('lamp', lamp), ('saltmere', saltmere), ('lastlight', lastlight), ('light', light)):
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
         x = fn()
