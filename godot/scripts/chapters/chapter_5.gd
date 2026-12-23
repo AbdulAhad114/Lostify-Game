@@ -30,7 +30,7 @@ const TEETH := [[7.0, -1.7, 0.3], [9.5, -4.1, 0.32], [11.0, -2.6, 0.22], [12.5, 
 const CAVE5 := [0.6, 15.0]                       # the sea cave, along its reach
 const BOX_S := 5.2                               # the box of lamp glass, in the boathouse
 const REEL := 250.0                              # metres of kite string on Mira's reel
-const EPILOGUE := "By midnight the new glass is in, and the great lamp burns steady again. Wrapped in oilcloth at the bottom of the box Nell finds the old keeper's logbook. The last page is a chart in pencil: the coast north of the island, a bay nobody fishes, and a church spire drawn standing up out of the water. Underneath: \"The bell still rings at low tide.\"\n\nNext: Chapter 6 — coming soon"
+const EPILOGUE := "By midnight the new glass is in, and the great lamp burns steady again. Wrapped in oilcloth at the bottom of the box Nell finds the old keeper's logbook. The last page is a chart in pencil: the coast north of the island, a bay nobody fishes, and a church spire drawn standing up out of the water. Underneath: \"The bell still rings at low tide.\"\n\nNext: Chapter 6 — The Drowned Village"
 
 var mira: Node3D
 var _box: Node3D                 # the box of glass on its cork float

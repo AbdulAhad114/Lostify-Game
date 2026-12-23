@@ -63,6 +63,7 @@ func load_chapter(n: int, mode := "menu") -> void:
 		3: chapter = Chapter3.new()
 		4: chapter = Chapter4.new()
 		5: chapter = Chapter5.new()
+		6: chapter = Chapter6.new()
 		_: chapter = Chapter1.new()
 	chapter.name = "Chapter%d" % n
 	add_child(chapter)
@@ -346,6 +347,9 @@ func _shots(dir: String) -> void:
 			only = a.substr(7)
 	if (only == "ui" or only == "fish") and chapter.number == 2:
 		await _shots_ui(dir, only == "fish")
+		return
+	if chapter.number == 6:
+		await _shots6(dir, only)
 		return
 	if chapter.number == 5:
 		await _shots5(dir, only)
@@ -659,6 +663,91 @@ func _shots4(dir: String, only := "") -> void:
 
 ## Chapter 5's review screenshots: the intro, every stretch at night, the
 ## island from above, and the ending.
+func _shots6(dir: String, only := "") -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var c := chapter as Chapter6
+	c.audio.set_enabled(false)
+	await _wait(2.5)
+	if only == "":
+		await _snap(dir, "c6_00_title")
+		c.start_intro()
+		await _wait(2.0)
+		await _snap(dir, "c6_01_intro_village")
+		await _wait(5.5)
+		await _snap(dir, "c6_02_intro_spire")
+		await _wait(6.0)
+		await _snap(dir, "c6_03_intro_mira")
+	else:
+		c.start_intro()
+		await _wait(0.5)
+	c.intro.skip()
+	await _wait(0.5)
+	var C := Chapter6
+	# [idx, s, d, yaw, name, seconds the tide has been rising (-1: low)]
+	for spec: Array in [[C.R6_SEA, 4.0, 0.0, 0.0, "c6_04_start", -1.0], [C.R6_SEA, 16.0, 0.0, 0.0, "c6_05_breach", -1.0],
+			[C.R6_HIGH, 4.0, 0.0, 0.0, "c6_06_high", -1.0], [C.R6_HIGH, 17.0, -0.3, 0.0, "c6_07_high_shoals", -1.0],
+			[C.R6_LANES, 1.5, -0.6, 0.0, "c6_08_split", -1.0], [C.R6_LANES, 10.0, -2.3, 0.0, "c6_09_fishlane", -1.0], [C.R6_LANES, 14.0, 2.0, 0.0, "c6_10_chapelrow", -1.0],
+			[C.R6_SQUARE, 1.5, 0.0, 0.0, "c6_11_square", -1.0], [C.R6_SQUARE, 9.0, 1.6, 0.0, "c6_12_cross", -1.0],
+			[C.R6_NAVE, 1.0, 0.0, 0.0, "c6_13_nave", -1.0], [C.R6_NAVE, 8.0, 0.0, 0.0, "c6_14_nave_end", -1.0], [C.R6_TOWER, 0.3, 0.0, 0.0, "c6_15_tower", -1.0],
+			[C.R6_YARD, 1.5, 0.0, 0.0, "c6_16_yard", 12.0], [C.R6_GATE, 1.0, 0.0, 0.0, "c6_17_gate", 25.0],
+			[C.R6_BACK, 6.0, 0.0, 0.0, "c6_18_back", 45.0], [C.R6_BACK, 30.0, 0.0, 0.0, "c6_19_back_late", 75.0],
+			[C.R6_GARDENS, 2.0, 0.0, 0.0, "c6_20_gardens", 90.0], [C.R6_GARDENS, 28.0, 0.0, 0.0, "c6_21_over_wall", 130.0], [C.R6_OUT, 6.0, 0.0, 0.0, "c6_22_out", 130.0]]:
+		if only != "" and not String(spec[4]).begins_with(only):
+			continue
+		c.rising = spec[5] >= 0.0
+		c.rise_t = maxf(spec[5], 0.0)
+		c._tin_hooked = c.rising
+		c._apply_rise()
+		await _at(spec[0], spec[1], spec[2], spec[3], 0.2)
+		c.ctl.state = "frozen"
+		await _wait(2.5)
+		await _snap(dir, spec[4])
+	if only == "" or only == "c6_3":
+		c.rising = false
+		c._tin_hooked = false
+		c._apply_rise()
+		c.cam.shot(Vector3(-20.0, 22.0, 6.0), Vector3(14.0, 0.0, -60.0), 0.0, 60.0)
+		await _wait(1.5)
+		await _snap(dir, "c6_30_village_above")
+		c.cam.shot(Vector3(11.0, 4.0, -93.0), Vector3(30.0, 8.0, -100.0), 0.0, 55.0)
+		await _wait(1.5)
+		await _snap(dir, "c6_31_church")
+		c.cam.shot(Vector3(31.2, -0.2, -100.6), Vector3(31.9, 10.0, -100.0), 0.0, 60.0)
+		await _wait(1.5)
+		await _snap(dir, "c6_32_bell")
+		c.rising = true
+		c.rise_t = 200.0
+		c._tin_hooked = true
+		c._apply_rise()
+		c.cam.shot(Vector3(-20.0, 22.0, 6.0), Vector3(14.0, 0.0, -60.0), 0.0, 60.0)
+		await _wait(1.5)
+		await _snap(dir, "c6_33_high_tide")
+	c.cam.release(0.0)
+	if only != "":
+		get_tree().quit()
+		return
+	c.rising = false
+	c.rise_t = 0.0
+	c._tin_hooked = false
+	c._apply_rise()
+	await _at(C.R6_TOWER, C.BELL_S - 0.8, 0.0, 0.0, 0.2)
+	c.ctl.state = "float"
+	await _wait(2.0)
+	await _snap(dir, "c6_40_tin")
+	c.rise_t = 120.0
+	await _at(C.R6_OUT, 18.0, 0.0, 0.0, 0.2)
+	c.ctl.state = "float"
+	await _wait(5.0)
+	await _snap(dir, "c6_41_home")
+	await _wait(5.5)
+	await _snap(dir, "c6_42_tin_lid")
+	await _wait(6.0)
+	await _snap(dir, "c6_43_village")
+	await _wait(6.5)
+	await _snap(dir, "c6_44_end")
+	get_tree().quit(0)
+
+
 func _shots5(dir: String, only := "") -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var c := chapter as Chapter5

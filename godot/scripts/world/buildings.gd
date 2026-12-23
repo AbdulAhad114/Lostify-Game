@@ -81,8 +81,13 @@ static func _house(b: WorldBuilder, z0: float, z1: float, h: Dictionary, rng: Ra
 		holes = [front, u1, u2]
 	b.k(style).wall_with_holes(z0, z1, 0.0, WALL_H, holes, REVEAL, tint)
 	# side walls so a jog between houses never shows a gap
-	b.k(style).face([Vector3(0, 0, z0), Vector3(0.6, 0, z0), Vector3(0.6, WALL_H, z0), Vector3(0, WALL_H, z0)], Vector3.FORWARD, tint)
-	b.k(style).face([Vector3(0, 0, z1), Vector3(0.6, 0, z1), Vector3(0.6, WALL_H, z1), Vector3(0, WALL_H, z1)], Vector3.BACK, tint)
+	# gable ends up to the roof line, and a back wall, so the house is
+	# closed from every side (seen from behind or above nothing hangs in air)
+	var ridge := WALL_H + 2.6
+	var eave := WALL_H - 0.02 + 0.3 / 3.9 * 2.62
+	b.k(style).face([Vector3(0, 0, z0), Vector3(3.6, 0, z0), Vector3(3.6, ridge, z0), Vector3(0, eave, z0)], Vector3.FORWARD, tint)
+	b.k(style).face([Vector3(0, 0, z1), Vector3(3.6, 0, z1), Vector3(3.6, ridge, z1), Vector3(0, eave, z1)], Vector3.BACK, tint)
+	b.k(style).face([Vector3(3.6, 0, z0), Vector3(3.6, 0, z1), Vector3(3.6, ridge, z1), Vector3(3.6, ridge, z0)], Vector3.RIGHT, tint)
 	if shop >= 0:
 		_shopfront(b, front, shop, h.get("shutter", false), parent)
 		door = Rect2(front.position.x, 0, 0, 0)

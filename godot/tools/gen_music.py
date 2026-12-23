@@ -554,9 +554,37 @@ def lamp():
     return finish(x, (4.0, 0.45, 3800))
 
 
+def saltmere():
+    """Chapter 6, the drowned village: still and a little sad, a grey-gold
+    morning. Slow bowed strings over a soft drone, a music-box tune like
+    something remembered, and now and then a low bell. D Dorian, 3/4,
+    66 beats a minute."""
+    bpm, bb = 66, 3
+    beat = 60 / bpm
+    prog = [(50, True), (48, False), (53, False), (50, True), (55, False), (53, False), (48, False), (50, True)]
+    T = loop_len(len(prog), bb, bpm)
+    x = np.zeros(int(T * SR))
+    addw(x, 0, drone(38, T, 0.16))
+    for i, (r, mi) in enumerate(prog):
+        t0 = i * bb * beat
+        third = 3 if mi else 4
+        addw(x, t0, bowed(r, bb * beat * 0.98, 0.13))
+        addw(x, t0, pad(r + 12 + third, bb * beat * 0.98, 0.11, 1400))
+        addw(x, t0, pad(r + 19, bb * beat * 0.98, 0.09, 1400))
+        if i % 4 == 0:
+            addw(x, t0, pluck(r - 12, beat * 6.0, 0.16, 0.95))
+    tune = [(74, 2), (72, 1), (69, 3), (65, 2), (67, 1), (69, 3), (72, 2), (74, 1), (76, 2), (74, 1), (72, 3), (69, 3),
+            (74, 2), (77, 1), (76, 3), (74, 2), (72, 1), (69, 3), (67, 2), (65, 1), (62, 6)]
+    t = 0.0
+    for m, b in tune:
+        addw(x, t * beat, musicbox(m, 0.2))
+        t += b
+    return finish(x, (4.5, 0.5, 3600))
+
+
 def main():
     for name, fn in (('street', street), ('lane', lane), ('tunnel', tunnel), ('town', town), ('harbour', harbour), ('storm', storm), ('dawn', dawn), ('fog', fog), ('home', home),
-                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest), ('regatta', regatta), ('festival', festival), ('lamp', lamp)):
+                     ('mountain', mountain), ('desert', desert), ('ice', ice), ('forest', forest), ('regatta', regatta), ('festival', festival), ('lamp', lamp), ('saltmere', saltmere)):
         if len(sys.argv) > 1 and name not in sys.argv[1:]:
             continue
         x = fn()
