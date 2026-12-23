@@ -33,6 +33,11 @@ func _ready() -> void:
 		elif a.begins_with("--zoo="):
 			_zoo(a.substr(6))
 			return
+		elif a.begins_with("--boats="):
+			boats_mode = true
+			people_mode = true
+			_zoo(a.substr(8))
+			return
 		elif a.begins_with("--people="):
 			_people(a.substr(9))
 			return
@@ -616,6 +621,7 @@ func _spot(spec: String) -> void:
 
 ## --zoo=DIR  every animal model lined up on a grey card, close up, for review
 var people_mode := false
+var boats_mode := false             # --boats=DIR: every boat and the traffic cone, close up
 func _people(dir: String) -> void:
 	people_mode = true
 	await _zoo(dir)
@@ -670,6 +676,14 @@ func _zoo(dir: String) -> void:
 		sets.append(["launch", 9.0, [BoatKit.launch(Color(0.82, 0.8, 0.72), Color(0.12, 0.25, 0.45), 12)], [Vector3.ZERO]])
 		sets.append(["fishing", 13.0, [BoatKit.fishing_boat(7.5, Color(0.12, 0.28, 0.5), 3, true)], [Vector3.ZERO]])
 		pm.size = Vector2(30, 30)
+	if boats_mode:
+		sets = [
+			["rowing", 3.6, [BoatKit.rowing_boat(Color(0.62, 0.16, 0.1), Color(0.92, 0.88, 0.76), 7)], [Vector3.ZERO]],
+			["launch", 5.5, [BoatKit.launch(Color(0.82, 0.8, 0.72), Color(0.12, 0.25, 0.45), 12)], [Vector3.ZERO]],
+			["fishing", 7.5, [BoatKit.fishing_boat(7.5, Color(0.12, 0.28, 0.5), 3, true)], [Vector3.ZERO]],
+			["narrowboat", 8.5, [BoatKit.narrowboat()], [Vector3.ZERO]],
+		]
+		sets.append(["cone", 1.6, [StreetKit.cone_node(1), StreetKit.cone_node(2)], [Vector3(-0.25, 0, 0), Vector3(0.25, 0, 0.1)]])
 	for st: Array in sets:
 		var nodes: Array = st[2]
 		var pos: Array = st[3]

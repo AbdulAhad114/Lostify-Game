@@ -168,14 +168,58 @@ static func _mi(parent: Node3D, mesh: Mesh, name_ := "", mat: Material = null) -
 ## A box with rounded vertical edges isn't worth it at this size; bevel the
 ## top instead by stacking a thinner box.
 static func _cabin(k: MeshKit, mn: Vector3, mx: Vector3, col: Color, roof: Color, camber := 0.04) -> void:
-	k.box(mn, Vector3(mx.x, mx.y - camber, mx.z), col)
-	var cx := (mn.x + mx.x) * 0.5
-	var y0 := mx.y - camber
+	k.rbox(mn, Vector3(mx.x, mx.y - camber, mx.z), 0.05, col, 3)
+	# the roof: a slab with a radiused edge, overhanging the sides a little
+	k.rbox(Vector3(mn.x - 0.035, mx.y - camber - 0.03, mn.z - 0.035), Vector3(mx.x + 0.035, mx.y, mx.z + 0.035), 0.022, roof, 2, false)
+	# a drip rail just under the overhang
 	for sx: float in [-1.0, 1.0]:
-		var xe := mn.x if sx < 0 else mx.x
-		k.face([Vector3(xe, y0, mn.z), Vector3(xe, y0, mx.z), Vector3(cx, mx.y, mx.z), Vector3(cx, mx.y, mn.z)], Vector3(sx * 0.3, 1, 0), roof)
-	k.face([Vector3(mn.x, y0, mn.z), Vector3(cx, mx.y, mn.z), Vector3(mx.x, y0, mn.z)], Vector3.FORWARD, col)
-	k.face([Vector3(mn.x, y0, mx.z), Vector3(cx, mx.y, mx.z), Vector3(mx.x, y0, mx.z)], Vector3.BACK, col)
+		var x := (mn.x if sx < 0 else mx.x) + sx * 0.012
+		k.pipe(Vector3(x, mx.y - camber - 0.045, mn.z + 0.04), Vector3(x, mx.y - camber - 0.045, mx.z - 0.04), 0.008, 10, roof.darkened(0.2))
+
+
+## A box with its edges eased: nothing on a real boat has a knife edge.
+static func _bx(k: MeshKit, mn: Vector3, mx: Vector3, col: Color, skip_bottom := true) -> void:
+	var m := mx - mn
+	var r := clampf(minf(m.x, minf(m.y, m.z)) * 0.3, 0.003, 0.04)
+	k.rbox(mn, mx, r, col, 2, skip_bottom)
+
+
+## A smooth rail along the hull's sheer line, port side stern to bow and back
+## down the starboard side: rubbing strakes, gunwale cappings, bulwark rails.
+static func _sheer_rail(k: MeshKit, length: float, shape: Callable, dy: float, out: float, r: float, col: Color, t0 := 0.0, t1 := 0.985, segs := 30) -> void:
+	var pts: Array = []
+	for side: float in [-1.0, 1.0]:
+		var row: Array = []
+		for i in segs + 1:
+			var t := lerpf(t0, t1, float(i) / segs)
+			var sv: Vector4 = shape.call(t)
+			row.append(Vector3(side * (sv.x + out), sv.y + dy, (0.5 - t) * length))
+		if side > 0.0:
+			row.reverse()
+		pts.append_array(row)
+	k.pipe_path(pts, r, 10, col)
+
+
+## Bulwarks: the low wall round a working deck, painted outside, plain
+## inside, with a capping rail; leaves the stern open for the net drum.
+static func _bulwark(k: MeshKit, length: float, shape: Callable, h: float, outside: Color, inside: Color, t0 := 0.08, segs := 30) -> void:
+	for side: float in [-1.0, 1.0]:
+		for i in segs:
+			var ta := lerpf(t0, 0.985, float(i) / segs)
+			var tb := lerpf(t0, 0.985, float(i + 1) / segs)
+			var sa: Vector4 = shape.call(ta)
+			var sb: Vector4 = shape.call(tb)
+			var a0 := Vector3(side * sa.x, sa.y - 0.02, (0.5 - ta) * length)
+			var b0 := Vector3(side * sb.x, sb.y - 0.02, (0.5 - tb) * length)
+			var a1 := Vector3(side * sa.x * 0.985, sa.y + h, a0.z)
+			var b1 := Vector3(side * sb.x * 0.985, sb.y + h, b0.z)
+			var nrm := (b0 - a0).cross(Vector3.UP).normalized() * side * -1.0
+			if nrm.x * side < 0.0:
+				nrm = -nrm
+			k.face([a0, b0, b1, a1], nrm, outside)
+			var ins := Vector3(-side * 0.04, 0, 0)
+			k.face([a0 + ins, b0 + ins, b1 + ins, a1 + ins], -nrm, inside)
+	_sheer_rail(k, length, shape, h + 0.02, -0.005, 0.035, inside.darkened(0.08), t0, 0.985)
 
 
 # ------------------------------------------------------------------ narrowboat
@@ -207,6 +251,8 @@ static func narrowboat(length := 9.0, cabin_col := Color(0.12, 0.3, 0.2), trim :
 		return c if t > 0.02 else c.lightened(0.05)
 	_mi(root, hull(length, shape, col, 36, 16, Color(0.25, 0.23, 0.2), 1.0), "Hull")
 	var k := MeshKit.new()
+	for dy: float in [-0.14, -0.3]:
+		_sheer_rail(k, length, shape, dy, 0.012, 0.022, Color(0.03, 0.03, 0.03), 0.01, 0.97)
 	var z0 := length * 0.5 - 1.1     # cabin from just ahead of the stern deck
 	var z1 := -length * 0.5 + 1.6    # to the front well deck
 	var hw := beam * 0.5 - 0.06
@@ -222,39 +268,39 @@ static func narrowboat(length := 9.0, cabin_col := Color(0.12, 0.3, 0.2), trim :
 		# portholes and a pair of side doors
 		var z := z1 + 0.6
 		while z < z0 - 0.5:
-			k.cylinder(Vector3(sx * hw, 0.76, z), Vector3(sx * (hw + 0.025), 0.76, z), 0.1, 14, Color(0.72, 0.56, 0.24))
+			k.pipe(Vector3(sx * hw, 0.76, z), Vector3(sx * (hw + 0.025), 0.76, z), 0.1, 14, Color(0.72, 0.56, 0.24))
 			z += 0.95
 		var xa := sx * hw
 		var xb := sx * (hw + 0.012)
-		k.box(Vector3(minf(xa, xb), 0.46, z0 - 2.4), Vector3(maxf(xa, xb), 0.98, z0 - 1.9), trim.darkened(0.2))
+		_bx(k, Vector3(minf(xa, xb), 0.46, z0 - 2.4), Vector3(maxf(xa, xb), 0.98, z0 - 1.9), trim.darkened(0.2))
 	# stern doors and the cabin front
-	k.box(Vector3(-0.3, 0.4, z0 - 0.01), Vector3(0.3, 1.05, z0 + 0.012), trim.darkened(0.15))
-	k.box(Vector3(-0.3, 0.4, z1 - 0.012), Vector3(0.3, 1.0, z1 + 0.01), trim.darkened(0.15))
+	_bx(k, Vector3(-0.3, 0.4, z0 - 0.01), Vector3(0.3, 1.05, z0 + 0.012), trim.darkened(0.15))
+	_bx(k, Vector3(-0.3, 0.4, z1 - 0.012), Vector3(0.3, 1.0, z1 + 0.01), trim.darkened(0.15))
 	# roof: chimney with a brass band, a water can, pots, rope, a plank and a pole
 	var rz := z1 + 0.9
-	k.cylinder(Vector3(0.1, 1.17, rz), Vector3(0.1, 1.55, rz), 0.06, 10, Color(0.06, 0.06, 0.06))
-	k.cylinder(Vector3(0.1, 1.42, rz), Vector3(0.1, 1.46, rz), 0.064, 10, Color(0.75, 0.6, 0.25))
-	k.box(Vector3(-0.35, 1.17, z1 + 1.6), Vector3(-0.15, 1.42, z1 + 1.95), Color(0.12, 0.25, 0.4))
+	k.pipe(Vector3(0.1, 1.17, rz), Vector3(0.1, 1.55, rz), 0.06, 10, Color(0.06, 0.06, 0.06))
+	k.pipe(Vector3(0.1, 1.42, rz), Vector3(0.1, 1.46, rz), 0.064, 10, Color(0.75, 0.6, 0.25))
+	_bx(k, Vector3(-0.35, 1.17, z1 + 1.6), Vector3(-0.15, 1.42, z1 + 1.95), Color(0.12, 0.25, 0.4))
 	for i in 3:
 		var pz := z1 + 2.6 + i * 0.35
-		k.cylinder(Vector3(0.15, 1.17, pz), Vector3(0.15, 1.33, pz), 0.08, 8, Color(0.55, 0.3, 0.18))
+		k.pipe(Vector3(0.15, 1.17, pz), Vector3(0.15, 1.33, pz), 0.08, 8, Color(0.55, 0.3, 0.18))
 		for leaf in 6:
 			var a := TAU * leaf / 6.0 + rng.randf()
-			k.cylinder(Vector3(0.15, 1.3, pz), Vector3(0.15 + cos(a) * 0.12, 1.45 + rng.randf() * 0.08, pz + sin(a) * 0.12), 0.02, 4, Color(0.2, 0.36, 0.12))
+			k.pipe(Vector3(0.15, 1.3, pz), Vector3(0.15 + cos(a) * 0.12, 1.45 + rng.randf() * 0.08, pz + sin(a) * 0.12), 0.02, 4, Color(0.2, 0.36, 0.12))
 	for i in 5:
 		var a0 := TAU * i / 5.0
 		var a1 := TAU * (i + 1) / 5.0
 		var c := Vector3(-0.2, 1.2, z0 - 1.2)
-		k.cylinder(c + Vector3(cos(a0), 0, sin(a0)) * 0.16, c + Vector3(cos(a1), 0, sin(a1)) * 0.16, 0.025, 5, Color(0.72, 0.64, 0.48))
-	k.box(Vector3(0.05, 1.18, z0 - 4.6), Vector3(0.33, 1.22, z0 - 1.7), Color(0.45, 0.33, 0.2))
-	k.cylinder(Vector3(-0.38, 1.2, z1 + 2.3), Vector3(-0.38, 1.2, z0 - 0.4), 0.018, 5, Color(0.5, 0.38, 0.22))
+		k.pipe(c + Vector3(cos(a0), 0, sin(a0)) * 0.16, c + Vector3(cos(a1), 0, sin(a1)) * 0.16, 0.025, 5, Color(0.72, 0.64, 0.48))
+	_bx(k, Vector3(0.05, 1.18, z0 - 4.6), Vector3(0.33, 1.22, z0 - 1.7), Color(0.45, 0.33, 0.2))
+	k.pipe(Vector3(-0.38, 1.2, z1 + 2.3), Vector3(-0.38, 1.2, z0 - 0.4), 0.018, 5, Color(0.5, 0.38, 0.22))
 	# tiller, swan-neck and rudder; tyre fenders on the side
-	k.cylinder(Vector3(0, 0.45, length * 0.5 - 0.05), Vector3(0, 0.95, length * 0.5 + 0.12), 0.02, 6, Color(0.08, 0.08, 0.08))
-	k.cylinder(Vector3(0, 0.95, length * 0.5 + 0.12), Vector3(0, 1.0, length * 0.5 - 0.7), 0.018, 6, Color(0.75, 0.6, 0.25))
-	k.box(Vector3(-0.02, -0.45, length * 0.5 + 0.05), Vector3(0.02, 0.2, length * 0.5 + 0.45), Color(0.05, 0.05, 0.05), false)
+	k.pipe(Vector3(0, 0.45, length * 0.5 - 0.05), Vector3(0, 0.95, length * 0.5 + 0.12), 0.02, 6, Color(0.08, 0.08, 0.08))
+	k.pipe(Vector3(0, 0.95, length * 0.5 + 0.12), Vector3(0, 1.0, length * 0.5 - 0.7), 0.018, 6, Color(0.75, 0.6, 0.25))
+	_bx(k, Vector3(-0.02, -0.45, length * 0.5 + 0.05), Vector3(0.02, 0.2, length * 0.5 + 0.45), Color(0.05, 0.05, 0.05), false)
 	for sx: float in [-1.0, 1.0]:
 		for fz: float in [-length * 0.3, 0.0, length * 0.3]:
-			k.cylinder(Vector3(sx * (beam * 0.5 + 0.08), 0.12, fz - 0.03), Vector3(sx * (beam * 0.5 + 0.08), 0.12, fz + 0.12), 0.16, 10, Color(0.06, 0.06, 0.06))
+			k.pipe(Vector3(sx * (beam * 0.5 + 0.08), 0.12, fz - 0.03), Vector3(sx * (beam * 0.5 + 0.08), 0.12, fz + 0.12), 0.16, 10, Color(0.06, 0.06, 0.06))
 	_mi(root, k.build(paint_mat(0.4, 0.5)), "Cabin")
 	# window glass in the portholes
 	var g := MeshKit.new()
@@ -299,26 +345,29 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	_mi(root, hull(length, shape, col, 30, 16, Color(0.4, 0.38, 0.34), 1.0), "Hull")
 	var k := MeshKit.new()
 	var white := Color(0.9, 0.9, 0.86)
+	_bulwark(k, length, shape, 0.3, paint.darkened(0.05), white)
+	# a rubbing strake down each side and a stem band at the bow
+	_sheer_rail(k, length, shape, -0.3, 0.015, 0.035, Color(0.12, 0.12, 0.12), 0.02, 0.97)
 	# wheelhouse
 	var wz0 := length * 0.5 - 1.0
 	var wz1 := wz0 - 1.5
 	_cabin(k, Vector3(-0.75, 0.74, wz1), Vector3(0.75, 2.05, wz0), white, Color(0.75, 0.74, 0.7), 0.06)
-	k.box(Vector3(-0.8, 0.74, wz1 - 0.01), Vector3(0.8, 0.9, wz0 + 0.01), paint)
+	_bx(k, Vector3(-0.8, 0.74, wz1 - 0.01), Vector3(0.8, 0.9, wz0 + 0.01), paint)
 	# mast, cross-tree, boom and stays
 	var mz := -length * 0.12
-	k.cylinder(Vector3(0, 0.74, mz), Vector3(0, 4.2, mz), 0.06, 8, Color(0.85, 0.83, 0.78))
-	k.cylinder(Vector3(-0.6, 3.6, mz), Vector3(0.6, 3.6, mz), 0.035, 6, Color(0.85, 0.83, 0.78))
-	k.cylinder(Vector3(0, 1.8, mz), Vector3(0.25, 2.6, mz + 2.0), 0.04, 6, Color(0.8, 0.5, 0.1))
+	k.pipe(Vector3(0, 0.74, mz), Vector3(0, 4.2, mz), 0.06, 8, Color(0.85, 0.83, 0.78))
+	k.pipe(Vector3(-0.6, 3.6, mz), Vector3(0.6, 3.6, mz), 0.035, 6, Color(0.85, 0.83, 0.78))
+	k.pipe(Vector3(0, 1.8, mz), Vector3(0.25, 2.6, mz + 2.0), 0.04, 6, Color(0.8, 0.5, 0.1))
 	for e: Vector3 in [Vector3(-1.1, 0.9, mz + 0.2), Vector3(1.1, 0.9, mz + 0.2), Vector3(0, 1.2, -length * 0.5 + 0.2)]:
-		k.cylinder(Vector3(0, 4.1, mz), e, 0.008, 3, Color(0.3, 0.3, 0.3))
+		k.pipe(Vector3(0, 4.1, mz), e, 0.008, 3, Color(0.3, 0.3, 0.3))
 	# net drum on the stern, fish boxes, buoys
 	var dz := length * 0.5 - 0.45
 	for fx: float in [-0.7, 0.62]:
-		k.cylinder(Vector3(fx, 1.3, dz), Vector3(fx + 0.08, 1.3, dz), 0.47, 16, paint.darkened(0.45))
-	k.cylinder(Vector3(-0.62, 1.3, dz), Vector3(0.62, 1.3, dz), 0.18, 10, Color(0.3, 0.3, 0.3))
+		k.pipe(Vector3(fx, 1.3, dz), Vector3(fx + 0.08, 1.3, dz), 0.47, 16, paint.darkened(0.45))
+	k.pipe(Vector3(-0.62, 1.3, dz), Vector3(0.62, 1.3, dz), 0.18, 10, Color(0.3, 0.3, 0.3))
 	root.add_child(_net_roll(Vector3(0, 1.3, dz), 1.24, 0.43))
 	for sx: float in [-0.72, 0.72]:
-		k.cylinder(Vector3(sx, 0.8, length * 0.5 - 0.45), Vector3(sx, 1.3, length * 0.5 - 0.45), 0.04, 6, paint.darkened(0.3))
+		k.pipe(Vector3(sx, 0.8, length * 0.5 - 0.45), Vector3(sx, 1.3, length * 0.5 - 0.45), 0.04, 6, paint.darkened(0.3))
 	# fish boxes: stacked plastic crates (photo-scanned)
 	for i in 4:
 		var cr := Scans.make("plastic_crate_01", 1.3)
@@ -330,7 +379,7 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 		var a := float(i) / 6.0
 		var bz := lerpf(-length * 0.3, length * 0.3, a)
 		var sx := -1.0 if i % 2 == 0 else 1.0
-		k.cylinder(Vector3(sx * beam * 0.5 * 0.95, 0.85, bz), Vector3(sx * beam * 0.5 * 1.02, 0.5, bz), 0.012, 3, Color(0.3, 0.3, 0.3))
+		k.pipe(Vector3(sx * beam * 0.5 * 0.95, 0.85, bz), Vector3(sx * beam * 0.5 * 1.02, 0.5, bz), 0.012, 3, Color(0.3, 0.3, 0.3))
 		var ty := Scans.make("old_tyre", 0.75, false)
 		root.add_child(ty)
 		ty.position = Vector3(sx * beam * 0.5 * 1.06, 0.2, bz)
@@ -338,26 +387,26 @@ static func fishing_boat(length := 7.5, paint := Color(0.12, 0.28, 0.5), seed_ :
 	# wheelhouse kit: radar scanner, whip aerial, searchlight, horn, life ring
 	var top := 2.1
 	var wzc := (wz0 + wz1) * 0.5
-	k.cylinder(Vector3(0, top, wzc + 0.3), Vector3(0, top + 0.35, wzc + 0.3), 0.05, 8, white)
-	k.box(Vector3(-0.55, top + 0.35, wzc + 0.24), Vector3(0.55, top + 0.42, wzc + 0.36), Color(0.92, 0.92, 0.9))
-	k.cylinder(Vector3(0.55, top, wzc - 0.4), Vector3(0.6, top + 1.6, wzc - 0.4), 0.012, 4, Color(0.2, 0.2, 0.2))
-	k.cylinder(Vector3(-0.45, top, wz1 + 0.2), Vector3(-0.45, top + 0.18, wz1 + 0.2), 0.03, 6, Color(0.15, 0.15, 0.15))
-	k.cylinder(Vector3(-0.45, top + 0.24, wz1 + 0.28), Vector3(-0.45, top + 0.24, wz1 + 0.06), 0.09, 10, Color(0.15, 0.15, 0.15))
-	k.cylinder(Vector3(0.3, top, wz1 + 0.15), Vector3(0.3, top + 0.12, wz1 + 0.15), 0.025, 6, Color(0.7, 0.7, 0.72))
+	k.pipe(Vector3(0, top, wzc + 0.3), Vector3(0, top + 0.35, wzc + 0.3), 0.05, 8, white)
+	_bx(k, Vector3(-0.55, top + 0.35, wzc + 0.24), Vector3(0.55, top + 0.42, wzc + 0.36), Color(0.92, 0.92, 0.9))
+	k.pipe(Vector3(0.55, top, wzc - 0.4), Vector3(0.6, top + 1.6, wzc - 0.4), 0.012, 4, Color(0.2, 0.2, 0.2))
+	k.pipe(Vector3(-0.45, top, wz1 + 0.2), Vector3(-0.45, top + 0.18, wz1 + 0.2), 0.03, 6, Color(0.15, 0.15, 0.15))
+	k.pipe(Vector3(-0.45, top + 0.24, wz1 + 0.28), Vector3(-0.45, top + 0.24, wz1 + 0.06), 0.09, 10, Color(0.15, 0.15, 0.15))
+	k.pipe(Vector3(0.3, top, wz1 + 0.15), Vector3(0.3, top + 0.12, wz1 + 0.15), 0.025, 6, Color(0.7, 0.7, 0.72))
 	var lb := Scans.make("lifebuoy", 0.75, false)
 	root.add_child(lb)
 	lb.position = Vector3(0, 1.1, wz0 + 0.06)
 	lb.rotation.x = PI * 0.5
 	# window frames: dark mullions over the glass
 	for x: float in [-0.62, -0.2, 0.2, 0.62]:
-		k.box(Vector3(x - 0.03, 1.42, wz1 - 0.03), Vector3(x + 0.03, 1.88, wz1 - 0.012), Color(0.2, 0.22, 0.24))
-	k.box(Vector3(-0.66, 1.86, wz1 - 0.03), Vector3(0.66, 1.9, wz1 - 0.012), Color(0.2, 0.22, 0.24))
-	k.box(Vector3(-0.66, 1.4, wz1 - 0.03), Vector3(0.66, 1.45, wz1 - 0.012), Color(0.2, 0.22, 0.24))
+		_bx(k, Vector3(x - 0.03, 1.42, wz1 - 0.03), Vector3(x + 0.03, 1.88, wz1 - 0.012), Color(0.2, 0.22, 0.24))
+	_bx(k, Vector3(-0.66, 1.86, wz1 - 0.03), Vector3(0.66, 1.9, wz1 - 0.012), Color(0.2, 0.22, 0.24))
+	_bx(k, Vector3(-0.66, 1.4, wz1 - 0.03), Vector3(0.66, 1.45, wz1 - 0.012), Color(0.2, 0.22, 0.24))
 	# bollards and coiled mooring line on the deck
 	for zb: float in [-length * 0.32, length * 0.38]:
 		for sx: float in [-1.0, 1.0]:
-			k.cylinder(Vector3(sx * beam * 0.36, 0.74, zb), Vector3(sx * beam * 0.36, 0.96, zb), 0.06, 8, Color(0.12, 0.12, 0.12))
-			k.cylinder(Vector3(sx * beam * 0.36, 0.96, zb), Vector3(sx * beam * 0.36, 0.99, zb), 0.08, 8, Color(0.12, 0.12, 0.12))
+			k.pipe(Vector3(sx * beam * 0.36, 0.74, zb), Vector3(sx * beam * 0.36, 0.96, zb), 0.06, 8, Color(0.12, 0.12, 0.12))
+			k.pipe(Vector3(sx * beam * 0.36, 0.96, zb), Vector3(sx * beam * 0.36, 0.99, zb), 0.08, 8, Color(0.12, 0.12, 0.12))
 	for i in 4:
 		_ring(k, Vector3(0.55, 0.77 + i * 0.03, length * 0.38 - 0.9), 0.2 - i * 0.015, 0.018, Color(0.75, 0.68, 0.45), Color(0.6, 0.52, 0.32), true)
 	_mi(root, k.build(paint_mat(0.5, 0.5)), "Fittings")
@@ -415,7 +464,7 @@ static func _ring(k: MeshKit, c: Vector3, R: float, r: float, c1: Color, c2: Col
 		if flat:
 			p0 = Vector3(p0.x, 0, p0.y)
 			p1 = Vector3(p1.x, 0, p1.y)
-		k.cylinder(c + p0, c + p1, r, 6, c1 if (i / 2) % 2 == 0 else c2)
+		k.pipe(c + p0, c + p1, r, 6, c1 if (i / 2) % 2 == 0 else c2)
 
 
 # ---------------------------------------------------------------- people
@@ -434,7 +483,7 @@ static func crew(who: String, pose: String, at: Vector3, yaw := 0.0) -> Node3D:
 # ------------------------------------------------------------- small boats
 
 ## A clinker rowing boat with a rower and a pair of oars (OarL/OarR pivots).
-static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86, 0.74), _seed := 2) -> Node3D:
+static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86, 0.74), _seed := 2, crewed := true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "RowingBoat"
 	var length := 3.2
@@ -454,14 +503,17 @@ static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86,
 		return c.darkened(0.12 * _n(p, 7.0))
 	_mi(root, hull(length, shape, col, 20, 16, Color(0.55, 0.4, 0.24)), "Hull")
 	var k := MeshKit.new()
+	_sheer_rail(k, length, shape, 0.0, 0.004, 0.024, Color(0.58, 0.4, 0.22), 0.0, 0.99, 24)
+	_sheer_rail(k, length, shape, -0.1, 0.006, 0.014, trim.darkened(0.1), 0.02, 0.97, 24)
 	for zt: float in [-0.9, 0.05, 0.95]:
-		k.box(Vector3(-beam * 0.42, 0.16, zt - 0.11), Vector3(beam * 0.42, 0.2, zt + 0.11), Color(0.6, 0.44, 0.26))
+		_bx(k, Vector3(-beam * 0.42, 0.16, zt - 0.11), Vector3(beam * 0.42, 0.2, zt + 0.11), Color(0.6, 0.44, 0.26))
 	_mi(root, k.build(paint_mat(0.45, 0.4)), "Thwarts")
 	# the rower sits on the middle thwart facing the stern (+z)
-	root.add_child(crew("rower", "row_catch", Vector3(0, 0.2, 0.02)))
+	if crewed:
+		root.add_child(crew("rower", "row_catch", Vector3(0, 0.2, 0.02)))
 	var oar_m := MeshKit.new()
-	oar_m.cylinder(Vector3(0, 0, 0.5), Vector3(0, 0, -1.6), 0.022, 6, Color(0.72, 0.58, 0.38))
-	oar_m.box(Vector3(-0.01, -0.07, -2.05), Vector3(0.01, 0.07, -1.5), Color(0.72, 0.58, 0.38))
+	oar_m.pipe(Vector3(0, 0, 0.5), Vector3(0, 0, -1.6), 0.022, 6, Color(0.72, 0.58, 0.38))
+	_bx(oar_m, Vector3(-0.01, -0.07, -2.05), Vector3(0.01, 0.07, -1.5), Color(0.72, 0.58, 0.38))
 	var om := oar_m.build(paint_mat(0.5, 0.3))
 	for sx: float in [-1.0, 1.0]:
 		var piv := Node3D.new()
@@ -470,6 +522,10 @@ static func rowing_boat(paint := Color(0.2, 0.36, 0.3), trim := Color(0.9, 0.86,
 		root.add_child(piv)
 		var o := _mi(piv, om)
 		o.rotation = Vector3(0, -sx * PI * 0.5, 0)
+		if not crewed:
+			# moored: the oars shipped, lying along the thwarts
+			piv.position = Vector3(sx * 0.22, 0.24, 0.55)
+			o.rotation = Vector3(0, 0, sx * 0.08)
 	root.set_meta("beam", beam)
 	root.set_meta("length", length)
 	return root
@@ -493,6 +549,8 @@ static func launch(paint := Color(0.82, 0.8, 0.72), trim := Color(0.45, 0.22, 0.
 		return paint.darkened(0.08 * _n(p, 5.0))
 	_mi(root, hull(length, shape, col, 26, 16, Color(0.5, 0.36, 0.22), 0.0), "Hull")
 	var k := MeshKit.new()
+	_sheer_rail(k, length, shape, 0.0, 0.004, 0.03, Color(0.42, 0.2, 0.09), 0.0, 0.99, 28)
+	_sheer_rail(k, length, shape, -0.09, 0.008, 0.02, trim.darkened(0.1), 0.02, 0.97, 28)
 	# foredeck, cuddy, windscreen frame, seats, outboard motor
 	# a low varnished cuddy with a cambered white roof and brass portholes
 	var wood := Color(0.42, 0.2, 0.09)
@@ -505,29 +563,42 @@ static func launch(paint := Color(0.82, 0.8, 0.72), trim := Color(0.45, 0.22, 0.
 	k.extrude(roofp, cz0 - 0.04, -0.37, Color(0.92, 0.9, 0.84))
 	for sx: float in [-1.0, 1.0]:
 		for zp: float in [cz0 + 0.35, cz0 + 0.9, cz0 + 1.45]:
-			k.cylinder(Vector3(sx * 0.59, 0.6, zp), Vector3(sx * 0.625, 0.6, zp), 0.055, 10, brass)
-			k.cylinder(Vector3(sx * 0.6, 0.6, zp), Vector3(sx * 0.63, 0.6, zp), 0.038, 10, Color(0.05, 0.07, 0.09))
+			k.pipe(Vector3(sx * 0.59, 0.6, zp), Vector3(sx * 0.625, 0.6, zp), 0.055, 10, brass)
+			k.pipe(Vector3(sx * 0.6, 0.6, zp), Vector3(sx * 0.63, 0.6, zp), 0.038, 10, Color(0.05, 0.07, 0.09))
 		# grab rail on the roof and a rubbing strake along the sheer
-		k.cylinder(Vector3(sx * 0.42, 0.86, cz0 + 0.2), Vector3(sx * 0.42, 0.86, -0.6), 0.012, 5, brass)
+		k.pipe(Vector3(sx * 0.42, 0.86, cz0 + 0.2), Vector3(sx * 0.42, 0.86, -0.6), 0.012, 5, brass)
 	# raked windscreen in a varnished frame
-	k.box(Vector3(-0.64, 0.82, -0.44), Vector3(-0.58, 1.18, -0.36), wood)
-	k.box(Vector3(0.58, 0.82, -0.44), Vector3(0.64, 1.18, -0.36), wood)
-	k.box(Vector3(-0.64, 1.16, -0.46), Vector3(0.64, 1.2, -0.38), wood)
+	_bx(k, Vector3(-0.64, 0.82, -0.44), Vector3(-0.58, 1.18, -0.36), wood)
+	_bx(k, Vector3(0.58, 0.82, -0.44), Vector3(0.64, 1.18, -0.36), wood)
+	_bx(k, Vector3(-0.64, 1.16, -0.46), Vector3(0.64, 1.2, -0.38), wood)
 	# a cushioned bench across the cockpit
-	k.box(Vector3(-0.72, 0.2, 0.9), Vector3(0.72, 0.36, 1.4), wood)
-	k.box(Vector3(-0.68, 0.36, 0.92), Vector3(0.68, 0.42, 1.38), Color(0.2, 0.3, 0.45))
-	k.box(Vector3(-0.68, 0.42, 1.34), Vector3(0.68, 0.78, 1.42), Color(0.2, 0.3, 0.45))
+	_bx(k, Vector3(-0.72, 0.2, 0.9), Vector3(0.72, 0.36, 1.4), wood)
+	_bx(k, Vector3(-0.68, 0.36, 0.92), Vector3(0.68, 0.42, 1.38), Color(0.2, 0.3, 0.45))
+	_bx(k, Vector3(-0.68, 0.42, 1.34), Vector3(0.68, 0.78, 1.42), Color(0.2, 0.3, 0.45))
 	# foredeck cleat and a navigation light
-	k.box(Vector3(-0.1, 0.62, -length * 0.5 + 0.5), Vector3(0.1, 0.66, -length * 0.5 + 0.56), brass)
-	k.box(Vector3(-0.17, 0.25, length * 0.5 - 0.05), Vector3(0.17, 0.95, length * 0.5 + 0.3), Color(0.08, 0.08, 0.09))
-	k.box(Vector3(-0.05, -0.45, length * 0.5 + 0.05), Vector3(0.05, 0.25, length * 0.5 + 0.22), Color(0.1, 0.1, 0.1))
+	_bx(k, Vector3(-0.1, 0.62, -length * 0.5 + 0.5), Vector3(0.1, 0.66, -length * 0.5 + 0.56), brass)
+	# outboard: a moulded cowling on a clamp bracket, the leg and cavitation
+	# plate down into the water, a skeg and a three-blade prop
+	var oz := length * 0.5 + 0.1
+	var cowl := Color(0.1, 0.1, 0.11)
+	k.rbox(Vector3(-0.08, 0.36, oz - 0.12), Vector3(0.08, 0.5, oz + 0.02), 0.02, Color(0.25, 0.25, 0.26), 2)
+	k.rbox(Vector3(-0.16, 0.5, oz - 0.08), Vector3(0.16, 0.9, oz + 0.38), 0.08, cowl, 3, false)
+	k.rbox(Vector3(-0.165, 0.68, oz - 0.085), Vector3(0.165, 0.71, oz + 0.385), 0.012, Color(0.75, 0.75, 0.72), 2)
+	k.rbox(Vector3(-0.055, -0.3, oz + 0.04), Vector3(0.055, 0.5, oz + 0.24), 0.04, cowl.lightened(0.05), 2, false)
+	k.rbox(Vector3(-0.12, -0.12, oz + 0.0), Vector3(0.12, -0.1, oz + 0.3), 0.008, cowl.lightened(0.05), 2, false)
+	k.pipe(Vector3(0, -0.32, oz + 0.0), Vector3(0, -0.32, oz + 0.3), 0.05, 12, cowl.lightened(0.05))
+	k.rbox(Vector3(-0.012, -0.45, oz + 0.12), Vector3(0.012, -0.3, oz + 0.26), 0.006, cowl, 2, false)
+	for i in 3:
+		var a := TAU * i / 3.0
+		k.rbox(Vector3(-0.012, -0.335, oz - 0.03) + Vector3(cos(a), sin(a), 0) * 0.07, Vector3(0.012, -0.305, oz - 0.01) + Vector3(cos(a), sin(a), 0) * 0.07, 0.006, Color(0.3, 0.3, 0.32), 1, false)
+	k.pipe(Vector3(0.1, 0.62, oz - 0.06), Vector3(0.12, 0.62, oz - 0.5), 0.016, 10, cowl)
 	_mi(root, k.build(paint_mat(0.35, 0.5)), "Fittings")
 	var g := MeshKit.new()
 	g.box(Vector3(-0.58, 0.83, -0.42), Vector3(0.58, 1.16, -0.4), Color.WHITE)
 	_mi(root, g.build(), "Glass", glass_mat())
 	# wheel on a pedestal behind the cuddy, the skipper on the bench facing it
 	var wk := MeshKit.new()
-	wk.box(Vector3(-0.12, 0.2, -0.2), Vector3(0.12, 0.62, 0.0), trim)
+	_bx(wk, Vector3(-0.12, 0.2, -0.2), Vector3(0.12, 0.62, 0.0), trim)
 	var wheel := TorusMesh.new()
 	wheel.inner_radius = 0.15
 	wheel.outer_radius = 0.18

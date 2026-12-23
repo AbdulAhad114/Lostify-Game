@@ -730,15 +730,9 @@ func _build_town(b: WorldBuilder, world: Node3D, top: float) -> void:
 		[30.5, -1.0, Color(0.18, 0.4, 0.3), Color(0.9, 0.76, 0.3), 0.1]]
 	for m: Array in moored:
 		var p := cr.point(m[0] - (-4.0), m[1], 0)
-		var hull := Node3D.new()
-		var hm := MeshInstance3D.new()
-		hm.mesh = TownKit.dinghy_mesh(m[2], m[3])
-		hm.rotation.y = PI
-		hull.add_child(hm)
+		var hull := BoatKit.rowing_boat(m[2], m[3], int(m[0]), false)
 		hull.name = "Dinghy"
-		hull.set_meta("length", 2.8)
-		hull.set_meta("beam", 1.15)
-		traffic.add_moored(hull, p + Vector3(0, 0.08, 0), PI * 0.5 + m[4], 0.6)
+		traffic.add_moored(hull, p, PI * 0.5 + m[4], 0.6)
 		dinghies.append(hull)
 		# painter rope to a ring on the quay
 		var qz := -56.3 if m[1] > 0 else -59.3

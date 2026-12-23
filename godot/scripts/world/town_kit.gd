@@ -54,73 +54,6 @@ static func footbridge(b: WorldBuilder, cx: float, z_n: float, z_s: float, sprin
 		stone.box(Vector3(x0 - 0.1, spring_y - 1.2, minf(zq, zq + out * 0.12)), Vector3(x1 + 0.1, spring_y + 0.05, maxf(zq, zq + out * 0.12)))
 
 
-## A small clinker-ish rowing dinghy, bow toward +z in its own frame.
-static func dinghy_mesh(paint: Color, trim: Color, length := 2.8, beam := 1.15, depth := 0.48) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var secs := 14
-	var ring := 10
-	var pts: Array = []
-	for i in secs + 1:
-		var t := float(i) / secs                 # 0 stern .. 1 bow
-		var z := (t - 0.5) * length
-		var w := beam * 0.5 * (0.72 + 0.28 * sin(t * PI * 0.9)) * (1.0 - pow(maxf(t - 0.55, 0.0) / 0.45, 1.6))
-		var sheer := depth * (0.5 + 0.18 * pow(absf(t - 0.45) * 2.0, 2.0))
-		var keel := -depth * 0.5 * (1.0 - pow(maxf(t - 0.7, 0.0) / 0.3, 2.0) * 0.8)
-		var row: Array = []
-		for j in ring + 1:
-			var a := PI * float(j) / ring          # 0 port gunwale .. PI starboard gunwale
-			var x := -cos(a) * w
-			var y := lerpf(sheer, keel, pow(sin(a), 0.7))
-			row.append(Vector3(x, y, z))
-		pts.append(row)
-	for i in secs:
-		for j in ring:
-			var a: Vector3 = pts[i][j]
-			var b2: Vector3 = pts[i + 1][j]
-			var c: Vector3 = pts[i + 1][j + 1]
-			var d: Vector3 = pts[i][j + 1]
-			# planks: a band of trim colour at the top strake, a dark waterline
-			var col := paint
-			if j == 0 or j == ring - 1:
-				col = trim
-			elif j == 1 or j == ring - 2:
-				col = paint.darkened(0.08)
-			# outside
-			for v: Vector3 in [a, c, b2, a, d, c]:
-				st.set_color(col)
-				st.add_vertex(v)
-			# inside, varnished boards
-			for v: Vector3 in [a, b2, c, a, c, d]:
-				st.set_color(Color(0.55, 0.38, 0.22))
-				st.add_vertex(v * Vector3(0.97, 1.0, 0.98) + Vector3(0, 0.005, 0))
-	st.generate_normals()
-	var mesh := st.commit()
-	var k := MeshKit.new()
-	# transom, thwarts, gunwale rubbing strakes
-	var st_row: Array = pts[0]
-	var tr: Array = []
-	for v: Vector3 in st_row:
-		tr.append(v)
-	for i in range(1, tr.size() - 1):
-		k.face([tr[0], tr[i], tr[i + 1]], Vector3(0, 0, -1), paint)
-	for zt: float in [-0.35, 0.25, 0.85]:
-		var i := int(clampf((zt / length + 0.5) * secs, 0, secs))
-		var w: float = absf(pts[i][0].x) * 0.95
-		k.box(Vector3(-w, depth * 0.22, zt * 1.0 - 0.1), Vector3(w, depth * 0.27, zt * 1.0 + 0.1), Color(0.6, 0.42, 0.25))
-	var extra := k.build()
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, extra.surface_get_arrays(0))
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.42
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	out.surface_set_material(0, m)
-	out.surface_set_material(1, m)
-	return out
-
-
 ## A string of triangular flags between two points, sagging in the middle.
 static func bunting(parent: Node3D, a: Vector3, c: Vector3, sag: float, rng: RandomNumberGenerator) -> void:
 	var cols := [Color(0.8, 0.15, 0.12), Color(0.95, 0.8, 0.2), Color(0.15, 0.35, 0.7), Color(0.95, 0.95, 0.92), Color(0.2, 0.55, 0.3)]
@@ -163,5 +96,10 @@ static func quay_steps(b: WorldBuilder, x0: float, z_face: float, out: float, to
 
 
 static func bollard(b: WorldBuilder, p: Vector3) -> void:
-	b.k("metal_paint").cylinder(p, p + Vector3(0, 0.45, 0), 0.11, 10)
-	b.k("metal_paint").cylinder(p + Vector3(0, 0.45, 0), p + Vector3(0, 0.52, 0), 0.15, 10)
+	# a cast-iron mooring post: a waisted barrel with a flared, domed cap
+	var k := b.k("metal_paint")
+	k.pipe_path([p, p + Vector3(0, 0.2, 0), p + Vector3(0, 0.38, 0)], 0.11, 16, Color.WHITE)
+	k.pipe_path([p + Vector3(0, 0.38, 0), p + Vector3(0, 0.44, 0)], 0.135, 16, Color.WHITE)
+	k.pipe_path([p + Vector3(0, 0.44, 0), p + Vector3(0, 0.49, 0)], 0.15, 16, Color.WHITE)
+	k.pipe_path([p + Vector3(0, 0.49, 0), p + Vector3(0, 0.515, 0)], 0.12, 16, Color.WHITE)
+	k.pipe_path([p + Vector3(0, 0.515, 0), p + Vector3(0, 0.53, 0)], 0.07, 16, Color.WHITE, true)

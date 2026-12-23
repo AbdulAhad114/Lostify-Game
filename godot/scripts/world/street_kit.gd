@@ -249,7 +249,10 @@ static func dress(b: WorldBuilder, parent: Node3D, rng: RandomNumberGenerator, c
 	# cones round the gully, and one by the slot
 	var g: Rect2 = cfg.grate
 	for c: Vector3 in [Vector3(-0.22, 0, g.end.y + 0.5), Vector3(-0.3, 0, g.position.y - 0.5), Vector3(-0.45, 0, cfg.z1 + 1.2)]:
-		cone(b, Vector3(c.x, road_y(c.x), c.z))
+		var cn := cone_node(int(c.z * 7.0))
+		parent.add_child(cn)
+		cn.position = Vector3(c.x, road_y(c.x), c.z)
+		cn.rotation.y = c.z * 1.7
 	# bikes leaning on the guard rail and against the viaduct
 	for spec: Array in [[Vector3(1.0, CURB_TOP, -23.7), 0.08, Color(0.12, 0.3, 0.55)], [Vector3(1.0, CURB_TOP, -24.8), -0.05, Color(0.55, 0.12, 0.1)],
 			[Vector3(road_x - 1.75, CURB_TOP, -11.0), 0.1, Color(0.2, 0.2, 0.2)], [Vector3(road_x - 1.75, CURB_TOP, -12.1), -0.12, Color(0.85, 0.85, 0.8)]]:
@@ -292,13 +295,136 @@ static func _wire(b: WorldBuilder, a: Vector3, c: Vector3, sag: float) -> void:
 		prev = p
 
 
-## Traffic cone, 50 cm, with its reflective band and square base.
-static func cone(b: WorldBuilder, base: Vector3) -> void:
-	var k := b.k("paint")
-	k.box(base + Vector3(-0.17, 0, -0.17), base + Vector3(0.17, 0.035, 0.17), Color(0.08, 0.08, 0.08))
-	_frustum(k, base + Vector3(0, 0.035, 0), 0.2, 0.13, 0.085, Color(0.95, 0.35, 0.05))
-	_frustum(k, base + Vector3(0, 0.235, 0), 0.1, 0.085, 0.06, Color(0.92, 0.92, 0.9))
-	_frustum(k, base + Vector3(0, 0.335, 0), 0.16, 0.06, 0.02, Color(0.95, 0.35, 0.05))
+## A 50 cm road cone: a turned, slightly glossy orange PVC shell with a
+## rolled lip at the top, a white retro-reflective sleeve, and a heavy
+## rounded-square rubber base with a raised collar. Lathed with smooth normals;
+## road grime darkens it towards the foot. All cones share one mesh.
+static var _cone_mesh: ArrayMesh
+static var _cone_mats: Array = []
+
+static func cone_node(seed_ := 0) -> Node3D:
+	if _cone_mesh == null:
+		_build_cone()
+	var mi := MeshInstance3D.new()
+	mi.name = "Cone"
+	mi.mesh = _cone_mesh
+	# each cone weathered a little differently
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	mi.set_instance_shader_parameter("dirt", rng.randf_range(0.15, 0.6))
+	var root := Node3D.new()
+	root.name = "TrafficCone"
+	root.add_child(mi)
+	return root
+
+
+static func _build_cone() -> void:
+	const SEG := 40
+	# the shell's profile (radius, height), foot to tip; the sleeve between
+	var shell := [Vector2(0.142, 0.045), Vector2(0.136, 0.06), Vector2(0.104, 0.215), Vector2(0.084, 0.315), Vector2(0.052, 0.445), Vector2(0.036, 0.482), Vector2(0.03, 0.49), Vector2(0.022, 0.488)]
+	var mesh := ArrayMesh.new()
+	# 0: orange shell, as three bands so the sleeve sits in its own surface
+	_lathe(mesh, [shell[0], shell[1], shell[2], Vector2(0.1005, 0.232)], SEG, 0.0, 0.003)
+	_lathe(mesh, [Vector2(0.1008, 0.232), Vector2(0.0848, 0.312)], SEG, 0.0, 0.0018)
+	_lathe(mesh, [Vector2(0.084, 0.315)] + shell.slice(3), SEG, 0.0, 0.003)
+	# 1: the reflective sleeve, standing just proud of the shell
+	_lathe(mesh, [Vector2(0.1028, 0.229), Vector2(0.1032, 0.232), Vector2(0.0872, 0.312), Vector2(0.0866, 0.315)], SEG, 0.0, 0.0)
+	# 2: the rubber base: a rounded square slab with a chamfered top and a collar
+	_lathe(mesh, [Vector2(0.0, 0.0), Vector2(0.188, 0.0), Vector2(0.192, 0.006), Vector2(0.19, 0.022), Vector2(0.178, 0.03),
+		Vector2(0.16, 0.032), Vector2(0.155, 0.04), Vector2(0.15, 0.058), Vector2(0.143, 0.062)], SEG * 2, 0.32, 0.0)
+	var orange := ShaderMaterial.new()
+	orange.shader = _cone_shader()
+	orange.set_shader_parameter("base", Color(0.96, 0.33, 0.04))
+	orange.set_shader_parameter("rough", 0.38)
+	var sleeve := ShaderMaterial.new()
+	sleeve.shader = orange.shader
+	sleeve.set_shader_parameter("base", Color(0.86, 0.87, 0.86))
+	sleeve.set_shader_parameter("rough", 0.22)
+	sleeve.set_shader_parameter("prism", 1.0)
+	var rubber := ShaderMaterial.new()
+	rubber.shader = orange.shader
+	rubber.set_shader_parameter("base", Color(0.045, 0.045, 0.045))
+	rubber.set_shader_parameter("rough", 0.82)
+	for i in 3:
+		mesh.surface_set_material(i, orange)
+	mesh.surface_set_material(3, sleeve)
+	mesh.surface_set_material(4, rubber)
+	_cone_mesh = mesh
+
+
+## A surface of revolution about +y with smooth normals. squircle > 0 turns
+## the circle into a rounded square (the base slab); dent dimples the shell
+## where it has been knocked about.
+static func _lathe(mesh: ArrayMesh, prof: Array, seg: int, squircle: float, dent: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows: Array = []
+	for j in prof.size():
+		var p: Vector2 = prof[j]
+		var row: Array = []
+		for i in seg + 1:
+			var a := TAU * float(i) / seg
+			var c := cos(a)
+			var s := sin(a)
+			var k := 1.0
+			if squircle > 0.0 and p.y <= 0.031:
+				# superellipse |x|^n + |z|^n = 1, n = 5: a square with round corners
+				k = pow(pow(absf(c), 5.0) + pow(absf(s), 5.0), -0.2)
+			var r := p.x * k * (1.0 - dent * (sin(a * 3.0 + p.y * 40.0) * 0.5 + 0.5) * 8.0)
+			row.append(Vector3(c * r, p.y, -s * r))
+		rows.append(row)
+	for j in prof.size() - 1:
+		for i in seg:
+			var v00: Vector3 = rows[j][i]
+			var v01: Vector3 = rows[j][i + 1]
+			var v10: Vector3 = rows[j + 1][i]
+			var v11: Vector3 = rows[j + 1][i + 1]
+			for v: Vector3 in [v00, v10, v11, v00, v11, v01]:
+				st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	st.commit(mesh)
+
+
+static func _cone_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+uniform vec4 base : source_color;
+uniform float rough = 0.4;
+uniform float prism = 0.0;
+instance uniform float dirt = 0.3;
+varying vec3 lp;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float ang = atan(lp.z, lp.x);
+	vec2 q = vec2(ang * 6.0, lp.y * 40.0);
+	float grime = smoothstep(0.32, 0.0, lp.y) * dirt;                 // road spray up the foot
+	grime += smoothstep(0.55, 0.9, n2(q * vec2(1.0, 0.25))) * 0.35 * dirt; // drips down the shell
+	float scuff = smoothstep(0.72, 0.95, n2(q * 3.0 + 7.0));
+	vec3 c = base.rgb;
+	c = mix(c, c * vec3(0.55, 0.5, 0.45), clamp(grime, 0.0, 0.85));
+	c = mix(c, c * 0.8 + 0.06, scuff * 0.5);
+	ALBEDO = c;
+	ROUGHNESS = clamp(rough + grime * 0.35 + scuff * 0.2, 0.0, 1.0);
+	SPECULAR = 0.5;
+	if (prism > 0.5) {
+		// micro-prism sheeting: a fine diamond grid and a bright return to the viewer
+		vec2 g = fract(vec2(ang * 60.0, lp.y * 260.0));
+		float line = step(0.94, max(g.x, g.y));
+		ALBEDO = mix(c, c * 0.8, line);
+		float back = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 6.0);
+		EMISSION = vec3(0.12) * back * (1.0 - grime);
+		METALLIC = 0.35;
+	}
+}
+"""
+	return sh
 
 
 static func _frustum(k: MeshKit, base: Vector3, h: float, r0: float, r1: float, col: Color) -> void:
