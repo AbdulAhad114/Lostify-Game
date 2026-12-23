@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpua7888rdjwh"
-path="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_diff.jpg-f03c55ee14360c4004447c8fac4ce0ea.ctex"
+path.s3tc="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_diff.jpg-f03c55ee14360c4004447c8fac4ce0ea.s3tc.ctex"
+path.etc2="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_diff.jpg-f03c55ee14360c4004447c8fac4ce0ea.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c4c9a8b13a190b27ad859bf4be7cda73"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/coastal_cliff_04_coastal_cliff_04_diff.jpg"
-dest_files=["res://.godot/imported/coastal_cliff_04_coastal_cliff_04_diff.jpg-f03c55ee14360c4004447c8fac4ce0ea.ctex"]
+dest_files=["res://.godot/imported/coastal_cliff_04_coastal_cliff_04_diff.jpg-f03c55ee14360c4004447c8fac4ce0ea.s3tc.ctex", "res://.godot/imported/coastal_cliff_04_coastal_cliff_04_diff.jpg-f03c55ee14360c4004447c8fac4ce0ea.etc2.ctex"]
 
 [params]
 

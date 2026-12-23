@@ -342,6 +342,9 @@ func _shots(dir: String) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
+	if only == "ui" and chapter.number == 2:
+		await _shots_ui(dir)
+		return
 	if chapter.number == 3:
 		await _shots3(dir, only)
 		return
@@ -814,4 +817,67 @@ func _zoo(dir: String) -> void:
 		await _snap(dir, "zoo_" + str(st[0]))
 		for n: Node3D in nodes:
 			n.queue_free()
+	get_tree().quit()
+
+
+
+## The new pieces: the pause popup, the shop, the RC boat boosting, the
+## flash flood coming down the chute, and a fish leaping across the path.
+func _shots_ui(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var c := chapter as Chapter2
+	c.audio.set_enabled(false)
+	await _wait(2.0)
+	await _at(Chapter2.R_LOCH, 6.0, 0.0, 0.0, 1.5)
+	c.hud.set_controls("buttons", false)
+	c.hud.show_pause(true)
+	await _wait(0.3)
+	await _snap(dir, "ui_01_pause")
+	c.hud._shop_from_pause = true
+	c.hud.pause_panel.visible = false
+	c.hud.show_shop(true)
+	await _wait(0.3)
+	await _snap(dir, "ui_02_shop")
+	c.hud.show_shop(false)
+	c.hud.show_pause(false)
+	# the RC boat, boosting
+	c.boat.set_model("rc")
+	Rewards.apply_boat(c.boat, c.ctl, Rewards.BOATS[3])
+	c.hud.set_controls("stick", false)
+	await _at(Chapter2.R_LOCH, 4.0, 0.0, 0.0, 0.5)
+	c.ctl.invulnerable = false
+	c.autopilot = true
+	c._boost = 1.0
+	await _wait(1.2)
+	await _snap(dir, "ui_03_rc_boost")
+	c.autopilot = false
+	c.boat.set_model("paper")
+	Rewards.apply_boat(c.boat, c.ctl, Rewards.BOATS[0])
+	# the flash flood, filmed from ahead looking back up the chute
+	await _at(Chapter2.R_FORK, 7.0, -1.25, 0.0, 0.3)
+	c.autopilot = true
+	c.flood.reset()
+	c.flood.gap = 4.0
+	var fk: WaterCourse.Reach = c.course.reaches[Chapter2.R_FORK]
+	while c.flood.state != "coming" or c.ctl.where.s - c.flood.s > 4.0:
+		await get_tree().physics_frame
+		c.cam.shot(fk.point(c.ctl.where.s + 2.2, -1.1, 0.55), fk.point(c.ctl.where.s - 4.0, -1.25, 0.15), 0.0, 55.0)
+	await _snap(dir, "ui_04_flood_behind")
+	while c.flood.state == "coming" and c.ctl.where.s - c.flood.s > 1.0:
+		await get_tree().physics_frame
+		c.cam.shot(fk.point(c.ctl.where.s + 2.2, -1.1, 0.55), fk.point(c.ctl.where.s - 4.0, -1.25, 0.15), 0.0, 55.0)
+	await _snap(dir, "ui_05_flood_on_us")
+	c.cam.release(0.0)
+	c.autopilot = false
+	c.flood.gap = 10.0
+	# a fish
+	c.ctl.invulnerable = true
+	await _at(Chapter2.R_CREEK, 4.0, 0.0, 0.0, 0.3)
+	c.life._fish_t = 0.0
+	while c.life._leaps.is_empty() or float(c.life._leaps[0].t) < -0.5:
+		await get_tree().physics_frame
+	await _snap(dir, "ui_06_fish_warn")
+	while float(c.life._leaps[0].t) < 0.35:
+		await get_tree().physics_frame
+	await _snap(dir, "ui_07_fish_leap")
 	get_tree().quit()

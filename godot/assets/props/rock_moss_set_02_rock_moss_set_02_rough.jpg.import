@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqmyffah811lk"
-path="res://.godot/imported/rock_moss_set_02_rock_moss_set_02_rough.jpg-782d007a9656576f8dd5dcaf2f177894.ctex"
+path.s3tc="res://.godot/imported/rock_moss_set_02_rock_moss_set_02_rough.jpg-782d007a9656576f8dd5dcaf2f177894.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_moss_set_02_rock_moss_set_02_rough.jpg-782d007a9656576f8dd5dcaf2f177894.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "647a2144c92c7c4e2aae72b34cea2fb1"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/rock_moss_set_02_rock_moss_set_02_rough.jpg"
-dest_files=["res://.godot/imported/rock_moss_set_02_rock_moss_set_02_rough.jpg-782d007a9656576f8dd5dcaf2f177894.ctex"]
+dest_files=["res://.godot/imported/rock_moss_set_02_rock_moss_set_02_rough.jpg-782d007a9656576f8dd5dcaf2f177894.s3tc.ctex", "res://.godot/imported/rock_moss_set_02_rock_moss_set_02_rough.jpg-782d007a9656576f8dd5dcaf2f177894.etc2.ctex"]
 
 [params]
 

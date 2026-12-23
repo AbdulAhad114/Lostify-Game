@@ -23,10 +23,27 @@ func setup(chapter: Chapter1, reaches: Array) -> void:
 	_rng.seed = 909 + chapter.number
 	_fish_mesh = _make_fish()
 	_warn_mat = StandardMaterial3D.new()
-	_warn_mat.albedo_texture = Props.round_tex()
-	_warn_mat.albedo_color = Color(0.85, 0.92, 0.95, 0.55)
+	_warn_mat.albedo_texture = _ring_tex()
+	_warn_mat.albedo_color = Color(1, 1, 1, 0.9)
 	_warn_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_warn_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+
+## The boil a fish makes just under the surface: a dark swirl inside a
+## bright broken ring of disturbed water.
+static func _ring_tex() -> ImageTexture:
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var v := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5) / (n * 0.5)
+			var r := v.length()
+			var a := atan2(v.y, v.x)
+			var ring := exp(-pow((r - 0.78) / 0.09, 2.0)) * (0.6 + 0.4 * sin(a * 5.0 + r * 9.0))
+			var swirl := exp(-pow(r / 0.55, 2.0)) * (0.55 + 0.25 * sin(a * 3.0 - r * 14.0))
+			var c := Color(0.07, 0.1, 0.1, swirl * 0.8).blend(Color(0.95, 0.97, 0.97, clampf(ring, 0.0, 1.0)))
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
 
 
 ## A trout-sized fish: a lofted spindle, dark olive back, silver belly, a
@@ -183,11 +200,11 @@ func _step_fish(dt: float) -> void:
 	add_child(fish)
 	var warn := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.4, 0.4)
+	q.size = Vector2(0.6, 0.6)
 	q.orientation = PlaneMesh.FACE_Y
 	warn.mesh = q
 	warn.material_override = _warn_mat
-	warn.position = a + Vector3(0, 0.004, 0)
+	warn.position = a + Vector3(0, 0.012, 0)
 	add_child(warn)
 	_leaps.append({"node": fish, "warn": warn, "a": a, "b": b, "t": -1.3, "dur": 0.85, "h": _rng.randf_range(0.25, 0.4),
 		"jumped": false, "landed": false})

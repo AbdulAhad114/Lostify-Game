@@ -77,6 +77,24 @@ Halfway home the fog comes down. Papa can't see his own bow, so the paper boat l
 - **New assets:** Mira in her yellow jacket and red boots (`tools/gen_people.py`, from MakeHuman's CC0 body), a foghorn, a bell buoy and an engine loop (`tools/gen_audio.py fog`), and two music cues: a slow fog theme in D minor and a homecoming theme in D major (`tools/gen_music.py`).
 - Run it with `-- --chapter=3`; the autotest (it fails if the *Kestrel* is holed on the way) and `--shots=DIR` work with it. CI plays it through on every push.
 
+### Longer chapters: new landscapes, split paths, tunnels
+- **Chapter 2** now climbs inland before the open sea: a sea loch, a canal lock up into the mountains, a burn running down through the forest, then an island that splits the stream (a fast chute on the left, gentle pools on the right) and a waterfall. Over the ridge is a desert town on the coast (a fictional one): a sandy wadi, the stone *falaj* channel through a palm grove, a canal through the new town (souk arcade on one side, promenade on the other), and a creek full of water taxis.
+- **Chapter 3** opens in the north, in a glacier lagoon: bergs split it into wide water for the *Kestrel* and a crack just wide enough for paper. Black-sand outlet with ice floes riding the current, basalt columns, then an old ship canal cut through the forest, a pond with an island and a backwater, and out into the fog.
+- **Every landscape is entered through its own tunnel** (`TunnelKit`): a rock cave under the headland, a sandstone tunnel through the ridge into the desert, an arch of glacier ice, and a brick canal tunnel with lanterns into the forest. Each has its own lighting and echo, and shelters the paper from the rain.
+- **Waves to outrun:** take the chute in Chapter 2 and a flash flood comes roaring down it behind you; take the crack in the ice in Chapter 3 and the glacier calves, sending a wave after you. Paddle hard for the far end, or the wave breaks over the boat and sinks it. On the safe branch it only rocks you.
+- **Things in the water:** fish leap across your path (a swirl on the surface warns you a second before; one landing on the boat knocks it sideways and splashes the paper), floes and bergs to steer round, rocky banks. Birds wheel over the loch, the mountains, the desert and the lagoon.
+- Boat names are painted on the hulls (no floating labels), and every hull's two sides now close cleanly at the bow stem.
+
+### Bottle caps and the boat shop
+- **Bottle caps** float in trails along every route (picking them off the water is how you earn them; Paper Run banks one every 4 m). The HUD shows the caps picked up this run and the total banked.
+- **Boats** (title screen *Boats ›*, or *Shop* in the pause menu): the *Paper boat* (free), the *Paper canoe* (200 caps; quicker, tips more easily), the *Wooden toy boat* (1,200 caps; varnished pine, hardly soaks, shrugs off knocks, and shoulders itself free when it's stuck against something) and the *RC speedboat* (2,500 caps; sealed, fast, with a **boost** button that throws a jet of water off the stern while the battery lasts, then recharges).
+
+### Controls and the pause menu
+- **Steering, three ways**, picked from the pictures at the top of the pause menu: *Joystick* (drag on the left of the screen), *Buttons* (◀ ▶ bottom left; both together go straight ahead) or *Tilt* (tip the phone left and right; however you hold it when you choose is straight ahead). Drag on the right of the screen looks around in every mode. The choice is saved.
+- **Pause menu:** the control pictures, *Resume*, music and sound icons that turn each on and off, *Shop*, *Settings ›* (restart, difficulty, weather, time of day, quality, performance) and *Quit to title*.
+- Tilt steering uses the phone's accelerometer; it has only been tested in code and in the desktop build, not yet on a phone.
+- `godot --path godot -- --chapter=2 --shots=DIR --only=ui` renders the pause menu, the shop, the RC boost, the flash flood and a fish leap.
+
 Chapter 1 also uses the scanned props now: a fire hydrant, bins, bin bags, a manhole cover and a lost bath duck on the street; tyre fenders, a lifebuoy, crates, barrels, a channel marker and a navigation buoy at the harbour; and a scanned storm lantern for Old Nell.
 
 ## Reasons to come back

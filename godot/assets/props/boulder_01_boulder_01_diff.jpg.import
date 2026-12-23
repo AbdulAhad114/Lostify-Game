@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://do17a0iqek6fi"
-path="res://.godot/imported/boulder_01_boulder_01_diff.jpg-2e2ddd7bdca69854efcd701719f629da.ctex"
+path.s3tc="res://.godot/imported/boulder_01_boulder_01_diff.jpg-2e2ddd7bdca69854efcd701719f629da.s3tc.ctex"
+path.etc2="res://.godot/imported/boulder_01_boulder_01_diff.jpg-2e2ddd7bdca69854efcd701719f629da.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8f25892c8e7d9ddf0a4f53f0dc63870"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/boulder_01_boulder_01_diff.jpg"
-dest_files=["res://.godot/imported/boulder_01_boulder_01_diff.jpg-2e2ddd7bdca69854efcd701719f629da.ctex"]
+dest_files=["res://.godot/imported/boulder_01_boulder_01_diff.jpg-2e2ddd7bdca69854efcd701719f629da.s3tc.ctex", "res://.godot/imported/boulder_01_boulder_01_diff.jpg-2e2ddd7bdca69854efcd701719f629da.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bri776h01qtlh"
-path="res://.godot/imported/diff.jpg-0f9f6dd3683270f1a901a868ff2e4ce4.ctex"
+path.s3tc="res://.godot/imported/diff.jpg-0f9f6dd3683270f1a901a868ff2e4ce4.s3tc.ctex"
+path.etc2="res://.godot/imported/diff.jpg-0f9f6dd3683270f1a901a868ff2e4ce4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/mossy_wall/diff.jpg"
-dest_files=["res://.godot/imported/diff.jpg-0f9f6dd3683270f1a901a868ff2e4ce4.ctex"]
+dest_files=["res://.godot/imported/diff.jpg-0f9f6dd3683270f1a901a868ff2e4ce4.s3tc.ctex", "res://.godot/imported/diff.jpg-0f9f6dd3683270f1a901a868ff2e4ce4.etc2.ctex"]
 
 [params]
 

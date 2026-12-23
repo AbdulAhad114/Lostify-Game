@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dc6rj21h0wte2"
-path="res://.godot/imported/diff.jpg-d9ba4c8ea99ecd7660f3638e51e38b5b.ctex"
+path.s3tc="res://.godot/imported/diff.jpg-d9ba4c8ea99ecd7660f3638e51e38b5b.s3tc.ctex"
+path.etc2="res://.godot/imported/diff.jpg-d9ba4c8ea99ecd7660f3638e51e38b5b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/palm_bark/diff.jpg"
-dest_files=["res://.godot/imported/diff.jpg-d9ba4c8ea99ecd7660f3638e51e38b5b.ctex"]
+dest_files=["res://.godot/imported/diff.jpg-d9ba4c8ea99ecd7660f3638e51e38b5b.s3tc.ctex", "res://.godot/imported/diff.jpg-d9ba4c8ea99ecd7660f3638e51e38b5b.etc2.ctex"]
 
 [params]
 

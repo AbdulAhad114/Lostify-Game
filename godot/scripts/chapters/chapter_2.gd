@@ -397,8 +397,10 @@ func _build_world() -> void:
 		flood = Tsunami.new()
 		flood.name = "FlashFlood"
 		add_child(flood)
+		flood.d_center = -1.25
+		flood.gap = 10.0
 		flood.setup(self, R_FORK, func(w: WaterCourse.Where) -> bool: return w.d < -0.35 and w.s > 3.0 and w.s < 19.5,
-			3.6, 19.8, 1.05, 0.38, 3.2, "A roar from upstream — a FLASH FLOOD down the chute! Paddle for the far end!")
+			3.6, 19.8, 0.9, 0.38, 1.7, "A roar from upstream — a FLASH FLOOD down the chute! Paddle for the far end!")
 	town = Ch2Town.new()
 	town.build(self, b, world)
 	b.flush(world)

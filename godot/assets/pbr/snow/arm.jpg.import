@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0usmmlp1wag4"
-path="res://.godot/imported/arm.jpg-6feecc4bbdc721bd533f8f656847f315.ctex"
+path.s3tc="res://.godot/imported/arm.jpg-6feecc4bbdc721bd533f8f656847f315.s3tc.ctex"
+path.etc2="res://.godot/imported/arm.jpg-6feecc4bbdc721bd533f8f656847f315.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/snow/arm.jpg"
-dest_files=["res://.godot/imported/arm.jpg-6feecc4bbdc721bd533f8f656847f315.ctex"]
+dest_files=["res://.godot/imported/arm.jpg-6feecc4bbdc721bd533f8f656847f315.s3tc.ctex", "res://.godot/imported/arm.jpg-6feecc4bbdc721bd533f8f656847f315.etc2.ctex"]
 
 [params]
 

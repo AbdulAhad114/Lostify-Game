@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5uvkxk3s2fb4"
-path="res://.godot/imported/quiver_tree_01_quiver_tree_01_trunk_nor_gl.jpg-e0d893d82ed04f88b35c61ab6f988005.ctex"
+path.s3tc="res://.godot/imported/quiver_tree_01_quiver_tree_01_trunk_nor_gl.jpg-e0d893d82ed04f88b35c61ab6f988005.s3tc.ctex"
+path.etc2="res://.godot/imported/quiver_tree_01_quiver_tree_01_trunk_nor_gl.jpg-e0d893d82ed04f88b35c61ab6f988005.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "938b118e2bce05658829136815ca12e3"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/quiver_tree_01_quiver_tree_01_trunk_nor_gl.jpg"
-dest_files=["res://.godot/imported/quiver_tree_01_quiver_tree_01_trunk_nor_gl.jpg-e0d893d82ed04f88b35c61ab6f988005.ctex"]
+dest_files=["res://.godot/imported/quiver_tree_01_quiver_tree_01_trunk_nor_gl.jpg-e0d893d82ed04f88b35c61ab6f988005.s3tc.ctex", "res://.godot/imported/quiver_tree_01_quiver_tree_01_trunk_nor_gl.jpg-e0d893d82ed04f88b35c61ab6f988005.etc2.ctex"]
 
 [params]
 

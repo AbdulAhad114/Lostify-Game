@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm3hwnexkkdkk"
-path="res://.godot/imported/namaqualand_cliff_02_namaqualand_cliff_02_diff.jpg-39cf95f71260c794c79c222bd235d494.ctex"
+path.s3tc="res://.godot/imported/namaqualand_cliff_02_namaqualand_cliff_02_diff.jpg-39cf95f71260c794c79c222bd235d494.s3tc.ctex"
+path.etc2="res://.godot/imported/namaqualand_cliff_02_namaqualand_cliff_02_diff.jpg-39cf95f71260c794c79c222bd235d494.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3d5869eb4d5c3627aa1554ac0cc10097"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/namaqualand_cliff_02_namaqualand_cliff_02_diff.jpg"
-dest_files=["res://.godot/imported/namaqualand_cliff_02_namaqualand_cliff_02_diff.jpg-39cf95f71260c794c79c222bd235d494.ctex"]
+dest_files=["res://.godot/imported/namaqualand_cliff_02_namaqualand_cliff_02_diff.jpg-39cf95f71260c794c79c222bd235d494.s3tc.ctex", "res://.godot/imported/namaqualand_cliff_02_namaqualand_cliff_02_diff.jpg-39cf95f71260c794c79c222bd235d494.etc2.ctex"]
 
 [params]
 

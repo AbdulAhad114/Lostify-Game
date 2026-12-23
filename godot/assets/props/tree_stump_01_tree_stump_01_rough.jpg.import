@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxrahdkxqu33x"
-path="res://.godot/imported/tree_stump_01_tree_stump_01_rough.jpg-bd9d4a27ea55acf7fe2ac37d8a193da0.ctex"
+path.s3tc="res://.godot/imported/tree_stump_01_tree_stump_01_rough.jpg-bd9d4a27ea55acf7fe2ac37d8a193da0.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_stump_01_tree_stump_01_rough.jpg-bd9d4a27ea55acf7fe2ac37d8a193da0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "786a20e4bd37edbdecbb96e714628e1f"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/tree_stump_01_tree_stump_01_rough.jpg"
-dest_files=["res://.godot/imported/tree_stump_01_tree_stump_01_rough.jpg-bd9d4a27ea55acf7fe2ac37d8a193da0.ctex"]
+dest_files=["res://.godot/imported/tree_stump_01_tree_stump_01_rough.jpg-bd9d4a27ea55acf7fe2ac37d8a193da0.s3tc.ctex", "res://.godot/imported/tree_stump_01_tree_stump_01_rough.jpg-bd9d4a27ea55acf7fe2ac37d8a193da0.etc2.ctex"]
 
 [params]
 

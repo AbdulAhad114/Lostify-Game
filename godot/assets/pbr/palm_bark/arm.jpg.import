@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://y0urky4k7okx"
-path="res://.godot/imported/arm.jpg-6a33649ee0e3703229f74e7b1ce4f8c1.ctex"
+path.s3tc="res://.godot/imported/arm.jpg-6a33649ee0e3703229f74e7b1ce4f8c1.s3tc.ctex"
+path.etc2="res://.godot/imported/arm.jpg-6a33649ee0e3703229f74e7b1ce4f8c1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/palm_bark/arm.jpg"
-dest_files=["res://.godot/imported/arm.jpg-6a33649ee0e3703229f74e7b1ce4f8c1.ctex"]
+dest_files=["res://.godot/imported/arm.jpg-6a33649ee0e3703229f74e7b1ce4f8c1.s3tc.ctex", "res://.godot/imported/arm.jpg-6a33649ee0e3703229f74e7b1ce4f8c1.etc2.ctex"]
 
 [params]
 

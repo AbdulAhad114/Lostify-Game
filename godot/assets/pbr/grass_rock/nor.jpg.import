@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0ohx5n7yjpp5"
-path="res://.godot/imported/nor.jpg-20d749232febbc2e2f2dac8efa891ac6.ctex"
+path.s3tc="res://.godot/imported/nor.jpg-20d749232febbc2e2f2dac8efa891ac6.s3tc.ctex"
+path.etc2="res://.godot/imported/nor.jpg-20d749232febbc2e2f2dac8efa891ac6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/grass_rock/nor.jpg"
-dest_files=["res://.godot/imported/nor.jpg-20d749232febbc2e2f2dac8efa891ac6.ctex"]
+dest_files=["res://.godot/imported/nor.jpg-20d749232febbc2e2f2dac8efa891ac6.s3tc.ctex", "res://.godot/imported/nor.jpg-20d749232febbc2e2f2dac8efa891ac6.etc2.ctex"]
 
 [params]
 

@@ -16,6 +16,7 @@ var branch: Callable               # (where: WaterCourse.Where) -> bool: in the 
 var trigger_s := 0.0               # it starts once the boat is in the branch past here
 var end_s := 0.0                   # and is spent past here
 var speed := 1.0
+var d_center := 0.0              # across the reach: the branch it runs down
 var gap := 8.0                     # how far behind the boat it starts
 var height := 0.4
 var width := 4.0
@@ -133,7 +134,7 @@ func _make_spray() -> GPUParticles3D:
 	pm.scale_max = 1.5
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(height * 0.25, height * 0.25)
+	q.size = Vector2(height * 0.1, height * 0.1)
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = Props.round_tex()
 	m.albedo_color = Color(1, 1, 1, 0.7)
@@ -142,7 +143,7 @@ func _make_spray() -> GPUParticles3D:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	q.material = m
 	p.draw_pass_1 = q
-	p.amount = 160
+	p.amount = 260
 	p.lifetime = 1.2
 	p.position = Vector3(0, height, height * 0.6)
 	p.emitting = false
@@ -170,7 +171,7 @@ func step(dt: float) -> void:
 					Input.vibrate_handheld(200)
 		"coming":
 			s += speed * dt
-			var p := r.point(s, 0.0, 0.0)
+			var p := r.point(s, d_center, 0.0)
 			global_transform = Transform3D(Basis(Vector3.UP, atan2(r.dir.x, r.dir.y)), p)
 			# the ground shakes as it comes
 			var bd := s - w.s if w.idx == reach_idx else -99.0

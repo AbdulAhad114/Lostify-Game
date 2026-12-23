@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6qqrh8di8kb4"
-path="res://.godot/imported/rock_moss_set_02_rock_moss_set_02_diff.jpg-87040fac2c5e8661ebeeaa1757221a71.ctex"
+path.s3tc="res://.godot/imported/rock_moss_set_02_rock_moss_set_02_diff.jpg-87040fac2c5e8661ebeeaa1757221a71.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_moss_set_02_rock_moss_set_02_diff.jpg-87040fac2c5e8661ebeeaa1757221a71.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0c93e1668f49fff5f36992c7f5b3590"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/rock_moss_set_02_rock_moss_set_02_diff.jpg"
-dest_files=["res://.godot/imported/rock_moss_set_02_rock_moss_set_02_diff.jpg-87040fac2c5e8661ebeeaa1757221a71.ctex"]
+dest_files=["res://.godot/imported/rock_moss_set_02_rock_moss_set_02_diff.jpg-87040fac2c5e8661ebeeaa1757221a71.s3tc.ctex", "res://.godot/imported/rock_moss_set_02_rock_moss_set_02_diff.jpg-87040fac2c5e8661ebeeaa1757221a71.etc2.ctex"]
 
 [params]
 

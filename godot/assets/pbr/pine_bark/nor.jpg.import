@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xfp6idoopn72"
-path="res://.godot/imported/nor.jpg-9eeec60612389cf27c5089f1de41094a.ctex"
+path.s3tc="res://.godot/imported/nor.jpg-9eeec60612389cf27c5089f1de41094a.s3tc.ctex"
+path.etc2="res://.godot/imported/nor.jpg-9eeec60612389cf27c5089f1de41094a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/pine_bark/nor.jpg"
-dest_files=["res://.godot/imported/nor.jpg-9eeec60612389cf27c5089f1de41094a.ctex"]
+dest_files=["res://.godot/imported/nor.jpg-9eeec60612389cf27c5089f1de41094a.s3tc.ctex", "res://.godot/imported/nor.jpg-9eeec60612389cf27c5089f1de41094a.etc2.ctex"]
 
 [params]
 

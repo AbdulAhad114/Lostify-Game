@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ni7ygvt8r87x"
-path="res://.godot/imported/modular_street_seating_modular_street_seating_timber_rough.jpg-cf0ccb2fe5d2822b8e487e4c8e611dac.ctex"
+path.s3tc="res://.godot/imported/modular_street_seating_modular_street_seating_timber_rough.jpg-cf0ccb2fe5d2822b8e487e4c8e611dac.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_street_seating_modular_street_seating_timber_rough.jpg-cf0ccb2fe5d2822b8e487e4c8e611dac.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "69a29d15a275c8aff39e87eb125ae1e8"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/modular_street_seating_modular_street_seating_timber_rough.jpg"
-dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_timber_rough.jpg-cf0ccb2fe5d2822b8e487e4c8e611dac.ctex"]
+dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_timber_rough.jpg-cf0ccb2fe5d2822b8e487e4c8e611dac.s3tc.ctex", "res://.godot/imported/modular_street_seating_modular_street_seating_timber_rough.jpg-cf0ccb2fe5d2822b8e487e4c8e611dac.etc2.ctex"]
 
 [params]
 

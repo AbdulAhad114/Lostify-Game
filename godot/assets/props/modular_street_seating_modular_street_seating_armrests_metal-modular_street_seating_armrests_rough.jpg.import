@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj5h1idgngfx2"
-path="res://.godot/imported/modular_street_seating_modular_street_seating_armrests_metal-modular_street_seating_armrests_rough.jpg-d4b8ecee504b1a5f5a4030fb15b8f043.ctex"
+path.s3tc="res://.godot/imported/modular_street_seating_modular_street_seating_armrests_metal-modular_street_seating_armrests_rough.jpg-d4b8ecee504b1a5f5a4030fb15b8f043.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_street_seating_modular_street_seating_armrests_metal-modular_street_seating_armrests_rough.jpg-d4b8ecee504b1a5f5a4030fb15b8f043.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eadf085b4f82d3d52faf2391ee645130"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/modular_street_seating_modular_street_seating_armrests_metal-modular_street_seating_armrests_rough.jpg"
-dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_armrests_metal-modular_street_seating_armrests_rough.jpg-d4b8ecee504b1a5f5a4030fb15b8f043.ctex"]
+dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_armrests_metal-modular_street_seating_armrests_rough.jpg-d4b8ecee504b1a5f5a4030fb15b8f043.s3tc.ctex", "res://.godot/imported/modular_street_seating_modular_street_seating_armrests_metal-modular_street_seating_armrests_rough.jpg-d4b8ecee504b1a5f5a4030fb15b8f043.etc2.ctex"]
 
 [params]
 

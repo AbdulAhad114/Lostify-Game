@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bflrf0hqbl3nh"
-path="res://.godot/imported/boulder_01_boulder_01_nor_gl.jpg-ae03cbbde560d3d129d699329bc27703.ctex"
+path.s3tc="res://.godot/imported/boulder_01_boulder_01_nor_gl.jpg-ae03cbbde560d3d129d699329bc27703.s3tc.ctex"
+path.etc2="res://.godot/imported/boulder_01_boulder_01_nor_gl.jpg-ae03cbbde560d3d129d699329bc27703.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2df7783f8cbdd2618cd76ac7d21123b4"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/boulder_01_boulder_01_nor_gl.jpg"
-dest_files=["res://.godot/imported/boulder_01_boulder_01_nor_gl.jpg-ae03cbbde560d3d129d699329bc27703.ctex"]
+dest_files=["res://.godot/imported/boulder_01_boulder_01_nor_gl.jpg-ae03cbbde560d3d129d699329bc27703.s3tc.ctex", "res://.godot/imported/boulder_01_boulder_01_nor_gl.jpg-ae03cbbde560d3d129d699329bc27703.etc2.ctex"]
 
 [params]
 

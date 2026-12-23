@@ -217,14 +217,14 @@ static func rc() -> Node3D:
 	var jpm := ParticleProcessMaterial.new()
 	jpm.direction = Vector3(0, 0.6, -1)
 	jpm.spread = 14.0
-	jpm.initial_velocity_min = 0.5
-	jpm.initial_velocity_max = 0.9
+	jpm.initial_velocity_min = 0.8
+	jpm.initial_velocity_max = 1.4
 	jpm.gravity = Vector3(0, -3.0, 0)
 	jpm.scale_min = 0.6
 	jpm.scale_max = 1.4
 	jet.process_material = jpm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.018, 0.018)
+	q.size = Vector2(0.035, 0.035)
 	var wm := StandardMaterial3D.new()
 	wm.albedo_texture = Props.round_tex()
 	wm.albedo_color = Color(0.92, 0.96, 1.0, 0.75)
@@ -233,7 +233,7 @@ static func rc() -> Node3D:
 	wm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	q.material = wm
 	jet.draw_pass_1 = q
-	jet.amount = 90
+	jet.amount = 140
 	jet.lifetime = 0.6
 	jet.local_coords = false
 	jet.emitting = false

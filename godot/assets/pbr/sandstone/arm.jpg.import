@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk7jyx78loey5"
-path="res://.godot/imported/arm.jpg-53da3e56a522516652d8010f26eae1c7.ctex"
+path.s3tc="res://.godot/imported/arm.jpg-53da3e56a522516652d8010f26eae1c7.s3tc.ctex"
+path.etc2="res://.godot/imported/arm.jpg-53da3e56a522516652d8010f26eae1c7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/sandstone/arm.jpg"
-dest_files=["res://.godot/imported/arm.jpg-53da3e56a522516652d8010f26eae1c7.ctex"]
+dest_files=["res://.godot/imported/arm.jpg-53da3e56a522516652d8010f26eae1c7.s3tc.ctex", "res://.godot/imported/arm.jpg-53da3e56a522516652d8010f26eae1c7.etc2.ctex"]
 
 [params]
 

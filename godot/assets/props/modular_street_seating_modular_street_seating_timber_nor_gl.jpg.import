@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6ses6kenmc34"
-path="res://.godot/imported/modular_street_seating_modular_street_seating_timber_nor_gl.jpg-a7ff460595836e3f0214d47ce86213e2.ctex"
+path.s3tc="res://.godot/imported/modular_street_seating_modular_street_seating_timber_nor_gl.jpg-a7ff460595836e3f0214d47ce86213e2.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_street_seating_modular_street_seating_timber_nor_gl.jpg-a7ff460595836e3f0214d47ce86213e2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c6babfe100375006e472e7e47621dfd8"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/modular_street_seating_modular_street_seating_timber_nor_gl.jpg"
-dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_timber_nor_gl.jpg-a7ff460595836e3f0214d47ce86213e2.ctex"]
+dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_timber_nor_gl.jpg-a7ff460595836e3f0214d47ce86213e2.s3tc.ctex", "res://.godot/imported/modular_street_seating_modular_street_seating_timber_nor_gl.jpg-a7ff460595836e3f0214d47ce86213e2.etc2.ctex"]
 
 [params]
 

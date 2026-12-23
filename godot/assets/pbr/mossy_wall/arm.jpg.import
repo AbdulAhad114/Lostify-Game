@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b61tnwtfvh6g5"
-path="res://.godot/imported/arm.jpg-80dc64b662919ee6bb23c3b262c7f612.ctex"
+path.s3tc="res://.godot/imported/arm.jpg-80dc64b662919ee6bb23c3b262c7f612.s3tc.ctex"
+path.etc2="res://.godot/imported/arm.jpg-80dc64b662919ee6bb23c3b262c7f612.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/mossy_wall/arm.jpg"
-dest_files=["res://.godot/imported/arm.jpg-80dc64b662919ee6bb23c3b262c7f612.ctex"]
+dest_files=["res://.godot/imported/arm.jpg-80dc64b662919ee6bb23c3b262c7f612.s3tc.ctex", "res://.godot/imported/arm.jpg-80dc64b662919ee6bb23c3b262c7f612.etc2.ctex"]
 
 [params]
 

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://i5emsd8mxkse"
-path="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_rough.jpg-6e14b09d4d69d8126d97dc95919ebaaf.ctex"
+path.s3tc="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_rough.jpg-6e14b09d4d69d8126d97dc95919ebaaf.s3tc.ctex"
+path.etc2="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_rough.jpg-6e14b09d4d69d8126d97dc95919ebaaf.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8f1dad6bbfdb9cc5f5ae8aba96311238"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/coastal_cliff_04_coastal_cliff_04_rough.jpg"
-dest_files=["res://.godot/imported/coastal_cliff_04_coastal_cliff_04_rough.jpg-6e14b09d4d69d8126d97dc95919ebaaf.ctex"]
+dest_files=["res://.godot/imported/coastal_cliff_04_coastal_cliff_04_rough.jpg-6e14b09d4d69d8126d97dc95919ebaaf.s3tc.ctex", "res://.godot/imported/coastal_cliff_04_coastal_cliff_04_rough.jpg-6e14b09d4d69d8126d97dc95919ebaaf.etc2.ctex"]
 
 [params]
 

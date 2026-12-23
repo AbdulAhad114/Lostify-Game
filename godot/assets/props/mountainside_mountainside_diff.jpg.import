@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://h0yj13j1mnyy"
-path="res://.godot/imported/mountainside_mountainside_diff.jpg-ec4f0f49a8268b5de4b7d7529db09f58.ctex"
+path.s3tc="res://.godot/imported/mountainside_mountainside_diff.jpg-ec4f0f49a8268b5de4b7d7529db09f58.s3tc.ctex"
+path.etc2="res://.godot/imported/mountainside_mountainside_diff.jpg-ec4f0f49a8268b5de4b7d7529db09f58.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "26eacc3da13159b293ae5801f03ecde4"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/mountainside_mountainside_diff.jpg"
-dest_files=["res://.godot/imported/mountainside_mountainside_diff.jpg-ec4f0f49a8268b5de4b7d7529db09f58.ctex"]
+dest_files=["res://.godot/imported/mountainside_mountainside_diff.jpg-ec4f0f49a8268b5de4b7d7529db09f58.s3tc.ctex", "res://.godot/imported/mountainside_mountainside_diff.jpg-ec4f0f49a8268b5de4b7d7529db09f58.etc2.ctex"]
 
 [params]
 

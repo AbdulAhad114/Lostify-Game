@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ngx47hukdvre"
-path="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_nor_gl.jpg-67411631dc7595dd626627e152c98744.ctex"
+path.s3tc="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_nor_gl.jpg-67411631dc7595dd626627e152c98744.s3tc.ctex"
+path.etc2="res://.godot/imported/coastal_cliff_04_coastal_cliff_04_nor_gl.jpg-67411631dc7595dd626627e152c98744.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d940d311001be71acb73137744c4c954"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/coastal_cliff_04_coastal_cliff_04_nor_gl.jpg"
-dest_files=["res://.godot/imported/coastal_cliff_04_coastal_cliff_04_nor_gl.jpg-67411631dc7595dd626627e152c98744.ctex"]
+dest_files=["res://.godot/imported/coastal_cliff_04_coastal_cliff_04_nor_gl.jpg-67411631dc7595dd626627e152c98744.s3tc.ctex", "res://.godot/imported/coastal_cliff_04_coastal_cliff_04_nor_gl.jpg-67411631dc7595dd626627e152c98744.etc2.ctex"]
 
 [params]
 

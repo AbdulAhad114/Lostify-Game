@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cv78jb7xls0l2"
-path="res://.godot/imported/modular_street_seating_modular_street_seating_armrests_diff.jpg-f317dbeae06364baa57fc85ede2b8956.ctex"
+path.s3tc="res://.godot/imported/modular_street_seating_modular_street_seating_armrests_diff.jpg-f317dbeae06364baa57fc85ede2b8956.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_street_seating_modular_street_seating_armrests_diff.jpg-f317dbeae06364baa57fc85ede2b8956.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "45bc0662d74920d717c82c8efdf54b1b"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/modular_street_seating_modular_street_seating_armrests_diff.jpg"
-dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_armrests_diff.jpg-f317dbeae06364baa57fc85ede2b8956.ctex"]
+dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_armrests_diff.jpg-f317dbeae06364baa57fc85ede2b8956.s3tc.ctex", "res://.godot/imported/modular_street_seating_modular_street_seating_armrests_diff.jpg-f317dbeae06364baa57fc85ede2b8956.etc2.ctex"]
 
 [params]
 

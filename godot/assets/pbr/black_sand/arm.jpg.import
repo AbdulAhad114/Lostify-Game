@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd6l1feowxu27"
-path="res://.godot/imported/arm.jpg-995a3a26b74120535769ce74d5be7f98.ctex"
+path.s3tc="res://.godot/imported/arm.jpg-995a3a26b74120535769ce74d5be7f98.s3tc.ctex"
+path.etc2="res://.godot/imported/arm.jpg-995a3a26b74120535769ce74d5be7f98.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/black_sand/arm.jpg"
-dest_files=["res://.godot/imported/arm.jpg-995a3a26b74120535769ce74d5be7f98.ctex"]
+dest_files=["res://.godot/imported/arm.jpg-995a3a26b74120535769ce74d5be7f98.s3tc.ctex", "res://.godot/imported/arm.jpg-995a3a26b74120535769ce74d5be7f98.etc2.ctex"]
 
 [params]
 

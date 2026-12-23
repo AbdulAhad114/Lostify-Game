@@ -287,8 +287,9 @@ func _build_world() -> void:
 	flood.name = "CalvingWave"
 	add_child(flood)
 	flood.gap = 9.0
+	flood.d_center = CRACK_D
 	flood.setup(self, W_LAGOON, func(w: WaterCourse.Where) -> bool: return w.d > 1.25 and w.d < 3.4 and w.s > 11.0 and w.s < 28.0,
-		11.5, 28.3, 1.0, 0.7, 3.4, "A crack like a gunshot — the glacier is CALVING! The wave is funnelling into the crack: go, go!")
+		11.5, 28.3, 1.0, 0.7, 2.6, "A crack like a gunshot — the glacier is CALVING! The wave is funnelling into the crack: go, go!")
 	_build_skerries(world)
 	_build_mouth(b, world)
 	b.flush(world)

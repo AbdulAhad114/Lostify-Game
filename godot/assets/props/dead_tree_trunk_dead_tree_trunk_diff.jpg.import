@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfskj0rjic1ut"
-path="res://.godot/imported/dead_tree_trunk_dead_tree_trunk_diff.jpg-ed8422404ce61d4bfdcf3fded3e9858f.ctex"
+path.s3tc="res://.godot/imported/dead_tree_trunk_dead_tree_trunk_diff.jpg-ed8422404ce61d4bfdcf3fded3e9858f.s3tc.ctex"
+path.etc2="res://.godot/imported/dead_tree_trunk_dead_tree_trunk_diff.jpg-ed8422404ce61d4bfdcf3fded3e9858f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e3a17451d4b7ea9c662fe164c28e5ec8"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/dead_tree_trunk_dead_tree_trunk_diff.jpg"
-dest_files=["res://.godot/imported/dead_tree_trunk_dead_tree_trunk_diff.jpg-ed8422404ce61d4bfdcf3fded3e9858f.ctex"]
+dest_files=["res://.godot/imported/dead_tree_trunk_dead_tree_trunk_diff.jpg-ed8422404ce61d4bfdcf3fded3e9858f.s3tc.ctex", "res://.godot/imported/dead_tree_trunk_dead_tree_trunk_diff.jpg-ed8422404ce61d4bfdcf3fded3e9858f.etc2.ctex"]
 
 [params]
 

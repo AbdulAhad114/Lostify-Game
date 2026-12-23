@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bunqmi1j4jlk8"
-path="res://.godot/imported/quiver_tree_01_quiver_tree_01_leaf_diff.jpg-a4b4205fd2fdacd1c2c06b216d324ed3.ctex"
+path.s3tc="res://.godot/imported/quiver_tree_01_quiver_tree_01_leaf_diff.jpg-a4b4205fd2fdacd1c2c06b216d324ed3.s3tc.ctex"
+path.etc2="res://.godot/imported/quiver_tree_01_quiver_tree_01_leaf_diff.jpg-a4b4205fd2fdacd1c2c06b216d324ed3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5eb72bf1ad7126d849b28d154e7b1010"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/quiver_tree_01_quiver_tree_01_leaf_diff.jpg"
-dest_files=["res://.godot/imported/quiver_tree_01_quiver_tree_01_leaf_diff.jpg-a4b4205fd2fdacd1c2c06b216d324ed3.ctex"]
+dest_files=["res://.godot/imported/quiver_tree_01_quiver_tree_01_leaf_diff.jpg-a4b4205fd2fdacd1c2c06b216d324ed3.s3tc.ctex", "res://.godot/imported/quiver_tree_01_quiver_tree_01_leaf_diff.jpg-a4b4205fd2fdacd1c2c06b216d324ed3.etc2.ctex"]
 
 [params]
 

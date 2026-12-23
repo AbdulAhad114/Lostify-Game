@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjp0n7oudvidf"
-path="res://.godot/imported/namaqualand_boulder_02_boulder_02_rough.jpg-ba2fd347a97b7bd0cfdfccdfc5eae953.ctex"
+path.s3tc="res://.godot/imported/namaqualand_boulder_02_boulder_02_rough.jpg-ba2fd347a97b7bd0cfdfccdfc5eae953.s3tc.ctex"
+path.etc2="res://.godot/imported/namaqualand_boulder_02_boulder_02_rough.jpg-ba2fd347a97b7bd0cfdfccdfc5eae953.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bdc45ae67d3eb4c9739d2977fe168482"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/namaqualand_boulder_02_boulder_02_rough.jpg"
-dest_files=["res://.godot/imported/namaqualand_boulder_02_boulder_02_rough.jpg-ba2fd347a97b7bd0cfdfccdfc5eae953.ctex"]
+dest_files=["res://.godot/imported/namaqualand_boulder_02_boulder_02_rough.jpg-ba2fd347a97b7bd0cfdfccdfc5eae953.s3tc.ctex", "res://.godot/imported/namaqualand_boulder_02_boulder_02_rough.jpg-ba2fd347a97b7bd0cfdfccdfc5eae953.etc2.ctex"]
 
 [params]
 

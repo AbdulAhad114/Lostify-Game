@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bs8uvhl7tgh7t"
-path="res://.godot/imported/nor.jpg-c2e1ee153586792d8874756729c6d806.ctex"
+path.s3tc="res://.godot/imported/nor.jpg-c2e1ee153586792d8874756729c6d806.s3tc.ctex"
+path.etc2="res://.godot/imported/nor.jpg-c2e1ee153586792d8874756729c6d806.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pbr/black_sand/nor.jpg"
-dest_files=["res://.godot/imported/nor.jpg-c2e1ee153586792d8874756729c6d806.ctex"]
+dest_files=["res://.godot/imported/nor.jpg-c2e1ee153586792d8874756729c6d806.s3tc.ctex", "res://.godot/imported/nor.jpg-c2e1ee153586792d8874756729c6d806.etc2.ctex"]
 
 [params]
 

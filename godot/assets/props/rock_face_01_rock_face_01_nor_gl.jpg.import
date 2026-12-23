@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcq1ksp1ycnjv"
-path="res://.godot/imported/rock_face_01_rock_face_01_nor_gl.jpg-fd50da7d2c97d38fd29d6b35ff1bf40a.ctex"
+path.s3tc="res://.godot/imported/rock_face_01_rock_face_01_nor_gl.jpg-fd50da7d2c97d38fd29d6b35ff1bf40a.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_face_01_rock_face_01_nor_gl.jpg-fd50da7d2c97d38fd29d6b35ff1bf40a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4b060f21f8143c1b65459377394ac718"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/rock_face_01_rock_face_01_nor_gl.jpg"
-dest_files=["res://.godot/imported/rock_face_01_rock_face_01_nor_gl.jpg-fd50da7d2c97d38fd29d6b35ff1bf40a.ctex"]
+dest_files=["res://.godot/imported/rock_face_01_rock_face_01_nor_gl.jpg-fd50da7d2c97d38fd29d6b35ff1bf40a.s3tc.ctex", "res://.godot/imported/rock_face_01_rock_face_01_nor_gl.jpg-fd50da7d2c97d38fd29d6b35ff1bf40a.etc2.ctex"]
 
 [params]
 

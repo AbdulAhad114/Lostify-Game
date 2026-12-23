@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://deyski5ack0ka"
-path="res://.godot/imported/modular_street_seating_modular_street_seating_supports_metal-modular_street_seating_supports_rough.jpg-1ca291269f3ec098a6946bea1a4d59d5.ctex"
+path.s3tc="res://.godot/imported/modular_street_seating_modular_street_seating_supports_metal-modular_street_seating_supports_rough.jpg-1ca291269f3ec098a6946bea1a4d59d5.s3tc.ctex"
+path.etc2="res://.godot/imported/modular_street_seating_modular_street_seating_supports_metal-modular_street_seating_supports_rough.jpg-1ca291269f3ec098a6946bea1a4d59d5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e3e47ae46ebe52e3a6e24cb99ca8d9a8"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/modular_street_seating_modular_street_seating_supports_metal-modular_street_seating_supports_rough.jpg"
-dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_supports_metal-modular_street_seating_supports_rough.jpg-1ca291269f3ec098a6946bea1a4d59d5.ctex"]
+dest_files=["res://.godot/imported/modular_street_seating_modular_street_seating_supports_metal-modular_street_seating_supports_rough.jpg-1ca291269f3ec098a6946bea1a4d59d5.s3tc.ctex", "res://.godot/imported/modular_street_seating_modular_street_seating_supports_metal-modular_street_seating_supports_rough.jpg-1ca291269f3ec098a6946bea1a4d59d5.etc2.ctex"]
 
 [params]
 
