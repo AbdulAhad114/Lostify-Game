@@ -193,3 +193,43 @@ for y0 in (40, 160):
     d.rectangle([0, y0, 256, y0 + 8], fill=(30, 30, 30, 255))
 d.text((128, 100), 'WAX', font=font(SANS_B, 40), fill=(30, 30, 30, 255), anchor='mm')
 save(img, 'crayon_wrap.png')
+
+
+# ---- Nell's letter: the old keeper's last letter, in faded pencil on old,
+# foxed writing paper, folded small and kept fifty years in a tin
+def nell_letter():
+    W = 1024
+    base = np.ones((W, W, 3), np.float32) * np.array([0.9, 0.84, 0.7], np.float32)
+    n1 = noise(W, W, 64, 71)[..., None]
+    n2 = noise(W, W, 8, 72)[..., None]
+    base *= 0.93 + 0.1 * n1 + 0.04 * (n2 - 0.5)
+    # foxing: small rust-brown spots, and a tide mark from the tin
+    fox = np.zeros((W, W), np.float32)
+    yy, xx = np.mgrid[0:W, 0:W]
+    for _ in range(40):
+        cx, cy, r = rng.integers(0, W), rng.integers(0, W), rng.uniform(3, 14)
+        fox += np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * r * r)) * rng.uniform(0.2, 0.6)
+    ring = np.abs(np.sqrt((xx - W * 0.72) ** 2 + (yy - W * 0.3) ** 2) - W * 0.22)
+    fox += np.exp(-ring ** 2 / 60.0) * 0.35
+    base *= 1.0 - np.clip(fox, 0, 1)[..., None] * np.array([0.18, 0.3, 0.45], np.float32)
+    # fold creases: the letter was folded in four
+    for p in (W // 2,):
+        base[:, p - 2:p + 2] *= 0.86
+        base[p - 2:p + 2, :] *= 0.86
+    img = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8))
+    # the letter, in soft grey pencil
+    d = ImageDraw.Draw(img)
+    f = font('liberation/LiberationSerif-Italic.ttf', 46)
+    lines = ["Saltmere, the 9th", "", "My Nell —", "the light has failed and the", "wall won't hold. I'm going",
+             "to ring the bell. If this finds", "you, you'll know why I didn't", "come home.", "",
+             "Keep the light.", "", "            Love, Dad"]
+    y = 90
+    for i, ln in enumerate(lines):
+        x = 90 + random.randint(-6, 6)
+        d.text((x, y), ln, font=f, fill=(78, 74, 70))
+        y += 70 + random.randint(-3, 3)
+    img = img.filter(ImageFilter.GaussianBlur(0.9))
+    save(img, 'nell_letter.png')
+
+
+nell_letter()

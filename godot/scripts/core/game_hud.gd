@@ -54,6 +54,8 @@ var _music_icon: IconButton
 var _sound_icon: IconButton
 var music_on := true
 var _shop_from_pause := false
+var chapters_panel: PanelContainer
+var _chapters_list: VBoxContainer
 var _quality_btn: Button
 var _sound_btn: Button
 var _perf_btn: Button
@@ -411,7 +413,7 @@ func _ready() -> void:
 	left.add_child(continue_btn)
 	play_btn = _menu_button("New journey  —  Chapter 1", func(): play_pressed.emit())
 	left.add_child(play_btn)
-	chapter_btn = _menu_button("Chapter 2", func(): chapter_pressed.emit(_other_chapter()))
+	chapter_btn = _menu_button("Chapters  ›", func(): show_chapters(true))
 	left.add_child(chapter_btn)
 	daily_btn = _menu_button("Daily challenge", func(): daily_pressed.emit())
 	daily_btn.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
@@ -435,6 +437,20 @@ func _ready() -> void:
 	quality_changed.connect(func(_l): mq.text = "Quality: %s" % QUALITY_NAMES[quality])
 	menu_panel.visible = false
 	root.add_child(menu_panel)
+
+	# chapter select: every chapter, with how you did in it
+	chapters_panel = _panel(root)
+	var cv := chapters_panel.get_child(0) as VBoxContainer
+	cv.add_child(_heading("Chapters"))
+	_chapters_list = VBoxContainer.new()
+	_chapters_list.add_theme_constant_override("separation", 6)
+	var ch_scroll := ScrollContainer.new()
+	ch_scroll.custom_minimum_size = Vector2(560, 400)
+	ch_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ch_scroll.add_child(_chapters_list)
+	cv.add_child(ch_scroll)
+	cv.add_child(_menu_button("Back", func(): show_chapters(false)))
+	chapters_panel.visible = false
 
 	# the boat shop: bottle caps buy new boats
 	shop_panel = _panel(root)
@@ -588,6 +604,53 @@ func show_shop(on: bool) -> void:
 		_fill_shop()
 
 
+func show_chapters(on: bool) -> void:
+	chapters_panel.visible = on
+	menu_panel.visible = not on
+	if on:
+		_fill_chapters()
+
+
+func _fill_chapters() -> void:
+	for c in _chapters_list.get_children():
+		c.queue_free()
+	var done := int(SaveGame.get_value("record", "chapters", 0))
+	if Rewards.story_finished():
+		var fin := _label("The story is finished. Play any chapter again, or sail Nell's letter (in Boats).", 13, Color(1.0, 0.86, 0.5))
+		fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fin.custom_minimum_size.x = 540
+		_chapters_list.add_child(fin)
+	for n: int in CHAPTERS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var info := VBoxContainer.new()
+		info.custom_minimum_size.x = 380
+		info.add_child(_label(String(CHAPTERS[n]), 17, Color(1, 1, 1, 0.95)))
+		var bits: Array[String] = []
+		if done >= n:
+			bits.append("✓ finished")
+		var suf := "" if n == 1 else "_%d" % n     # Chapter 1 saved its records before there were others
+		var bt: float = SaveGame.get_value("record", "best_time" + suf, 0.0)
+		if bt > 0.0:
+			bits.append("best %d:%02d" % [int(bt) / 60, int(bt) % 60])
+		var sb := int(SaveGame.get_value("record", "stars_best" + suf, 0))
+		if sb > 0:
+			bits.append("★ %d" % sb)
+		if n == _chapter:
+			bits.append("you are here")
+		info.add_child(_label("   ·   ".join(bits) if not bits.is_empty() else "not played yet", 12, Color(1, 1, 1, 0.65)))
+		row.add_child(info)
+		var btn := _button("Play" if n != _chapter else "Here", 15)
+		btn.custom_minimum_size = Vector2(130, 44)
+		btn.disabled = n == _chapter
+		var num := n
+		btn.pressed.connect(func():
+			chapters_panel.visible = false
+			chapter_pressed.emit(num))
+		row.add_child(btn)
+		_chapters_list.add_child(row)
+
+
 func _fill_shop() -> void:
 	for c in _shop_list.get_children():
 		c.queue_free()
@@ -605,7 +668,10 @@ func _fill_shop() -> void:
 		info.add_child(d)
 		row.add_child(info)
 		var label := ""
-		if cur.id == b.id:
+		var avail := Rewards.boat_available(b)
+		if not avail:
+			label = "After the story"
+		elif cur.id == b.id:
 			label = "Sailing"
 		elif owned.has(b.id):
 			label = "Sail it"
@@ -614,7 +680,7 @@ func _fill_shop() -> void:
 		var id: String = b.id
 		var btn := _button(label, 15)
 		btn.custom_minimum_size = Vector2(130, 44)
-		btn.disabled = cur.id == b.id or (not owned.has(b.id) and Rewards.caps() < int(b.cost))
+		btn.disabled = not avail or cur.id == b.id or (not owned.has(b.id) and Rewards.caps() < int(b.cost))
 		btn.pressed.connect(func():
 			if Rewards.buy_boat(id):
 				boat_changed.emit()
@@ -635,7 +701,7 @@ func set_chapter(n: int, title_text: String) -> void:
 	_chapter = n
 	end_heading.text = title_text
 	play_btn.text = "New journey  —  Chapter %d" % n
-	chapter_btn.text = "Go to  " + String(CHAPTERS[_other_chapter()]) + "  ›"
+	chapter_btn.text = "Chapters  ›"
 	next_btn.visible = CHAPTERS.has(n + 1)
 
 

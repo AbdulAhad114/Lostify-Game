@@ -35,6 +35,8 @@ const BOATS := [
 		"soak": 1.0, "thrust": 1.04, "damage": 1.0, "capsize": 1.35},
 	{"id": "canoe", "name": "Paper canoe", "cost": 200, "desc": "Folded long and low: quicker, but tips more easily.",
 		"soak": 1.0, "thrust": 1.15, "damage": 1.0, "capsize": 0.85},
+	{"id": "letter", "name": "Nell's letter", "cost": 100, "needs": "finished", "desc": "Folded from the old keeper's last letter, with Nell's blessing. Old rag paper, fifty years in a tin: it soaks slowly and takes a knock.",
+		"soak": 0.75, "thrust": 1.02, "damage": 0.8, "capsize": 1.05},
 	{"id": "wooden", "name": "Wooden toy boat", "cost": 1200, "desc": "Carved pine, varnished, a cotton sail. Hardly soaks; shrugs off knocks.",
 		"soak": 0.3, "thrust": 0.95, "damage": 0.5, "capsize": 1.3},
 	{"id": "rc", "name": "RC speedboat", "cost": 2500, "desc": "Battery and propeller. Fast, sealed and sturdy.",
@@ -99,11 +101,23 @@ static func boat() -> Dictionary:
 	return BOATS[0]
 
 
+## The whole story played through, Chapter 7's ending seen.
+static func story_finished() -> bool:
+	return bool(SaveGame.get_value("record", "finished", false))
+
+
+## Is this boat on sale yet? (Nell's letter waits for the end of the story.)
+static func boat_available(b: Dictionary) -> bool:
+	return String(b.get("needs", "")) != "finished" or story_finished()
+
+
 ## Buy a boat with caps (and sail it). False if there aren't enough.
 static func buy_boat(id: String) -> bool:
 	for b: Dictionary in BOATS:
 		if b.id != id:
 			continue
+		if not boat_available(b):
+			return false
 		if owned_boats().has(id):
 			equip_boat(id)
 			return true
@@ -127,6 +141,13 @@ static func apply_boat(pb: PaperBoat, ctl: BoatController, b := {}) -> void:
 	if b.is_empty():
 		b = boat()
 	pb.set_model(b.id)
+	if b.id == "letter":
+		# the letter itself: old cream paper, the pencil still showing
+		pb.material.set_shader_parameter("paper_color", Color(1.0, 0.97, 0.9))
+		pb.material.set_shader_parameter("paper_tex", load("res://assets/gen/nell_letter.png"))
+		pb.material.set_shader_parameter("glow", 0.12)
+	elif PaperBoat.PAPER_FOLDS.has(b.id):
+		apply_paper(pb)
 	if ctl:
 		ctl.model = {"soak": b.soak, "thrust": b.thrust, "damage": b.damage, "capsize": b.capsize}
 
@@ -166,6 +187,8 @@ static func cycle_paper() -> Dictionary:
 
 
 static func apply_paper(boat: PaperBoat, p := {}) -> void:
+	if boat.model_id == "letter":
+		return              # the letter is its own paper
 	if p.is_empty():
 		p = paper()
 	var m := boat.material

@@ -338,6 +338,32 @@ func _shots_run(dir: String) -> void:
 	run.start_play(0, true)
 	await _wait(3.0)
 	await _snap(dir, "run_00_start")
+	if OS.get_cmdline_user_args().has("--only=scenery"):
+		run.cam.dof_enabled = false
+		# the story's landmarks (one beside every stretch while filming),
+		# each filmed from the middle of the way a little before it
+		var seen := {}
+		for pass_n in 3:
+			for ch: Dictionary in run._chunks:
+				if not ch.has("landmark") or ch.has("gone") or seen.has(ch.landmark):
+					continue
+				seen[ch.landmark] = true
+				var n: Node3D = ch.landmark_node
+				var r: WaterCourse.Reach = run.course.reaches[ch.idx]
+				var lp := n.global_position
+				var mid := r.point(r.length * 0.5, 0.0, 0.0)
+				var h: float = {"light": 5.5, "spire": 4.5, "kestrel": 1.5, "ice": 1.2}.get(ch.landmark_id, 1.0)
+				var back := 14.0 if h > 4.0 else 9.0
+				var from := mid - Vector3(r.dir.x, 0, r.dir.y) * back + Vector3(0, 1.6, 0)
+				run.cam.shot(from, lp + Vector3(0, h, 0), 0.0, 55.0)
+				await _wait(0.6)
+				await _snap(dir, "run_s%d_%s" % [seen.size(), ch.landmark_id])
+			if seen.size() >= RunScenery.SETS.size():
+				break
+			run._new_sea()
+			await _wait(0.5)
+		get_tree().quit(0)
+		return
 	for k in 4:
 		await _wait(9.0)
 		await _snap(dir, "run_%02d_sea" % (k + 1))
@@ -1186,9 +1212,21 @@ func _shots_ui(dir: String, fish_only := false) -> void:
 	await _snap(dir, "ui_02_shop")
 	c.hud.show_shop(false)
 	c.hud.show_pause(false)
+	c.hud.show_chapters(true)
+	await _wait(0.3)
+	await _snap(dir, "ui_02b_chapters")
+	c.hud.show_chapters(false)
+	c.hud.menu_panel.visible = false
+	# Nell's letter, folded into a boat
+	Rewards.apply_boat(c.boat, c.ctl, Rewards.BOATS.filter(func(b: Dictionary) -> bool: return b.id == "letter")[0])
+	await _at(Chapter2.R_LOCH, 4.0, 0.0, 0.0, 0.5)
+	c.cam.shot(c.boat.global_position + Vector3(0.25, 0.14, 0.3), c.boat.global_position + Vector3(0, 0.03, 0), 0.0, 45.0)
+	await _wait(0.4)
+	await _snap(dir, "ui_02c_letter_boat")
+	c.cam.release(0.0)
 	# the RC boat, boosting
 	c.boat.set_model("rc")
-	Rewards.apply_boat(c.boat, c.ctl, Rewards.BOATS[3])
+	Rewards.apply_boat(c.boat, c.ctl, Rewards.BOATS.filter(func(b: Dictionary) -> bool: return b.id == "rc")[0])
 	c.hud.set_controls("stick", false)
 	await _at(Chapter2.R_LOCH, 4.0, 0.0, 0.0, 0.5)
 	c.ctl.invulnerable = false

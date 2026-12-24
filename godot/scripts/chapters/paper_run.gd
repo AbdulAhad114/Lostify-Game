@@ -52,6 +52,7 @@ var _banked_stars := 0
 var _banked_m := 0
 var _star_n := 0
 var _glow := 0.16
+var _scene_n := 0                # landmarks laid so far (they take turns)
 var first_loss_m := -1.0         # where the boat first went down (tests)
 var _meter: Label                # the big distance counter
 
@@ -240,6 +241,19 @@ func _populate(i: int) -> void:
 		var side := -1.0 if _gen.randf() < 0.5 else 1.0
 		var fb := BoatKit.fishing_boat(_gen.randf_range(7.0, 8.0), [Color(0.12, 0.28, 0.5), Color(0.55, 0.12, 0.1), Color(0.15, 0.35, 0.25)][i % 3], i)
 		ch.boats.append(traffic.add_moored(fb, r.point(r.length * 0.5, side * (hw + 2.2)), atan2(r.dir.x, r.dir.y), 1.3))
+	var filming := OS.get_cmdline_user_args().has("--only=scenery")
+	if (i % 5 == 2 and i % 6 != 4) or (filming and i % 6 != 4):
+		# a landmark from a chapter you've finished, off to one side
+		var sets := RunScenery.unlocked(autotest or filming)
+		if not sets.is_empty():
+			var st: Array = sets[_scene_n % sets.size()]
+			_scene_n += 1
+			var off := {"pier": 4.8, "kestrel": 5.5, "ice": 6.5, "regatta": 3.2, "stack": 7.0, "spire": 6.5, "light": 7.5}
+			var sd := -1.0 if _scene_n % 2 == 0 else 1.0      # (not from _gen: the hazards stay as they were)
+			var at := r.point(r.length * 0.5, sd * (hw + float(off.get(st[1], 6.0))), 0.0)
+			ch.landmark_node = RunScenery.build(self, String(st[1]), at, atan2(r.dir.x, r.dir.y), ch)
+			ch.landmark_id = String(st[1])
+			ch.landmark = String(st[2])
 	if i % 4 == 2:
 		# a gull riding the swell: it takes off as the boat comes near, and
 		# the downdraught of its wings heels the boat
@@ -659,6 +673,12 @@ func _check_world_events(dt: float) -> void:
 	ctl.invulnerable = _wax > 0.0
 	boat.material.set_shader_parameter("glow", _glow + (0.25 + 0.15 * sin(_t * 8.0) if _wax > 0.0 else 0.0))
 	ctl.sheltered = false
+	# a landmark from the story, as you pass it
+	for ch: Dictionary in _chunks:
+		if ch.idx == w.idx and ch.has("landmark") and not ch.has("named"):
+			ch.named = true
+			if not benchmark:
+				hud.flash(String(ch.landmark), 2.5)
 	if distance >= _next_mark:
 		hud.flash("%d m — the sea is quickening" % int(_next_mark), 2.5)
 		audio.sfx("sfx_pickup", -6.0, 0.0)

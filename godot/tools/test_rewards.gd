@@ -25,5 +25,16 @@ func _init() -> void:
 	if Rewards.unlocked().size() < 1 or Rewards.PAPERS[0].cost != 0:
 		fails += 1
 		print("FAIL: the first paper must be free")
+	var letter: Dictionary = Rewards.BOATS.filter(func(b: Dictionary) -> bool: return b.id == "letter")[0]
+	if Rewards.boat_available(letter) != Rewards.story_finished():
+		fails += 1
+		print("FAIL: Nell's letter is on sale only once the story is finished")
+	for b: Dictionary in Rewards.BOATS:
+		if b.id != "letter" and not Rewards.boat_available(b):
+			fails += 1
+			print("FAIL: %s should always be on sale" % b.id)
+	if RunScenery.unlocked(true).size() != RunScenery.SETS.size():
+		fails += 1
+		print("FAIL: every chapter's landmark")
 	print("REWARDS TEST %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails else 0)
