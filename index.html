@@ -6,62 +6,64 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#07060c" />
+    <meta name="theme-color" content="#1f2b3a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="./icon.svg" />
-    <title>Lostify</title>
+    <title>Paper Sea</title>
   </head>
   <body>
     <canvas id="game"></canvas>
+    <div id="wet" class="wet"></div>
 
     <!-- In-game HUD -->
     <div id="hud" class="hidden">
       <div class="hud-top">
         <button id="btn-pause" class="icon-btn" aria-label="Pause">❚❚</button>
-        <div class="glow-bar"><div id="glow-fill"></div></div>
-        <div id="hud-shards" class="hud-chip">◆ 0/0</div>
-        <div id="hud-petals" class="hud-chip petal">✿ 0</div>
+        <div class="paper-bar" aria-label="Paper"><div id="paper-fill"></div></div>
+        <div id="hud-crayons" class="hud-chip">✎ 0/5</div>
       </div>
       <div id="toast" class="toast"></div>
+      <div id="stick" class="stick hidden"><div id="stick-knob" class="stick-knob"></div></div>
       <div class="hud-buttons">
-        <button id="btn-dim" class="act-btn dim" aria-label="Dim (hold)">DIM</button>
-        <button id="btn-pulse" class="act-btn pulse" aria-label="Pulse">PULSE</button>
+        <button id="btn-fold" class="act-btn fold hidden" aria-label="Fold">FOLD</button>
+        <button id="btn-paddle" class="act-btn paddle" aria-label="Paddle">PADDLE</button>
       </div>
     </div>
+
+    <div id="caption" class="caption"></div>
 
     <!-- Screens -->
     <section id="screen-title" class="screen">
       <div class="title-wrap">
-        <div class="logo">Lostify</div>
-        <p class="tagline">Every forgotten memory has gone dark.<br />Light them up again.</p>
+        <div class="logo">Paper Sea</div>
+        <p class="tagline">Fold. Float. Find him.</p>
         <button class="big-btn" data-action="play">Play</button>
         <button class="link-btn" data-action="reset">Reset progress</button>
       </div>
     </section>
 
-    <section id="screen-select" class="screen hidden">
-      <h2>Grandma Ada's House</h2>
-      <div id="room-list" class="room-list"></div>
+    <section id="screen-select" class="screen dim-bg hidden">
+      <h2>Chapters</h2>
+      <div id="chapter-list" class="chapter-list"></div>
       <button class="link-btn" data-action="title">Back</button>
     </section>
 
     <section id="screen-pause" class="screen dim-bg hidden">
       <h2>Paused</h2>
       <button class="big-btn" data-action="resume">Resume</button>
-      <button class="big-btn ghost" data-action="restart">Restart room</button>
-      <button class="big-btn ghost" data-action="select">Rooms</button>
+      <button class="big-btn ghost" data-action="restart">Restart chapter</button>
+      <button class="big-btn ghost" data-action="select">Chapters</button>
       <button class="link-btn" data-action="mute" id="btn-mute">Sound: on</button>
     </section>
 
     <section id="screen-complete" class="screen dim-bg hidden">
-      <div class="memory-card">
-        <div class="memory-title" id="mem-title"></div>
-        <div class="memory-lines" id="mem-lines"></div>
-        <div class="memory-coda" id="mem-coda"></div>
-        <div class="memory-stats" id="mem-stats"></div>
+      <div class="card">
+        <div class="card-kicker" id="done-kicker"></div>
+        <div class="card-title" id="done-title"></div>
+        <p class="card-text" id="done-text"></p>
+        <div class="card-stats" id="done-stats"></div>
       </div>
-      <button class="big-btn" data-action="next" id="btn-next">Next room</button>
-      <button class="link-btn" data-action="select">Rooms</button>
+      <button class="big-btn" data-action="select">Continue</button>
     </section>
 
     <script type="module" src="/src/main.ts"></script>

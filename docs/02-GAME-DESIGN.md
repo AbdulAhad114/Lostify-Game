@@ -1,4 +1,4 @@
-# LOSTIFY — Game Design Document
+# LOSTIFY — Game Design Document *(superseded by docs/03 — Paper Sea)*
 
 > *Grandma Ada is forgetting. Every forgotten memory has gone dark somewhere in her old house.
 > You are Lumi — the firefly she caught in a jar when she was seven. Light them up again.*

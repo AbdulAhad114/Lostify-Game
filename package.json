@@ -8,14 +8,17 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "test": "node --experimental-strip-types tests/levels.test.ts",
+    "test": "node --experimental-strip-types tests/world.test.ts && node --experimental-strip-types tests/playthrough.test.ts",
     "cap:sync": "npm run build && cap sync",
     "android": "npm run build && cap sync android && cap open android",
-    "ios": "npm run build && cap sync ios && cap open ios"
+    "ios": "npm run build && cap sync ios && cap open ios",
+    "capacitor:sync:after": "node scripts/fix-ios-spm.mjs",
+    "capacitor:update:after": "node scripts/fix-ios-spm.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.1",
     "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.4"
   },
@@ -25,6 +28,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.2.0",
-    "@capacitor/status-bar": "^9.0.2"
+    "@capacitor/status-bar": "^9.0.2",
+    "three": "^0.187.0"
   }
 }

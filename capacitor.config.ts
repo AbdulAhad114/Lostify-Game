@@ -2,11 +2,11 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.lostify.game',
-  appName: 'Lostify',
+  appName: 'Paper Sea',
   webDir: 'dist',
-  backgroundColor: '#07060c',
-  android: { backgroundColor: '#07060c' },
-  ios: { backgroundColor: '#07060c', contentInset: 'never' },
+  backgroundColor: '#1f2b3a',
+  android: { backgroundColor: '#1f2b3a' },
+  ios: { backgroundColor: '#1f2b3a', contentInset: 'never' },
 };
 
 export default config;

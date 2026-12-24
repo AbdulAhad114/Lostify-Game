@@ -1,0 +1,6 @@
+.godot/
+build/
+*.tmp
+tools/.mh_cache/
+tools/.ph_cache/
+__pycache__/
