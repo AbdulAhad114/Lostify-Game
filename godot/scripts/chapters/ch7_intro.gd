@@ -67,7 +67,7 @@ func play() -> void:
 	var lx := ch.kestrel.global_transform
 	ch.cam.shot(lx * Vector3(-1.6, 1.55, -1.9), lx * Vector3(-0.35, 1.05, 0.35), 0.0, 40.0)
 	ch.cam.shot(lx * Vector3(-1.3, 1.45, -1.6), lx * Vector3(-0.35, 1.1, 0.35), 7.0, 38.0)
-	ch.hud.say("The storm has driven the sea right up over the doorsteps, and the launch can't get through the gap. So Mira takes out the first boat she ever folded, torn and patched with tape. \"One more time, little boat. Ring the bell.\"", 7.5)
+	ch.hud.say("The storm has driven the sea right up over the doorsteps, and the launch can't get through the gap. Only a little boat can get through now, so Mira sets hers on the water. \"One more time, little boat. Ring the bell.\"", 7.5)
 	if not await _wait(7.5):
 		return
 	_finish(false)

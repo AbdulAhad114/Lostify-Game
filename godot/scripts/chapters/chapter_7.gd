@@ -8,8 +8,8 @@ extends Chapter6
 ## letter ("I'm going to ring the bell"): fifty years ago the bell of
 ## Saltmere brought the boats home. She and Mira take the launch up the coast
 ## in the dark. The storm has pushed the sea up over the doorsteps of the
-## drowned village; the launch can't get in. Mira's first paper boat, the one
-## Papa taught her to fold, torn and taped, goes in one more time.
+## drowned village; the launch can't get in. Only a little boat can: Mira's,
+## whichever one the player sails (chosen in the shop).
 ##
 ## The new idea: the bell rope. In the tower the rope's tail lies in the
 ## water now. Catch it, then paddle back down the aisle to haul on it: the
